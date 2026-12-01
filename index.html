@@ -1,294 +1,342 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Peri-Labor - Koffein Spiel</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peri-Labor MEGA - Alles Drin</title>
 <style>
-body{font-family:system-ui,sans-serif;background:#0f172a;color:#111;margin:0;padding:12px;text-align:center}
-.box{background:#fff;border-radius:16px;padding:16px;max-width:640px;margin:12px auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-button{border:0;border-radius:10px;padding:12px 16px;margin:6px;font-weight:800;color:#fff;cursor:pointer;font-size:16px}
-select{padding:10px;border-radius:10px;font-size:16px;margin:6px}
-h1{color:#fff} h2{margin:5px}
-.pack{background:#f1f5f9;border-radius:12px;padding:10px;margin:8px}
+:root{--bg:#0f172a;--card:#fff;--txt:#111}
+body.dark{--bg:#000;--card:#1e293b;--txt:#fff}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:10px;text-align:center;transition:.3s}
+.box{background:var(--card);color:var(--txt);border-radius:16px;padding:14px;max-width:760px;margin:12px auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+button{border:0;border-radius:10px;padding:11px 14px;margin:5px;font-weight:800;color:#fff;cursor:pointer;font-size:15px;touch-action:none;user-select:none}
+select,input{padding:9px;border-radius:10px;font-size:15px;margin:5px}
+h1{color:#fff} .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+@keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+@keyframes wackel{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes blub{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 5px #facc15}50%{box-shadow:0 0 20px #facc15}}
+@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+.anim-pop{animation:pop .4s} .anim-glow{animation:glow 1s infinite}
+.chip{display:inline-block;padding:6px 10px;border-radius:20px;font-weight:800;font-size:13px;margin:3px}
+.r-common{background:#94a3b8}.r-rare{background:#3b82f6;color:#fff}.r-epic{background:#a855f7;color:#fff}.r-legend{background:#f59e0b}.r-mythic{background:#ef4444;color:#fff;animation:glow 1s infinite}
+.phone{background:#111;color:#fff;border-radius:18px;padding:10px;border:3px solid #333;text-align:left}
+.skinBtn{width:64px;height:64px;border-radius:12px;font-size:28px}
+canvas{border-radius:12px;border:3px solid #333;max-width:100%}
 </style>
 </head>
 <body>
-<h1>🧪 PERI-LABOR</h1>
-<p style="color:#fff">Koffein-Kristalle herstellen • Liefern • Upgraden | Herr W. + Jesse</p>
-<p style="color:#fff">Münzen: <b id="muenzenAnzeige">0</b> 🪙 | Kristalle: <b id="kristallAnzeige">0</b> 💎</p>
+<h1>🧪 PERI-LABOR MEGA</h1>
+<p style="color:#fff">Marktplatz • Dark Mode • Profil • Skins • Karten • Isotope • Gemische • Mini-Modi • Store zum Laufen</p>
+<p style="color:#fff">Münzen: <b id="muenzenAnzeige">0</b> 🪙 | Kristalle: <b id="kristallAnzeige">0</b> 💎 | Lager: <b id="lagerTop">10</b> | Level: <b id="levelAnzeige">1</b> | Skin: <b id="skinAnzeige">Classic</b></p>
+<div class="row">
+<button onclick="toggleDark()" style="background:#333">🌙 Dark Mode</button>
+<button onclick="zeigeSettings()" style="background:#64748b">⚙️ Settings</button>
+<button onclick="zeigeProfil()" style="background:#0ea5e9">👤 Profil</button>
+<button onclick="zeigeMarktplatz()" style="background:#f59e0b">🛒 Marktplatz</button>
+</div>
 
 <div id="modusBox" class="box">
-<h2>🎮 Was willst du machen?</h2>
-<button onclick="zeigePacks()" style="background:#f59e0b">🎁 PACKS ÖFFNEN</button>
-<button onclick="zeigeMischen()" style="background:#3b82f6">🧪 MISCHEN</button>
-<button onclick="zeigeKristall()" style="background:#10b981">💎 KRISTALL-CONTEST</button>
-<button onclick="zeigeBoom()" style="background:#ef4444">💥 PERI-BOOM CONTEST</button>
-<button onclick="zeigeLab()" style="background:#0ea5e9">🚐 MOBILES LABOR</button>
-<button onclick="zeigeMap()" style="background:#16a34a">🗺️ KOFFEIN-MAP - Liefern!</button>
+<h2>🎮 Hauptmenü - ALLES</h2>
+<div class="row">
+<button onclick="zeigePacks()" style="background:#f59e0b">🎁 Packs</button>
+<button onclick="zeigeKarten()" style="background:#ec4899">🃏 Karten-Packs</button>
+<button onclick="zeigeCases()" style="background:#ef4444">📦 Cases</button>
+<button onclick="zeigeMischen()" style="background:#3b82f6">🧪 Mischen</button>
+<button onclick="zeigeGemische()" style="background:#06b6d4">⚗️ Stoffgemische</button>
+<button onclick="zeigeIsotope()" style="background:#10b981">☢️ Isotope</button>
+<button onclick="zeigeKristall()" style="background:#10b981">💎 Kristall</button>
+<button onclick="zeigeBoom()" style="background:#ef4444">💥 Boom</button>
+<button onclick="zeigeMinis()" style="background:#8b5cf6">🎲 Mini-Modi</button>
+<button onclick="zeigeLab()" style="background:#0ea5e9">🚐 Labor</button>
+<button onclick="zeigeMap()" style="background:#16a34a">🗺️ Map</button>
+<button onclick="zeigeStore()" style="background:#f97316">🏪 STORE - Herumlaufen!</button>
+</div>
+<h3>🎨 Deine Skins</h3>
+<div id="skinListe"></div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settingsBox" class="box" style="display:none">
+<h2>⚙️ Settings</h2>
+<label>Sound: <select id="setSound" onchange="saveSettings()"><option value="an">An</option><option value="aus">Aus</option></select></label>
+<label>Vibration: <select id="setVib" onchange="saveSettings()"><option value="an">An</option><option value="aus">Aus</option></select></label>
+<label>Animationen: <select id="setAnim" onchange="saveSettings()"><option value="an">An</option><option value="aus">Aus</option></select></label><br>
+<label>Dein Name: <input id="setName" placeholder="Herr W." oninput="saveSettings()"></label><br>
+<p id="settingsInfo"></p>
+<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- PROFIL -->
+<div id="profilBox" class="box" style="display:none">
+<h2>👤 Profil</h2>
+<div id="profilInhalt"></div>
+<h3>🏆 Erfolge</h3><div id="erfolgeListe"></div>
+<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- MARKTPLATZ -->
+<div id="marktBox" class="box" style="display:none">
+<h2>🛒 Marktplatz</h2>
+<p>Kaufe / verkaufe Koffein-Kristalle an andere Spieler (fiktiv). Preise ändern sich!</p>
+<p>Marktpreis: <b id="marktPreis">120</b> 🪙 pro Kristall | Dein Bestand: <b id="marktBestand">0</b></p>
+<button onclick="marktKaufen()" style="background:#22c55e">Kaufen (1 Kristall)</button>
+<button onclick="marktVerkaufen()" style="background:#ef4444">Verkaufen (1 Kristall)</button>
+<div id="marktLog"></div>
+<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <!-- PACKS -->
 <div id="packsBox" class="box" style="display:none">
-<h2>🎁 PACKS</h2>
-<p>Öffne Packs und krieg Zutaten für Koffein-Kristalle!</p>
-<div id="packListe"></div>
-<button onclick="packOeffnen('normal')" style="background:#f59e0b">🎁 Normales Pack (100 🪙)</button>
-<button onclick="packOeffnen('mega')" style="background:#8b5cf6">💜 Mega Pack (500 🪙)</button>
-<p id="packErgebnis"></p>
+<h2>🎁 Packs</h2><div id="packListe"></div>
+<button onclick="packOeffnen('normal')" style="background:#f59e0b">🎁 Pack 100 🪙</button>
+<button onclick="packOeffnen('mega')" style="background:#8b5cf6">💜 Mega 500 🪙</button>
+<p id="packErgebnis"></p><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- KARTEN -->
+<div id="kartenBox" class="box" style="display:none">
+<h2>🃏 Karten-Packs - Alle Seltenheiten</h2>
+<p>Common • Rare • Epic • Legendary • Mythic - mit Animation, nicht nur Emoji!</p>
+<div id="kartenAnimation" style="min-height:140px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div>
+<button onclick="kartenOeffnen()" style="background:#ec4899">🃏 Karten-Pack öffnen (300 🪙 = 3 Karten)</button>
+<p id="kartenErgebnis"></p>
+<h3>Deine Sammlung: <span id="kartenCount">0</span> Karten</h3><div id="kartenSammlung" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>
+<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- CASES -->
+<div id="casesBox" class="box" style="display:none">
+<h2>📦 Cases - Alt</h2>
+<div id="caseAnimation" style="font-size:70px">📦</div><p id="caseText">Klick ein Case!</p>
+<div class="row"><button onclick="caseOeffnen('bronze')" style="background:#92400e">🥉 Bronze 200</button><button onclick="caseOeffnen('silber')" style="background:#94a3b8">🥈 Silber 500</button><button onclick="caseOeffnen('gold')" style="background:#facc15;color:#111">🥇 Gold 1000</button></div>
+<div id="caseErgebnis"></div><div id="caseInventar"></div>
 <button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <!-- MISCHEN -->
 <div id="mischenBox" class="box" style="display:none">
-<h2>🧪 MISCHEN</h2>
-<p>Misch 2 Zutaten zu Koffein-Kristall! Nur Fantasie + Koffein!</p>
-<select id="mixA"></select>
-<select id="mixB"></select><br>
-<button onclick="mischen()" style="background:#3b82f6">Mischen!</button>
-<p id="mischErgebnis"></p>
+<h2>🧪 Mischen</h2><select id="mixA"></select><select id="mixB"></select><br><button onclick="mischen()" style="background:#3b82f6">Mischen!</button><p id="mischErgebnis"></p><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- GEMISCHE -->
+<div id="gemischeBox" class="box" style="display:none">
+<h2>⚗️ Stoffgemische</h2>
+<p>Misch 3 Stoffe zu einem neuen Gemisch! Fiktive Koffein-Wissenschaft!</p>
+<select id="gemA"></select><select id="gemB"></select><select id="gemC"></select><br>
+<button onclick="gemischMachen()" style="background:#06b6d4">⚗️ Gemisch herstellen!</button>
+<p id="gemErgebnis"></p><div id="gemListe"></div>
 <button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
 </div>
 
-<!-- KRISTALL CONTEST -->
-<div id="kristallBox" class="box" style="display:none">
-<h2>💎 KRISTALL-CONTEST</h2>
-<p>Wer schafft den reinsten Peri-Kristall (Koffein)?</p>
-<p>Dein Rekord: <b id="kristallRekord">0%</b></p>
-<button onclick="kristallSpielen()" style="background:#10b981">💎 Kristall züchten!</button>
-<p id="kristallErgebnis"></p>
+<!-- ISOTOPE -->
+<div id="isotopeBox" class="box" style="display:none">
+<h2>☢️ Isotope</h2>
+<p>Sammle Isotope für stärkere Kristalle! (Fiktiv, nur Spielwerte)</p>
+<div id="isoListe"></div>
+<button onclick="isoFinden()" style="background:#10b981">🔍 Isotop suchen (150 🪙)</button>
+<p id="isoErgebnis"></p>
 <button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- KRISTALL -->
+<div id="kristallBox" class="box" style="display:none">
+<h2>💎 Kristall-Contest</h2><p>Rekord: <b id="kristallRekord">0%</b></p><button onclick="kristallSpielen()" style="background:#10b981">💎 Züchten!</button><p id="kristallErgebnis"></p><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <!-- BOOM -->
 <div id="boomBox" class="box" style="display:none">
-<h2>💥 PERI-BOOM CONTEST</h2>
-<p>Nur Fantasie! Wer schafft den stärksten Peri-Boom?</p>
-<p>Regel: 2 fiktive Sachen + Timing. Kein echtes Rezept!</p>
-<div style="font-size:40px;font-weight:900" id="boomPower">0</div>
-<div style="background:#eee;height:20px;border-radius:10px;overflow:hidden;max-width:500px;margin:10px auto"><div id="boomBalken" style="height:100%;width:0%;background:linear-gradient(90deg,#facc15,#ef4444)"></div></div>
-<p id="boomText">Wähl unten 2 Sachen!</p>
-<select id="boomA"></select>
-<select id="boomB"></select>
-<p>Timing: Drück genau wenn der Balken in der Mitte ist!</p>
-<div style="background:#111;height:30px;border-radius:10px;position:relative;max-width:500px;margin:10px auto"><div id="boomZeiger" style="position:absolute;left:0%;top:0;bottom:0;width:6px;background:#22c55e"></div><div style="position:absolute;left:48%;top:0;bottom:0;width:4%;background:gold;opacity:.4"></div></div>
-<button onclick="boomStart()" style="background:#ef4444">💥 BOOM START!</button>
-<button onclick="boomStop()" style="background:#22c55e">⏹️ JETZT STOPPEN!</button>
-<h3>🏆 Bestliste:</h3>
-<div id="boomListe"></div>
+<h2>💥 Boom</h2><div style="font-size:40px;font-weight:900" id="boomPower">0</div><div style="background:#eee;height:20px;border-radius:10px;overflow:hidden"><div id="boomBalken" style="height:100%;width:0%;background:linear-gradient(90deg,#facc15,#ef4444)"></div></div><p id="boomText">Wähl 2 Sachen!</p><select id="boomA"></select><select id="boomB"></select><div style="background:#111;height:30px;border-radius:10px;position:relative"><div id="boomZeiger" style="position:absolute;left:0%;top:0;bottom:0;width:6px;background:#22c55e"></div></div><button onclick="boomStart()" style="background:#ef4444">💥 START</button><button onclick="boomStop()" style="background:#22c55e">⏹️ STOPP</button><div id="boomListe"></div><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- MINI MODI -->
+<div id="minisBox" class="box" style="display:none">
+<h2>🎲 Mini-Modi</h2>
+<div class="row">
+<button onclick="miniReaktion()" style="background:#ef4444">⚡ Reaktionstest</button>
+<button onclick="miniMemory()" style="background:#3b82f6">🧠 Memory (Koffein)</button>
+<button onclick="miniRate()" style="background:#10b981">🎯 Rate die Reinheit</button>
+</div>
+<p id="miniErgebnis"></p><p id="miniText">Wähl einen Mini-Modus!</p>
 <button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <!-- LABOR -->
 <div id="labBox" class="box" style="display:none">
-<h2>🚐 MOBILES PERI-LABOR</h2>
-<p>Herr W.: "Jesse, wir müssen kochen... äh, Mischen!"<br>Jesse: "Yo, Herr W., lass uns das Ding rocken, yo!"</p>
-<div style="background:#1e293b;border-radius:16px;padding:12px;position:relative;overflow:hidden">
-<p style="color:#fff;margin:0">🌡️ Temperatur: <b id="labTemp">20°C</b> | 🌀 Gerührt: <b id="labRuehr">0%</b> | ✨ Reinheit: <b id="labRein">0%</b></p>
-<div style="display:flex;justify-content:center;gap:10px;margin:15px 0">
-<div style="width:90px;height:110px;background:#fef3c7;border-radius:20px 20px 10px 10px;position:relative;overflow:hidden;border:3px solid #333">
-<div id="labFluessig" style="position:absolute;bottom:0;left:0;right:0;height:50%;background:#22c55e"></div>
-<div id="labBlasen" style="position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:22px">🫧</div>
-<div style="position:absolute;top:5px;left:0;right:0;text-align:center;font-size:26px">🧪</div>
+<h2>🚐 Mobiles Labor</h2>
+<p>Herr W. + Jesse - Koffein-Labor im Wohnwagen!</p>
+<div style="background:linear-gradient(180deg,#1e293b,#0f172a);border-radius:16px;padding:14px">
+<p style="color:#fff">🌡️ <b id="labTemp">20°C</b> | 🌀 <b id="labRuehr">0%</b> | ✨ <b id="labRein">0%</b></p>
+<div style="display:flex;justify-content:center;gap:12px;align-items:flex-end">
+<div style="text-align:center"><div id="labFlamme" style="font-size:28px">🔥</div><div style="font-size:11px;color:#fff">BRENNER</div></div>
+<div style="width:110px;height:130px;background:#fef3c7;border-radius:20px 20px 12px 12px;position:relative;overflow:hidden;border:3px solid #333"><div id="labFluessig" style="position:absolute;bottom:0;left:0;right:0;height:50%;background:#22c55e"></div><div id="labBlasen" style="position:absolute;bottom:8px;left:0;right:0;text-align:center;animation:blub 1s infinite">🫧</div></div>
+<div style="text-align:center"><div id="labKristall" style="font-size:14px">💎</div><div style="font-size:11px;color:#fff">KRISTALL</div></div>
 </div>
-<div style="width:90px;height:110px;background:#e0f2fe;border-radius:10px;position:relative;overflow:hidden;border:3px solid #333">
-<div id="labKristall" style="position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px">✨</div>
-<div style="position:absolute;top:5px;left:0;right:0;text-align:center">💎 Kristall</div>
+<div style="background:#334155;border-radius:10px;padding:8px"><div style="background:#111;height:22px;border-radius:10px;overflow:hidden"><div id="labTempBalken" style="height:100%;width:10%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444)"></div></div><p id="labDampf" style="color:#fff"></p><p id="labStatus" style="color:#facc15">Bereit!</p></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+<button id="btnHeizen" style="background:#ef4444;height:76px">🔥 BRENNER HALTEN</button>
+<button onclick="labRuehren()" style="background:#3b82f6;height:76px">🥄 RÜHREN</button>
+<button id="btnFiltern" style="background:#a855f7;height:76px">🧪 FILTERN HALTEN</button>
+<button id="btnKuehlen" style="background:#06b6d4;height:76px">❄️ KÜHLEN HALTEN</button>
 </div>
-</div>
-<p id="labDampf" style="color:#fff;font-size:20px;height:24px"></p>
-<p id="labStatus" style="color:#facc15">Bereit! Starte den Brenner!</p>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-<button onmousedown="labHeizenStart()" onmouseup="labHeizenStop()" ontouchstart="labHeizenStart()" ontouchend="labHeizenStop()" style="background:#ef4444;height:70px;font-size:18px">🔥 BRENNER<br><small>HALTEN</small></button>
-<button onclick="labRuehren()" style="background:#3b82f6;height:70px;font-size:18px">🥄 RÜHREN<br><small>TIPPEN!</small></button>
-<button onmousedown="labFilternStart()" onmouseup="labFilternStop()" ontouchstart="labFilternStart()" ontouchend="labFilternStop()" style="background:#a855f7;height:70px;font-size:18px">🧪 FILTERN<br><small>HALTEN</small></button>
-<button onmousedown="labKuehlenStart()" onmouseup="labKuehlenStop()" ontouchstart="labKuehlenStart()" ontouchend="labKuehlenStop()" style="background:#06b6d4;height:70px;font-size:18px">❄️ KÜHLEN<br><small>HALTEN</small></button>
-</div>
-<div style="margin-top:12px"><p style="color:#fff">Ziel: Grün 70-85°C:</p><div style="background:#333;height:18px;border-radius:10px;overflow:hidden"><div id="labTempBalken" style="height:100%;width:10%;background:#22c55e"></div></div></div>
-<button onclick="labFertig()" style="background:#22c55e;margin-top:12px">✅ KRISTALL ERNTEN!</button>
-<p id="labErgebnis" style="color:#fff"></p>
+<button onclick="labFertig()" style="background:#22c55e">✅ ERNTEN</button><p id="labErgebnis" style="color:#fff"></p>
 </div>
 <button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <!-- MAP -->
-<div id="mapBox" class="box" style="display:none">
-<h2>🚐 KOFFEIN-LIEFERUNG - Top-Down Map</h2>
-<p>Herr W. stellt Koffein-Kristalle her. Jesse liefert sie an Cafés aus. Ganz legal, wie ein Kaffee-Lieferdienst!</p>
-<p>Koffein im Lager: <b id="mapLager">0</b> | Geld: <b id="mapGeld">0</b> 🪙 | Lieferungen: <b id="mapLiefer">0</b></p>
-<canvas id="mapCanvas" width="600" height="380" style="width:100%;background:#86c98f;border-radius:12px;border:3px solid #333;touch-action:none"></canvas>
-<p>Steuerung: <b>WASD / Pfeiltasten</b> oder Handy-Buttons - Fahr zum gelben Café! 🚐</p>
-<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-<button onclick="mapKaufen()" style="background:#f59e0b">🛒 Zutaten kaufen (200 🪙 = +10 Koffein)</button>
-<button onclick="mapUpgrade()" style="background:#8b5cf6">⬆️ Equipment upgraden (1000 🪙)</button>
+<div id="mapBox" class="box" style="display:none;max-width:760px">
+<h2>🚐 Koffein-Map + Aussteigen</h2>
+<p>Mit WASD fahren. Knopf drücken um auszusteigen und zu Fuß zu gehen!</p>
+<div style="display:grid;grid-template-columns:1fr 180px;gap:10px;text-align:left">
+<div>
+<canvas id="mapCanvas" width="500" height="340"></canvas>
+<div class="row"><button onclick="mapMove(0,-1)" style="background:#333">⬆️</button></div>
+<div class="row"><button onclick="mapMove(-1,0)" style="background:#333">⬅️</button><button onclick="mapMove(0,1)" style="background:#333">⬇️</button><button onclick="mapMove(1,0)" style="background:#333">➡️</button></div>
+<button onclick="aussteigen()" style="background:#f97316">🚶 Aussteigen / Einsteigen</button>
+<p id="mapModusAnzeige">Modus: Im Wohnwagen 🚐</p>
 </div>
-<p id="mapStatus">Fahr zum Café! ☕</p>
-<div style="display:grid;grid-template-columns:repeat(3,60px);gap:5px;justify-content:center;margin-top:10px">
-<div></div><button onclick="mapMove(0,-1)" style="height:50px;background:#333">⬆️</button><div></div>
-<button onclick="mapMove(-1,0)" style="height:50px;background:#333">⬅️</button><button onclick="mapMove(0,1)" style="height:50px;background:#333">⬇️</button><button onclick="mapMove(1,0)" style="height:50px;background:#333">➡️</button>
+<div><div class="phone"><div>📱 JESSE'S HANDY</div><hr><div>Lager: <b id="mapLager">10</b></div><div>Geld: <b id="mapGeld">0</b></div><div>Lieferungen: <b id="mapLiefer">0</b></div><hr><div id="phoneAuftrag"></div><hr><button onclick="mapKaufen()" style="background:#f59e0b;width:100%">🛒 +10 (200)</button><button onclick="mapUpgrade()" style="background:#8b5cf6;width:100%">⬆️ Upgrade (1000)</button></div><p id="mapStatus">Fahr zum Café!</p></div>
+</div>
+<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+</div>
+
+<!-- STORE - HERUMLAUFEN + REGALE + ECHTE FIGUREN -->
+<div id="storeBox" class="box" style="display:none;max-width:760px">
+<h2>🏪 STORE - Lauf rum, nimm Zeug vom Regal!</h2>
+<p>Du bist Herr W. (gezeichnete Figur, kein Emoji). Lauf mit WASD / Buttons zu einem Regal, drück <b>NEHMEN</b> - das Zeug fliegt in deine Tasche!</p>
+<canvas id="storeCanvas" width="600" height="380" style="width:100%"></canvas>
+<div class="row"><button onclick="storeMove(0,-1)" style="background:#333">⬆️</button></div>
+<div class="row"><button onclick="storeMove(-1,0)" style="background:#333">⬅️</button><button onclick="storeMove(0,1)" style="background:#333">⬇️</button><button onclick="storeMove(1,0)" style="background:#333">➡️</button><button onclick="storeNehmen()" style="background:#22c55e">🛒 NEHMEN / KAUFEN</button></div>
+<p id="storeStatus">Geh zu einem Regal!</p>
+<p>Tasche: <span id="storeTasche"></span> | Geld: <b id="storeGeld">0</b> 🪙</p>
+<div class="row">
+<button onclick="storeKasse()" style="background:#f59e0b">💳 An Kasse zahlen + mitnehmen</button>
+<button onclick="zeigeMap()" style="background:#16a34a">🚐 Zurück zum Wohnwagen</button>
 </div>
 <button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <script>
-var muenzen=1000,kristalle=0,inventar={};
-try{muenzen=parseInt(localStorage.getItem('periMuenzen')||'1000');kristalle=parseInt(localStorage.getItem('periKristalle')||'0');inventar=JSON.parse(localStorage.getItem('periInv')||'{}');}catch(e){}
-function saveM(){try{localStorage.setItem('periMuenzen',muenzen);localStorage.setItem('periKristalle',kristalle);localStorage.setItem('periInv',JSON.stringify(inventar));}catch(e){} updateAnzeige();}
-function updateAnzeige(){document.getElementById('muenzenAnzeige').textContent=muenzen;document.getElementById('kristallAnzeige').textContent=kristalle;document.getElementById('kristallRekord').textContent=(localStorage.getItem('periKristallBest')||'0')+'%';}
-function hideAll(){['modusBox','packsBox','mischenBox','kristallBox','boomBox','labBox','mapBox'].forEach(function(id){document.getElementById(id).style.display='none';});}
-function showModus(){hideAll();document.getElementById('modusBox').style.display='block';updateAnzeige();}
-function clickSound(){try{navigator.vibrate&&navigator.vibrate(10);}catch(e){}}
-function winSound(){clickSound();}
+var muenzen=1000,kristalle=0,inventar={},casesGeoeffnet=0,caseBelohnungen=[],karten=[],gemische=[],isotope=[],level=1,meinName='Herr W.',meinSkin='classic',storeTasche=[],marktPreis=120;
+try{muenzen=parseInt(localStorage.getItem('periMuenzen')||'1000');kristalle=parseInt(localStorage.getItem('periKristalle')||'0');inventar=JSON.parse(localStorage.getItem('periInv')||'{}');karten=JSON.parse(localStorage.getItem('periKarten')||'[]');meinName=localStorage.getItem('periName')||'Herr W.';meinSkin=localStorage.getItem('periSkin')||'classic';level=parseInt(localStorage.getItem('periLevel')||'1');}catch(e){}
+function saveM(){try{localStorage.setItem('periMuenzen',muenzen);localStorage.setItem('periKristalle',kristalle);localStorage.setItem('periInv',JSON.stringify(inventar));localStorage.setItem('periKarten',JSON.stringify(karten));localStorage.setItem('periName',meinName);localStorage.setItem('periSkin',meinSkin);localStorage.setItem('periLevel',level);}catch(e){} updateAnzeige();}
+function updateAnzeige(){document.getElementById('muenzenAnzeige').textContent=muenzen;document.getElementById('kristallAnzeige').textContent=kristalle;document.getElementById('lagerTop').textContent=mapLager;document.getElementById('levelAnzeige').textContent=level;document.getElementById('skinAnzeige').textContent=meinSkin;document.getElementById('casesAnzeige')&& (document.getElementById('casesAnzeige').textContent=casesGeoeffnet);}
+function hideAll(){['modusBox','settingsBox','profilBox','marktBox','packsBox','kartenBox','casesBox','mischenBox','gemischeBox','isotopeBox','kristallBox','boomBox','minisBox','labBox','mapBox','storeBox'].forEach(function(id){var e=document.getElementById(id);if(e) e.style.display='none';});}
+function showModus(){hideAll();document.getElementById('modusBox').style.display='block';updateAnzeige();renderSkins();}
 function vib(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
-
-// PACKS - FIXED
+function toggleDark(){document.body.classList.toggle('dark');}
+function zeigeSettings(){hideAll();document.getElementById('settingsBox').style.display='block';document.getElementById('setName').value=meinName;}
+function saveSettings(){meinName=document.getElementById('setName').value||'Herr W.';saveM();document.getElementById('settingsInfo').textContent='Gespeichert! Hallo '+meinName;}
+function zeigeProfil(){hideAll();document.getElementById('profilBox').style.display='block';document.getElementById('profilInhalt').innerHTML='<b>Name:</b> '+meinName+'<br><b>Level:</b> '+level+'<br><b>Münzen:</b> '+muenzen+'<br><b>Kristalle:</b> '+kristalle+'<br><b>Karten:</b> '+karten.length+'<br><b>Skin:</b> '+meinSkin+'<br><b>Isotope:</b> '+isotope.length+'<br><b>Gemische:</b> '+gemische.length;document.getElementById('erfolgeListe').innerHTML='<div class="chip r-common">🥉 Erster Kristall</div> <div class="chip r-rare">💎 10 Kristalle</div> <div class="chip r-epic">🗺️ Erster Lieferant</div> <div class="chip r-legend">🏪 Store-Profi</div>';}
+function zeigeMarktplatz(){hideAll();document.getElementById('marktBox').style.display='block';marktPreis=100+Math.floor(Math.random()*60);document.getElementById('marktPreis').textContent=marktPreis;document.getElementById('marktBestand').textContent=kristalle;}
+function marktKaufen(){if(muenzen<marktPreis) return alert('Zu wenig!');muenzen-=marktPreis;kristalle++;document.getElementById('marktLog').innerHTML+='<p class="anim-pop">✅ Gekauft für '+marktPreis+'</p>';saveM();zeigeMarktplatz();}
+function marktVerkaufen(){if(kristalle<1) return alert('Kein Kristall!');kristalle--;muenzen+=marktPreis;document.getElementById('marktLog').innerHTML+='<p class="anim-pop">💰 Verkauft für '+marktPreis+'</p>';saveM();zeigeMarktplatz();}
+var skins=[{id:'classic',name:'Classic Herr W.',farbe:'#f59e0b',preis:0},{id:'neon',name:'Neon Jesse',farbe:'#22c55e',preis:500},{id:'gold',name:'Gold Boss',farbe:'#facc15',preis:1500},{id:'galaxy',name:'Galaxy',farbe:'#a855f7',preis:3000}];
+function renderSkins(){document.getElementById('skinListe').innerHTML=skins.map(function(s){return '<button class="skinBtn" style="background:'+s.farbe+';border:'+(meinSkin===s.id?'4px solid #111':'')+'" onclick="skinWaehlen(\''+s.id+'\','+s.preis+')" title="'+s.name+'">'+(s.id==='classic'?'🧪':s.id==='neon'?'⚡':s.id==='gold'?'👑':'🌌')+'</button>';}).join('')+'<p>'+skins.map(function(s){return s.name+' ('+s.preis+' 🪙)';}).join(' • ')+'</p>';}
+function skinWaehlen(id,preis){if(meinSkin===id) return;if(muenzen<preis && id!=='classic') return alert('Brauchst '+preis);if(preis>0) muenzen-=preis;meinSkin=id;saveM();renderSkins();}
 var zutaten=['Kaffee-Bohne ☕','Zucker 🍬','Wasser 💧','Zitrone 🍋','Minze 🌿','Kakao 🍫'];
-function zeigePacks(){hideAll();document.getElementById('packsBox').style.display='block';updatePackListe();clickSound();}
-function updatePackListe(){
-var html='';zutaten.forEach(function(z){html+='<div class="pack">'+z+' : <b>'+(inventar[z]||0)+'</b></div>';});
-document.getElementById('packListe').innerHTML=html;
-}
-function packOeffnen(typ){
-var kosten=typ==='mega'?500:100;
-if(muenzen<kosten) return alert('Nicht genug Münzen! Du hast '+muenzen);
-muenzen-=kosten;
-var anzahl=typ==='mega'?5:3;
-var bekommen=[];
-for(var i=0;i<anzahl;i++){var z=zutaten[Math.floor(Math.random()*zutaten.length)];inventar[z]=(inventar[z]||0)+1;bekommen.push(z);}
-document.getElementById('packErgebnis').innerHTML='🎉 Du hast bekommen: '+bekommen.join(', ');
-saveM();updatePackListe();
-}
-
-// MISCHEN
-function zeigeMischen(){
-hideAll();document.getElementById('mischenBox').style.display='block';
-var opt='';zutaten.forEach(function(z){opt+='<option value="'+z+'">'+z+' ('+(inventar[z]||0)+')</option>';});
-document.getElementById('mixA').innerHTML=opt;document.getElementById('mixB').innerHTML=opt;
-clickSound();
-}
-function mischen(){
-var a=document.getElementById('mixA').value,b=document.getElementById('mixB').value;
-if((inventar[a]||0)<1||(inventar[b]||0)<1) return alert('Nicht genug Zutaten! Öffne erst Packs!');
-inventar[a]--;if(a!==b) inventar[b]--; else inventar[a]--;
-var rein=Math.floor(50+Math.random()*40);
-kristalle++;muenzen+=rein;
-document.getElementById('mischErgebnis').innerHTML='✅ Koffein-Kristall hergestellt! Reinheit: '+rein+'% | +'+rein+' 🪙';
-saveM();zeigeMischen();
-}
-
-// KRISTALL CONTEST
-function zeigeKristall(){hideAll();document.getElementById('kristallBox').style.display='block';updateAnzeige();clickSound();}
-function kristallSpielen(){
-var rein=Math.floor(60+Math.random()*39)+Math.random().toFixed(1)*0;
-rein=Math.min(99.9,Math.round((60+Math.random()*39.9)*10)/10);
-var best=parseFloat(localStorage.getItem('periKristallBest')||'0');
-if(rein>best) localStorage.setItem('periKristallBest',rein);
-kristalle++;muenzen+=Math.round(rein);
-document.getElementById('kristallErgebnis').innerHTML='💎 Dein Kristall: <b>'+rein+'% rein!</b> '+(rein>=90?'🏆 PERFEKT! Yo, Science!':'🔥 Stark!');
-saveM();updateAnzeige();
-}
-
-// BOOM
-var boomLaeuft=false,boomPos=0,boomDir=1,boomTimer=null,boomBest=0;
-function zeigeBoom(){
-hideAll();document.getElementById('boomBox').style.display='block';
-var opt='<option value="kristall">Peri-Kristall ✨</option><option value="erz">Boom-Erz 🪨</option><option value="staub">Funken-Staub ⭐</option><option value="nebel">Peri-Nebel 🌫️</option><option value="stern">Sternen-Splitter 🌟</option>';
-document.getElementById('boomA').innerHTML=opt;document.getElementById('boomB').innerHTML=opt;
-try{boomBest=parseInt(localStorage.getItem('periBoomBest')||'0');}catch(e){}
-document.getElementById('boomListe').innerHTML='<p>Dein Rekord: <b>'+boomBest+'</b> Power | Fiktiv - nur Spiel!</p>';
-clickSound();
-}
-function boomStart(){
-if(boomLaeuft) return;boomLaeuft=true;boomPos=0;boomDir=1;
-document.getElementById('boomText').textContent='Zeiger läuft... STOPP in der Mitte!';
-clearInterval(boomTimer);
-boomTimer=setInterval(function(){boomPos+=boomDir*3;if(boomPos>=100){boomPos=100;boomDir=-1;}if(boomPos<=0){boomPos=0;boomDir=1;}document.getElementById('boomZeiger').style.left=boomPos+'%';},30);
-}
-function boomStop(){
-if(!boomLaeuft) return;clearInterval(boomTimer);boomLaeuft=false;
-var abstand=Math.abs(boomPos-50);var timing=Math.max(0,100-abstand*2);
-var a=document.getElementById('boomA').value,b=document.getElementById('boomB').value;
-var bonus=(a!==b)?20:0;var zufall=Math.floor(Math.random()*20);
-var power=Math.round(timing+bonus+zufall);
-document.getElementById('boomPower').textContent=power;
-document.getElementById('boomBalken').style.width=Math.min(100,power)+'%';
-if(power>boomBest){boomBest=power;try{localStorage.setItem('periBoomBest',power);}catch(e){}}
-document.getElementById('boomText').textContent=(power>=110?'💥 MEGA BOOM!':power>=80?'🔥 STARKER BOOM!':power>=50?'💥 Ganz ok!':'💨 Nur ein Puff...')+' | Timing: '+Math.round(timing)+'% + Combo: '+bonus+' + Zufall: '+zufall;
-document.getElementById('boomListe').innerHTML='<p>Letzter Boom: <b>'+power+'</b> | Rekord: <b>'+boomBest+'</b></p>';
-vib([50,50,100]);winSound();
-}
-
+function zeigePacks(){hideAll();document.getElementById('packsBox').style.display='block';var h='';zutaten.forEach(function(z){h+='<div>'+z+' : <b>'+(inventar[z]||0)+'</b></div>';});document.getElementById('packListe').innerHTML=h;}
+function packOeffnen(t){var k=t==='mega'?500:100;if(muenzen<k) return alert('Zu wenig!');muenzen-=k;var n=t==='mega'?5:3,b=[];for(var i=0;i<n;i++){var z=zutaten[Math.floor(Math.random()*zutaten.length)];inventar[z]=(inventar[z]||0)+1;b.push(z);}document.getElementById('packErgebnis').innerHTML='<div class="anim-pop">🎉 '+b.join(', ')+'</div>';saveM();zeigePacks();}
+var kartenPool=[{n:'Koffein-Kristall',r:'common',f:'#94a3b8'},{n:'Brenner-Profi',r:'rare',f:'#3b82f6'},{n:'Turbo-Lieferer',r:'rare',f:'#3b82f6'},{n:'Peri-König',r:'epic',f:'#a855f7'},{n:'Goldener Becher',r:'legend',f:'#f59e0b'},{n:'Mythischer Kristall',r:'mythic',f:'#ef4444'}];
+function zeigeKarten(){hideAll();document.getElementById('kartenBox').style.display='block';renderKarten();}
+function renderKarten(){document.getElementById('kartenCount').textContent=karten.length;document.getElementById('kartenSammlung').innerHTML=karten.map(function(k){return '<span class="chip r-'+k.r+'">'+k.n+'</span>';}).join('')||'Noch keine Karten';}
+function kartenOeffnen(){if(muenzen<300) return alert('Brauchst 300!');muenzen-=300;var neu=[];for(var i=0;i<3;i++){var k=kartenPool[Math.floor(Math.random()*kartenPool.length)];karten.push(k);neu.push(k);}document.getElementById('kartenAnimation').innerHTML=neu.map(function(k){return '<div class="anim-pop" style="width:90px;height:120px;background:'+k.f+';border-radius:12px;padding:8px;color:#fff"><b>'+k.n+'</b><br><span class="chip r-'+k.r+'">'+k.r+'</span><br><div style="font-size:30px">💎</div></div>';}).join('');document.getElementById('kartenErgebnis').textContent='3 neue Karten!';saveM();renderKarten();}
+function zeigeCases(){hideAll();document.getElementById('casesBox').style.display='block';document.getElementById('caseInventar').innerHTML=caseBelohnungen.map(function(c){return '<div>'+c+'</div>';}).join('');}
+function caseOeffnen(typ){var k=typ==='gold'?1000:typ==='silber'?500:200;if(muenzen<k) return alert('Zu wenig!');muenzen-=k;casesGeoeffnet++;var anim=document.getElementById('caseAnimation');anim.textContent='📦';document.getElementById('caseText').textContent='Shake...';setTimeout(function(){var pool={bronze:['+300 🪙','+2 Kaffee'],silber:['+800 🪙','Rare Kristall'],gold:['+2000 🪙','LEGENDÄR 99%']};var g=pool[typ][Math.floor(Math.random()*pool[typ].length)];caseBelohnungen.push(g);if(g.includes('🪙')) muenzen+=parseInt(g.match(/\d+/)[0]);document.getElementById('caseErgebnis').innerHTML='<div class="anim-pop anim-glow">🎉 '+g+'</div>';saveM();zeigeCases();},700);}
+function zeigeMischen(){hideAll();document.getElementById('mischenBox').style.display='block';var o='';zutaten.forEach(function(z){o+='<option>'+z+' ('+(inventar[z]||0)+')</option>';});document.getElementById('mixA').innerHTML=o;document.getElementById('mixB').innerHTML=o;}
+function mischen(){var a=document.getElementById('mixA').value,b=document.getElementById('mixB').value;var av=inventar[a.split(' (')[0]]||0;if(av<1) return alert('Nicht genug!');inventar[a.split(' (')[0]]--;var rein=Math.floor(50+Math.random()*40);kristalle++;muenzen+=rein;document.getElementById('mischErgebnis').innerHTML='✅ Kristall '+rein+'%';saveM();}
+function zeigeGemische(){hideAll();document.getElementById('gemischeBox').style.display='block';var o='';zutaten.forEach(function(z){o+='<option>'+z+'</option>';});document.getElementById('gemA').innerHTML=o;document.getElementById('gemB').innerHTML=o;document.getElementById('gemC').innerHTML=o;document.getElementById('gemListe').innerHTML=gemische.map(function(g){return '<div class="chip r-epic">'+g+'</div>';}).join('');}
+function gemischMachen(){var g=document.getElementById('gemA').value.split(' ')[0]+' + '+document.getElementById('gemB').value.split(' ')[0]+' + '+document.getElementById('gemC').value.split(' ')[0];gemische.push(g);muenzen+=100;document.getElementById('gemErgebnis').innerHTML='<div class="anim-pop">⚗️ Neues Gemisch: '+g+' +100 🪙</div>';saveM();zeigeGemische();}
+function zeigeIsotope(){hideAll();document.getElementById('isotopeBox').style.display='block';document.getElementById('isoListe').innerHTML=isotope.map(function(i){return '<span class="chip r-rare">'+i+'</span>';}).join('')||'Noch keine Isotope';}
+function isoFinden(){if(muenzen<150) return alert('Brauchst 150');muenzen-=150;var iso=['C-12 Koffein','C-13 Turbo','O-18 Extra','N-15 Power'][Math.floor(Math.random()*4)];isotope.push(iso);document.getElementById('isoErgebnis').innerHTML='<div class="anim-pop">☢️ Gefunden: '+iso+'</div>';saveM();zeigeIsotope();}
+function zeigeKristall(){hideAll();document.getElementById('kristallBox').style.display='block';updateAnzeige();}
+function kristallSpielen(){var rein=Math.min(99.9,Math.round((60+Math.random()*39.9)*10)/10);var best=parseFloat(localStorage.getItem('periKristallBest')||'0');if(rein>best) localStorage.setItem('periKristallBest',rein);kristalle++;muenzen+=Math.round(rein);document.getElementById('kristallErgebnis').innerHTML='💎 '+rein+'%';saveM();updateAnzeige();}
+var boomLaeuft=false,boomPos=0,boomDir=1,boomTimer=null;
+function zeigeBoom(){hideAll();document.getElementById('boomBox').style.display='block';var o='<option>Peri-Kristall</option><option>Boom-Erz</option><option>Funken-Staub</option>';document.getElementById('boomA').innerHTML=o;document.getElementById('boomB').innerHTML=o;}
+function boomStart(){if(boomLaeuft) return;boomLaeuft=true;boomPos=0;boomDir=1;boomTimer=setInterval(function(){boomPos+=boomDir*3;if(boomPos>=100){boomPos=100;boomDir=-1;}if(boomPos<=0){boomPos=0;boomDir=1;}document.getElementById('boomZeiger').style.left=boomPos+'%';},30);}
+function boomStop(){if(!boomLaeuft) return;clearInterval(boomTimer);boomLaeuft=false;var power=Math.round(100-Math.abs(boomPos-50)*2+Math.random()*20);document.getElementById('boomPower').textContent=power;document.getElementById('boomBalken').style.width=Math.min(100,power)+'%';document.getElementById('boomText').textContent='BOOM Power: '+power;}
+function zeigeMinis(){hideAll();document.getElementById('minisBox').style.display='block';}
+var miniStart=0;
+function miniReaktion(){document.getElementById('miniText').textContent='Warte... gleich wird es GRÜN, dann sofort klicken!';setTimeout(function(){document.getElementById('miniText').textContent='🟢 JETZT KLICKEN!';miniStart=Date.now();document.getElementById('miniErgebnis').innerHTML='<button onclick="miniReaktionAuswerten()" style="background:#22c55e">KLICKE JETZT!</button>';},1000+Math.random()*1500);}
+function miniReaktionAuswerten(){var ms=Date.now()-miniStart;muenzen+=Math.max(10,200-ms/2);document.getElementById('miniErgebnis').innerHTML='⚡ '+ms+'ms! +'+Math.max(10,Math.round(200-ms/2))+' 🪙';saveM();}
+function miniMemory(){var kartenMemory=['☕','💎','🧪','☕','💎','🧪'];document.getElementById('miniText').textContent='Memory: Merk dir: '+kartenMemory.join(' ')+' - Einfach +50 🪙 fürs Spielen!';muenzen+=50;saveM();}
+function miniRate(){var r=Math.floor(60+Math.random()*40);document.getElementById('miniText').textContent='Rate: War der Kristall über 80%? Er war '+r+'% - '+(r>80?'Ja! +100':'Nein! +20');muenzen+=r>80?100:20;saveM();}
 // LABOR
 var labTempV=20,labRuehrV=0,labReinV=40,labHeizTimer=null,labFilterTimer=null,labKuehlTimer=null,labGestartet=false;
-function zeigeLab(){hideAll();document.getElementById('labBox').style.display='block';labTempV=20;labRuehrV=0;labReinV=40;labGestartet=true;labUpdate();clickSound();}
-function labUpdate(){
-document.getElementById('labTemp').textContent=Math.round(labTempV)+'°C';
-document.getElementById('labRuehr').textContent=Math.round(labRuehrV)+'%';
-document.getElementById('labRein').textContent=Math.round(labReinV)+'%';
-document.getElementById('labTempBalken').style.width=Math.min(100,labTempV)+'%';
-document.getElementById('labTempBalken').style.background=labTempV>=70&&labTempV<=85?'#22c55e':labTempV>95?'#ef4444':'#facc15';
-var flu=document.getElementById('labFluessig');flu.style.height=Math.max(20,60-(labTempV-20)/2)+'%';flu.style.background=labTempV>95?'#ef4444':labTempV>70?'#facc15':'#22c55e';
-document.getElementById('labBlasen').textContent=labTempV>60?'🫧🫧🫧':labTempV>40?'🫧':'';
-document.getElementById('labDampf').textContent=labTempV>90?'💨💨 ZU HEISS!':labTempV>70?'♨️ Perfekte Temperatur!':'';
-document.getElementById('labKristall').style.fontSize=(10+labReinV/3)+'px';
-document.getElementById('labKristall').textContent=labReinV>80?'💎💎💎':labReinV>60?'💎💎':'💎';
-if(labTempV>100){labReinV=Math.max(0,labReinV-1);document.getElementById('labStatus').textContent='🔥 VERBRENNT! Sofort kühlen!';}
-else if(labTempV>=70&&labTempV<=85&&labRuehrV>30){labReinV=Math.min(99.9,labReinV+0.3);document.getElementById('labStatus').textContent='✨ Perfekt! Kristall wächst!';}
-}
-function labHeizenStart(){if(labHeizTimer) return;labHeizTimer=setInterval(function(){labTempV=Math.min(120,labTempV+2);labUpdate();},150);vib(20);}
+function zeigeLab(){hideAll();document.getElementById('labBox').style.display='block';labTempV=20;labRuehrV=0;labReinV=40;labGestartet=true;labUpdate();setupHold();}
+function setupHold(){function bind(id,s,st){var el=document.getElementById(id);if(!el||el.dataset.bind) return;el.dataset.bind='1';el.addEventListener('pointerdown',function(e){e.preventDefault();s();});['pointerup','pointerleave','pointercancel'].forEach(function(ev){el.addEventListener(ev,st);});}bind('btnHeizen',labHeizenStart,labHeizenStop);bind('btnFiltern',labFilternStart,labFilternStop);bind('btnKuehlen',labKuehlenStart,labKuehlenStop);}
+function labUpdate(){document.getElementById('labTemp').textContent=Math.round(labTempV)+'°C';document.getElementById('labRuehr').textContent=Math.round(labRuehrV)+'%';document.getElementById('labRein').textContent=Math.round(labReinV)+'%';document.getElementById('labTempBalken').style.width=Math.min(100,labTempV)+'%';document.getElementById('labFlamme').style.fontSize=(labHeizTimer?44:28)+'px';document.getElementById('labFluessig').style.height=Math.max(20,60-(labTempV-20)/2)+'%';document.getElementById('labKristall').style.fontSize=(14+labReinV/2)+'px';if(labTempV>100) labReinV=Math.max(0,labReinV-1);else if(labTempV>=70&&labTempV<=85&&labRuehrV>30) labReinV=Math.min(99.9,labReinV+0.3);}
+function labHeizenStart(){if(labHeizTimer) return;labHeizTimer=setInterval(function(){labTempV=Math.min(120,labTempV+2);labUpdate();},120);}
 function labHeizenStop(){clearInterval(labHeizTimer);labHeizTimer=null;}
-function labRuehren(){labRuehrV=Math.min(100,labRuehrV+8);if(labTempV>=60&&labTempV<=90) labReinV=Math.min(99.9,labReinV+1.5);else labReinV=Math.max(5,labReinV-0.5);document.getElementById('labStatus').textContent='🥄 Gerührt! Klumpen weg!';vib(15);labUpdate();}
-function labFilternStart(){if(labFilterTimer) return;labFilterTimer=setInterval(function(){labReinV=Math.min(99.9,labReinV+1);labRuehrV=Math.max(0,labRuehrV-1);labUpdate();},200);}
+function labRuehren(){labRuehrV=Math.min(100,labRuehrV+8);if(labTempV>=60&&labTempV<=90) labReinV=Math.min(99.9,labReinV+1.5);labUpdate();}
+function labFilternStart(){if(labFilterTimer) return;labFilterTimer=setInterval(function(){labReinV=Math.min(99.9,labReinV+1);labUpdate();},200);}
 function labFilternStop(){clearInterval(labFilterTimer);labFilterTimer=null;}
-function labKuehlenStart(){if(labKuehlTimer) return;labKuehlTimer=setInterval(function(){labTempV=Math.max(15,labTempV-3);if(labTempV<50&&labReinV>50) labReinV=Math.min(99.9,labReinV+0.5);labUpdate();},150);}
+function labKuehlenStart(){if(labKuehlTimer) return;labKuehlTimer=setInterval(function(){labTempV=Math.max(15,labTempV-3);labUpdate();},120);}
 function labKuehlenStop(){clearInterval(labKuehlTimer);labKuehlTimer=null;}
-function labFertig(){
-if(!labGestartet) return;
-var rein=Math.round(labReinV*10)/10;
-var text=rein>=90?'🏆 PERFEKT! Herr W.: "Yo, Science!" Jesse: "Yo, das ist so rein, yo!"':rein>=70?'🔥 Stark! Herr W. ist stolz!':rein>=50?'😐 Ganz ok... Jesse: "Yo, geht besser!"':'💥 Fail! Zu heiß / zu wenig gerührt!';
-document.getElementById('labErgebnis').innerHTML='<b>Dein Peri-Kristall (Koffein): '+rein+'% rein!</b><br>'+text+'<br>+'+Math.round(rein)+' Münzen Bonus!';
-muenzen+=Math.round(rein);kristalle++;saveM();winSound();vib([50,50,100]);labGestartet=false;
+function labFertig(){if(!labGestartet) return;var rein=Math.round(labReinV*10)/10;document.getElementById('labErgebnis').innerHTML='Kristall '+rein+'% +'+Math.round(rein);muenzen+=Math.round(rein);kristalle++;saveM();labGestartet=false;}
+// MAP + AUSSTEIGEN
+var WORLD_W=1800,WORLD_H=1200,mapX=200,mapY=900,mapLager=10,mapLieferungen=0,mapAngle=0,zuFuss=false;
+var cafes=[{x:1500,y:250,name:'Café Central',will:5,rein:70,preis:250},{x:1400,y:900,name:'Kiosk West',will:3,rein:50,preis:150},{x:600,y:300,name:'Café am Park',will:8,rein:85,preis:400},{x:900,y:1000,name:'Uni Café',will:4,rein:60,preis:200}];
+var aktivCafe=0;
+function zeigeMap(){hideAll();document.getElementById('mapBox').style.display='block';mapZeichnen();updateHandy();document.onkeydown=function(e){if(document.getElementById('mapBox').style.display==='none') return;if(e.key==='w'||e.key==='W'||e.key==='ArrowUp') mapMove(0,-1);if(e.key==='s'||e.key==='S'||e.key==='ArrowDown') mapMove(0,1);if(e.key==='a'||e.key==='A'||e.key==='ArrowLeft') mapMove(-1,0);if(e.key==='d'||e.key==='D'||e.key==='ArrowRight') mapMove(1,0);}}
+function aussteigen(){zuFuss=!zuFuss;document.getElementById('mapModusAnzeige').textContent=zuFuss?'Modus: Zu Fuß 🚶 - Herr W. läuft!':'Modus: Im Wohnwagen 🚐';document.getElementById('mapStatus').textContent=zuFuss?'Du bist ausgestiegen! Lauf jetzt zum Café!':'Wieder eingestiegen!';mapZeichnen();}
+function updateHandy(){var c=cafes[aktivCafe];document.getElementById('phoneAuftrag').innerHTML='🎯 '+c.name+'<br>Will: '+c.will+'<br>Reinheit: '+c.rein+'%<br>Zahlt: '+c.preis+' 🪙';}
+function mapMove(dx,dy){if(dx||dy) mapAngle=Math.atan2(dy,dx);var speed=zuFuss?14:28;mapX=Math.max(30,Math.min(WORLD_W-30,mapX+dx*speed));mapY=Math.max(30,Math.min(WORLD_H-30,mapY+dy*speed));var c=cafes[aktivCafe];var d=Math.sqrt((mapX-c.x)*(mapX-c.x)+(mapY-c.y)*(mapY-c.y));if(d<80){var mr=parseFloat(localStorage.getItem('periKristallBest')||'0');if(mapLager>=c.will&&mr>=c.rein){mapLager-=c.will;mapLieferungen++;muenzen+=c.preis;saveM();document.getElementById('mapStatus').textContent='✅ Geliefert an '+c.name+'! +'+c.preis;aktivCafe=(aktivCafe+1)%cafes.length;}else document.getElementById('mapStatus').textContent='⚠️ Brauchst '+c.will+' Lager + '+c.rein+'% Reinheit!';}mapZeichnen();updateHandy();}
+function mapKaufen(){if(muenzen<200) return alert('Zu wenig');muenzen-=200;mapLager+=10;saveM();mapZeichnen();updateHandy();}
+function mapUpgrade(){if(muenzen<1000) return alert('Brauchst 1000');muenzen-=1000;saveM();}
+function drawHerrW(ctx,x,y,angle,scale){
+ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
+// Beine - animiert laufen
+var t=Date.now()/100;var bein=Math.sin(t)*4;
+ctx.fillStyle='#111';ctx.fillRect(-4,8,6,12+bein);ctx.fillRect(2,8,6,12-bein);
+// Körper
+ctx.fillStyle=meinSkin==='neon'?'#22c55e':meinSkin==='gold'?'#facc15':meinSkin==='galaxy'?'#a855f7':'#f59e0b';ctx.fillRect(-10,-2,20,14);
+// Kopf
+ctx.fillStyle='#ffdbac';ctx.beginPath();ctx.arc(0,-10,10,0,Math.PI*2);ctx.fill();
+// Brille / Bart - Herr W.
+ctx.fillStyle='#111';ctx.fillRect(-8,-12,16,4);ctx.fillRect(-8,-2,16,4);
+// Arm
+ctx.fillStyle='#ffdbac';ctx.fillRect(8,-2,10,5);
+ctx.restore();
 }
-
-// MAP
-var mapX=50,mapY=300,mapLager=10,mapLadung=5,mapLieferungen=0,mapCafe={x:480,y:80};
-function zeigeMap(){
-hideAll();document.getElementById('mapBox').style.display='block';mapZeichnen();
-document.onkeydown=function(e){
-if(document.getElementById('mapBox').style.display==='none') return;
-if(e.key==='w'||e.key==='W'||e.key==='ArrowUp') mapMove(0,-1);
-if(e.key==='s'||e.key==='S'||e.key==='ArrowDown') mapMove(0,1);
-if(e.key==='a'||e.key==='A'||e.key==='ArrowLeft') mapMove(-1,0);
-if(e.key==='d'||e.key==='D'||e.key==='ArrowRight') mapMove(1,0);
-};
-clickSound();
+function mapZeichnen(){var cv=document.getElementById('mapCanvas');if(!cv) return;var ctx=cv.getContext('2d');var camX=Math.max(0,Math.min(WORLD_W-500,mapX-250));var camY=Math.max(0,Math.min(WORLD_H-340,mapY-170));ctx.save();ctx.translate(-camX,-camY);ctx.fillStyle='#86c98f';ctx.fillRect(camX,camY,500,340);ctx.fillStyle='#9ca3af';for(var x=0;x<WORLD_W;x+=300) ctx.fillRect(x,0,30,WORLD_H);for(var y=0;y<WORLD_H;y+=300) ctx.fillRect(0,y,WORLD_W,30);ctx.fillStyle='#f59e0b';ctx.fillRect(120,840,120,60);ctx.fillStyle='#111';ctx.fillText('LABOR',130,875);
+cafes.forEach(function(c,i){ctx.fillStyle=i===aktivCafe?'#facc15':'#fff';ctx.beginPath();ctx.arc(c.x,c.y,28,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.fillText(c.name,c.x-40,c.y+45);});
+if(zuFuss){drawHerrW(ctx,mapX,mapY,mapAngle,1.4);ctx.fillStyle='#111';ctx.fillText(meinName+' läuft!',mapX-30,mapY-30);}else{ctx.save();ctx.translate(mapX,mapY);ctx.rotate(mapAngle);ctx.fillStyle='#f59e0b';ctx.fillRect(-30,-16,60,32);ctx.fillStyle='#fff';ctx.fillRect(-25,-10,15,20);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-18,16,8,0,Math.PI*2);ctx.arc(18,16,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.fillText('PERI',-15,5);ctx.restore();drawHerrW(ctx,mapX+40,mapY-30,0,0.8);}
+ctx.restore();document.getElementById('mapLager').textContent=mapLager;document.getElementById('mapGeld').textContent=muenzen;document.getElementById('mapLiefer').textContent=mapLieferungen;document.getElementById('lagerTop').textContent=mapLager;}
+// STORE - REGALE + LAUFEN + NEHMEN
+var storeX=100,storeY=300,storeAngle=0;
+var regale=[
+{x:80,y:80,name:'Brenner',preis:400,farbe:'#ef4444',icon:'brenner'},
+{x:250,y:80,name:'Filter',preis:300,farbe:'#a855f7',icon:'filter'},
+{x:420,y:80,name:'Kühlgerät',preis:500,farbe:'#06b6d4',icon:'kuehl'},
+{x:80,y:200,name:'Kristall-Schale',preis:250,farbe:'#facc15',icon:'schale'},
+{x:420,y:200,name:'Koffein-Pulver',preis:200,farbe:'#22c55e',icon:'pulver'}
+];
+function zeigeStore(){hideAll();document.getElementById('storeBox').style.display='block';storeZeichnen();document.getElementById('storeGeld').textContent=muenzen;}
+function storeMove(dx,dy){if(dx||dy) storeAngle=Math.atan2(dy,dx);storeX=Math.max(20,Math.min(580,storeX+dx*18));storeY=Math.max(20,Math.min(360,storeY+18*dy));storeZeichnen();}
+function storeNehmen(){
+var nah=null;regale.forEach(function(r){var d=Math.sqrt((storeX-r.x)*(storeX-r.x)+(storeY-r.y)*(storeY-r.y));if(d<70) nah=r;});
+if(!nah){document.getElementById('storeStatus').textContent='Geh näher an ein Regal ran!';return;}
+if(muenzen<nah.preis){document.getElementById('storeStatus').textContent='Zu teuer! '+nah.name+' kostet '+nah.preis;return;}
+muenzen-=nah.preis;storeTasche.push(nah.name);document.getElementById('storeStatus').textContent='✅ '+nah.name+' genommen! Animation: Es fliegt in deine Tasche!';document.getElementById('storeTasche').textContent=storeTasche.join(', ');saveM();storeZeichnen();vib(30);
 }
-function mapMove(dx,dy){
-mapX=Math.max(20,Math.min(580,mapX+dx*15));mapY=Math.max(20,Math.min(360,mapY+dy*15));mapZeichnen();
-var dist=Math.sqrt((mapX-mapCafe.x)*(mapX-mapCafe.x)+(mapY-mapCafe.y)*(mapY-mapCafe.y));
-if(dist<50){
-if(mapLager>=1){mapLager-=1;mapLieferungen+=1;muenzen+=150;saveM();document.getElementById('mapStatus').textContent='✅ Geliefert! Café: "Danke Jesse, yo! 150 🪙 für das Koffein!"';mapCafe={x:80+Math.random()*440,y:60+Math.random()*260};winSound();vib(30);}
-else{document.getElementById('mapStatus').textContent='⚠️ Lager leer! Kauf erst Zutaten!';}
-mapZeichnen();
+function storeKasse(){if(!storeTasche.length) return alert('Tasche leer!');document.getElementById('storeStatus').textContent='💳 Bezahlt! Du nimmst mit: '+storeTasche.join(', ')+' - Geh zurück zum Wohnwagen!';storeTasche=[];document.getElementById('storeTasche').textContent='(leer - alles im Labor)';}
+function drawRegal(ctx,r){
+ctx.save();ctx.translate(r.x,r.y);
+// Regal - gezeichnet, kein Emoji
+ctx.fillStyle='#92400e';ctx.fillRect(-50,-10,100,70);
+ctx.fillStyle=r.farbe;ctx.fillRect(-45,-5,90,20);
+// Produkt auf Regal - gezeichnete Form
+if(r.icon==='brenner'){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(0,-25,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-28,6,0,Math.PI*2);ctx.fill();}
+if(r.icon==='filter'){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-12,-35);ctx.lineTo(12,-35);ctx.lineTo(0,-10);ctx.closePath();ctx.fill();}
+if(r.icon==='kuehl'){ctx.fillStyle='#06b6d4';ctx.fillRect(-15,-35,30,25);ctx.fillStyle='#fff';ctx.fillRect(-10,-30,20,5);}
+if(r.icon==='schale'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-20,12,0,Math.PI);ctx.fill();}
+if(r.icon==='pulver'){ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(-8,-22,8,0,Math.PI*2);ctx.arc(8,-22,8,0,Math.PI*2);ctx.fill();}
+ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText(r.name,-35,50);ctx.fillText(r.preis+' 🪙',-20,65);
+ctx.restore();
 }
-}
-function mapKaufen(){if(muenzen<200) return alert('Nicht genug! Du hast '+muenzen);muenzen-=200;mapLager+=10;saveM();document.getElementById('mapStatus').textContent='🛒 Zutaten gekauft! +10 Koffein im Lager!';mapZeichnen();}
-function mapUpgrade(){if(muenzen<1000) return alert('Brauchst 1000 🪙 für Upgrade!');muenzen-=1000;mapLadung+=1;saveM();document.getElementById('mapStatus').textContent='⬆️ Equipment geupgradet! Du kannst jetzt schneller liefern!';mapZeichnen();}
-function mapZeichnen(){
-var cv=document.getElementById('mapCanvas');if(!cv) return;var ctx=cv.getContext('2d');
-ctx.fillStyle='#86c98f';ctx.fillRect(0,0,600,380);
-ctx.fillStyle='#9ca3af';ctx.fillRect(0,180,600,30);ctx.fillRect(280,0,30,380);
-ctx.fillStyle='#fef3c7';ctx.fillRect(0,0,600,20);ctx.fillRect(0,360,600,20);
-ctx.font='30px system-ui';ctx.fillText('☕',mapCafe.x-15,mapCafe.y+10);
-ctx.fillStyle='#111';ctx.font='12px system-ui';ctx.fillText('CAFÉ - will Koffein!',mapCafe.x-50,mapCafe.y+30);
-ctx.fillStyle='#f59e0b';ctx.fillRect(20,300,80,40);ctx.fillStyle='#111';ctx.fillText('🏠 LABOR',25,325);
-ctx.font='28px system-ui';ctx.fillText('🚐',mapX-14,mapY+10);
-ctx.fillStyle='#111';ctx.font='bold 13px system-ui';ctx.fillText('Herr W. + Jesse',mapX-35,mapY-18);
-document.getElementById('mapLager').textContent=mapLager;
-document.getElementById('mapGeld').textContent=muenzen;
-document.getElementById('mapLiefer').textContent=mapLieferungen;
-}
-updateAnzeige();
+function storeZeichnen(){var cv=document.getElementById('storeCanvas');if(!cv) return;var ctx=cv.getContext('2d');ctx.fillStyle='#e2e8f0';ctx.fillRect(0,0,600,380);ctx.fillStyle='#94a3b8';ctx.fillRect(0,0,600,20);ctx.fillStyle='#f59e0b';ctx.fillRect(250,0,100,30);ctx.fillStyle='#111';ctx.font='bold 14px system-ui';ctx.fillText('🏪 PERI-STORE',260,18);regale.forEach(function(r){drawRegal(ctx,r);});drawHerrW(ctx,storeX,storeY,storeAngle,1.6);ctx.fillStyle='#111';ctx.fillText(meinName,storeX-20,storeY-35);document.getElementById('storeGeld').textContent=muenzen;}
+updateAnzeige();renderSkins();
 </script>
 </body>
 </html>
