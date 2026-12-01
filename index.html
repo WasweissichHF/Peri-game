@@ -2,341 +2,365 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Peri-Labor MEGA - Alles Drin</title>
+<title>PERI-SPIEL ⚛️ MEGA + MINI-MODI</title>
 <style>
-:root{--bg:#0f172a;--card:#fff;--txt:#111}
-body.dark{--bg:#000;--card:#1e293b;--txt:#fff}
-body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);margin:0;padding:10px;text-align:center;transition:.3s}
-.box{background:var(--card);color:var(--txt);border-radius:16px;padding:14px;max-width:760px;margin:12px auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-button{border:0;border-radius:10px;padding:11px 14px;margin:5px;font-weight:800;color:#fff;cursor:pointer;font-size:15px;touch-action:none;user-select:none}
-select,input{padding:9px;border-radius:10px;font-size:15px;margin:5px}
-h1{color:#fff} .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-@keyframes pop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
-@keyframes wackel{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
-@keyframes blub{0%{transform:translateY(0)}50%{transform:translateY(-6px)}100%{transform:translateY(0)}}
-@keyframes glow{0%,100%{box-shadow:0 0 5px #facc15}50%{box-shadow:0 0 20px #facc15}}
-@keyframes slideIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
-.anim-pop{animation:pop .4s} .anim-glow{animation:glow 1s infinite}
+body{font-family:system-ui,sans-serif;background:#fdf6e3;color:#111;margin:0;padding:10px;text-align:center}
+body.dark{background:#111;color:#fff}
+.box{background:#fff;border-radius:16px;padding:14px;max-width:740px;margin:12px auto;box-shadow:0 5px 20px rgba(0,0,0,.2)}
+body.dark .box{background:#1e293b;color:#fff}
+button{border:0;border-radius:12px;padding:14px;margin:6px 0;width:100%;font-weight:800;color:#fff;cursor:pointer;font-size:17px;touch-action:none}
+button.small{width:auto;padding:10px 14px}
+select,input{padding:10px;border-radius:10px;font-size:15px;width:92%}
+.karte{width:78px;height:100px;border-radius:10px;padding:6px;font-size:11px;font-weight:800;display:inline-block;margin:4px;vertical-align:top;border:2px solid #333;cursor:pointer}
+.karte.black{background:#111;color:#fff}.karte.rainbow{background:#c4b5fd;color:#111}
+.karte.memory-verdeckt{background:#3b82f6;color:#fff;font-size:24px}
 .chip{display:inline-block;padding:6px 10px;border-radius:20px;font-weight:800;font-size:13px;margin:3px}
-.r-common{background:#94a3b8}.r-rare{background:#3b82f6;color:#fff}.r-epic{background:#a855f7;color:#fff}.r-legend{background:#f59e0b}.r-mythic{background:#ef4444;color:#fff;animation:glow 1s infinite}
-.phone{background:#111;color:#fff;border-radius:18px;padding:10px;border:3px solid #333;text-align:left}
-.skinBtn{width:64px;height:64px;border-radius:12px;font-size:28px}
-canvas{border-radius:12px;border:3px solid #333;max-width:100%}
+.r-common{background:#94a3b8}.r-rare{background:#3b82f6;color:#fff}.r-epic{background:#a855f7;color:#fff}.r-legendary{background:#f59e0b}.r-mythic{background:#ef4444;color:#fff}
+.caseRow{display:flex;gap:4px;overflow:hidden;border:2px solid gold;border-radius:10px;background:#111;padding:6px;margin:6px 0}
+.caseItem{min-width:78px;height:70px;border-radius:8px;padding:6px;font-weight:800;font-size:12px;color:#fff}
+.lobby{border:2px solid #3b82f6;border-radius:12px;padding:10px;margin:8px 0;text-align:left;background:#eff6ff}
+body.dark .lobby{background:#1e3a5f}
+.countdown{font-size:90px;font-weight:900;color:#ef4444}
+@keyframes pop{0%{transform:scale(.6)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.anim-pop{animation:pop .3s}.anim-pulse{animation:pulse .8s infinite}
+.up{color:#22c55e}.down{color:#ef4444}
+.tradeCard{border:2px solid #333;border-radius:12px;padding:10px;margin:8px 0;text-align:left;background:#fef9c3;color:#111}
+.gemCard{border:2px solid #06b6d4;border-radius:12px;padding:10px;margin:8px 0;text-align:left;background:#ecfeff;color:#111}
+.miniCard{border:2px solid #8b5cf6;border-radius:12px;padding:12px;margin:8px 0;text-align:left;background:#f5f3ff;color:#111}
 </style>
 </head>
 <body>
-<h1>🧪 PERI-LABOR MEGA</h1>
-<p style="color:#fff">Marktplatz • Dark Mode • Profil • Skins • Karten • Isotope • Gemische • Mini-Modi • Store zum Laufen</p>
-<p style="color:#fff">Münzen: <b id="muenzenAnzeige">0</b> 🪙 | Kristalle: <b id="kristallAnzeige">0</b> 💎 | Lager: <b id="lagerTop">10</b> | Level: <b id="levelAnzeige">1</b> | Skin: <b id="skinAnzeige">Classic</b></p>
-<div class="row">
-<button onclick="toggleDark()" style="background:#333">🌙 Dark Mode</button>
-<button onclick="zeigeSettings()" style="background:#64748b">⚙️ Settings</button>
-<button onclick="zeigeProfil()" style="background:#0ea5e9">👤 Profil</button>
-<button onclick="zeigeMarktplatz()" style="background:#f59e0b">🛒 Marktplatz</button>
+<h1>PERI-SPIEL ⚛️</h1>
+<div><button class="small" onclick="spracheWechseln()">Deutsch</button><button class="small" onclick="spracheWechseln()">English</button><button class="small" onclick="toggleDark()">🌙 Dark</button><button class="small" onclick="zeigeProfil()">👤 Profil</button></div>
+<div style="margin:8px"><button class="small" onclick="zeigeSettings()">⚙️ Settings</button><button class="small" style="background:#ef4444" onclick="logout()">🚪 Log Out</button></div>
+<p><b>🪙 <span id="muenzen">4195</span> Münzen | ⭐ <span id="sterne">3</span> Sterne | 🏆 <span id="elo">3728</span> Elo</b></p>
+<p style="background:#facc15;padding:8px;border-radius:10px;color:#111">⚡ DOPPELTE XP STUNDE! 18:00-19:00!</p>
+<p>📅 Heute: <b>Hafnium (Hf)!</b> | Wasser-Skin: ❌ RAUS</p>
+
+<div id="menuBox" class="box">
+<h2>Which Mode? / Welcher Modus?</h2>
+<button style="background:#22c55e" onclick="zeigeModus('nameZahl')">🏷️ Name -> Zahl</button>
+<button style="background:#64748b" onclick="zeigeModus('zahlElement')">🔢 Zahl -> Element</button>
+<button style="background:#1e293b" onclick="zeigeModus('solo')">▶️ Solo (Elo)</button>
+<button style="background:#10b981" onclick="zeigeModus('lern')">📚 Lern-Modus</button>
+<button style="background:#8b5cf6" onclick="zeigeMini()">🎮 MINI MODES - 5 Mini-Games!</button>
+<button style="background:#64748b" onclick="zeigeModus('ghost')">👻 Ghost Mode</button>
+<button style="background:#eab308;color:#111" onclick="zeigeShop()">🏪 SHOP</button>
+<button style="background:#0ea5e9" onclick="zeigeProfil()">👤 Profil / Skins / Karten</button>
+<button style="background:#0ea5e9" onclick="zeigeTrading()">🔄 TRADING - Suchsystem + Gemische + Isotope</button>
+<button style="background:#06b6d4" onclick="zeigeGemische()">⚗️ STOFFGEMISCHE - Echte Chemie!</button>
+<button style="background:#10b981" onclick="zeigeIsotope()">☢️ ISOTOPE - Mit Seltenheiten</button>
+<button style="background:#eab308;color:#111" onclick="zeigeCase()">🎁 CASE - 300 Münzen</button>
+<button style="background:#8b5cf6" onclick="zeigePack()">🃏 PACK - 200 Münzen</button>
+<button style="background:#ef4444;border:3px solid gold" onclick="zeigeDuell()">⚔️ DUELL - Lobbys bis 8 Spieler</button>
+<button style="background:#16a34a;border:3px dashed #fff" onclick="zeigeKoffein()">🧪 KOFFEIN-LABOR - Neuer Modus</button>
+<button style="background:#64748b" onclick="zeigeSettings()">⚙️ Settings</button>
+<button style="background:#ef4444" onclick="logout()">🚪 Abmelden / Log Out</button>
+<div style="background:#fef9c3;padding:10px;border-radius:12px;margin-top:10px;color:#111;text-align:left"><b>🎯 Tages-Missionen:</b><br>⏳ 5x Spielen (<span id="mission1">2</span>/5) -> +100<br>⏳ 10x Richtig (<span id="mission2">0</span>/10) -> +1 Stern<br>Best Streak: <span id="streak">0</span></div>
+<div style="text-align:left"><b>🏆 Elo-Rangliste</b><br>1. Wasweißich_HD 3728<br>2. Bastian 1000<br>3. Mekjopp 1000</div>
 </div>
 
-<div id="modusBox" class="box">
-<h2>🎮 Hauptmenü - ALLES</h2>
-<div class="row">
-<button onclick="zeigePacks()" style="background:#f59e0b">🎁 Packs</button>
-<button onclick="zeigeKarten()" style="background:#ec4899">🃏 Karten-Packs</button>
-<button onclick="zeigeCases()" style="background:#ef4444">📦 Cases</button>
-<button onclick="zeigeMischen()" style="background:#3b82f6">🧪 Mischen</button>
-<button onclick="zeigeGemische()" style="background:#06b6d4">⚗️ Stoffgemische</button>
-<button onclick="zeigeIsotope()" style="background:#10b981">☢️ Isotope</button>
-<button onclick="zeigeKristall()" style="background:#10b981">💎 Kristall</button>
-<button onclick="zeigeBoom()" style="background:#ef4444">💥 Boom</button>
-<button onclick="zeigeMinis()" style="background:#8b5cf6">🎲 Mini-Modi</button>
-<button onclick="zeigeLab()" style="background:#0ea5e9">🚐 Labor</button>
-<button onclick="zeigeMap()" style="background:#16a34a">🗺️ Map</button>
-<button onclick="zeigeStore()" style="background:#f97316">🏪 STORE - Herumlaufen!</button>
+<div id="quizBox" class="box" style="display:none"><h2 id="quizTitel">Quiz</h2><p id="quizFrage" style="font-size:22px;font-weight:800"></p><div id="quizAntworten"></div><p id="quizErgebnis"></p><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
+
+<!-- MINI MODES -->
+<div id="miniBox" class="box" style="display:none">
+<h2>🎮 MINI MODES</h2>
+<p>Wähle ein Mini-Game! Alle geben Münzen + Elo, aber schneller und kürzer als normales Quiz!</p>
+<p>Mini-Punkte: <b id="miniPunkte">0</b> | Best: <b id="miniBest">0</b></p>
+<div class="miniCard"><b>⚡ 1. BLITZ - 30 Sekunden</b><br>So viele wie möglich in 30 Sek! Jede richtige = +10 Münzen.<br><button onclick="miniBlitzStart()" style="background:#eab308;color:#111">▶️ Blitz starten!</button></div>
+<div class="miniCard"><b>🧠 2. MEMORY</b><br>2 gleiche Elemente finden! 8 Karten verdeckt.<br><button onclick="miniMemoryStart()" style="background:#3b82f6">▶️ Memory starten!</button></div>
+<div class="miniCard"><b>📈 3. HÖHER / TIEFER - Aktien</b><br>Ist die nächste Karte teurer oder billiger als die jetzige? Wie im Trading!<br><button onclick="miniHoeherStart()" style="background:#06b6d4">▶️ Höher/Tiefer starten!</button></div>
+<div class="miniCard"><b>🔍 4. WER IST ES?</b><br>Du siehst nur das Symbol - welches Element ist es?<br><button onclick="miniWerStart()" style="background:#a855f7">▶️ Wer ist es? starten!</button></div>
+<div class="miniCard"><b>🔢 5. SORTIEREN</b><br>Sortiere 4 Elemente nach ihrer Zahl - klein nach groß!<br><button onclick="miniSortStart()" style="background:#10b981">▶️ Sortieren starten!</button></div>
+<div class="miniCard"><b>☢️ 6. ISOTOP-JAGD</b><br>Welches Isotop gehört zu welchem Element? Bonus-Mini!<br><button onclick="miniIsotopStart()" style="background:#ef4444">▶️ Isotop-Jagd starten!</button></div>
+
+<div id="miniSpiel" style="display:none;border:2px solid #8b5cf6;border-radius:12px;padding:12px;margin-top:10px">
+<h3 id="miniTitel">Mini-Game</h3>
+<p id="miniTimer" style="font-weight:800;font-size:20px"></p>
+<p id="miniFrage" style="font-size:20px;font-weight:800"></p>
+<div id="miniAntworten"></div>
+<div id="miniFeld"></div>
+<p id="miniErgebnis"></p>
+<button onclick="miniStop()" style="background:#666">⏹️ Mini beenden</button>
 </div>
-<h3>🎨 Deine Skins</h3>
-<div id="skinListe"></div>
+<button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button>
 </div>
 
-<!-- SETTINGS -->
-<div id="settingsBox" class="box" style="display:none">
-<h2>⚙️ Settings</h2>
-<label>Sound: <select id="setSound" onchange="saveSettings()"><option value="an">An</option><option value="aus">Aus</option></select></label>
-<label>Vibration: <select id="setVib" onchange="saveSettings()"><option value="an">An</option><option value="aus">Aus</option></select></label>
-<label>Animationen: <select id="setAnim" onchange="saveSettings()"><option value="an">An</option><option value="aus">Aus</option></select></label><br>
-<label>Dein Name: <input id="setName" placeholder="Herr W." oninput="saveSettings()"></label><br>
-<p id="settingsInfo"></p>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+<!-- DUELL -->
+<div id="duellBox" class="box" style="display:none">
+<h2>⚔️ DUELL - Lobbys bis 8</h2><p>Max 8! Host drückt Start -> alle sehen 3,2,1, GO!</p><p>Elo: <b id="duellElo">3728</b> | Siege: <b id="duellSiege">0</b></p>
+<div style="text-align:left"><label>Lobby-Name: <input id="lobbyName" value="Wasweißich_HD's Lobby"></label><br><label>Modus: <select id="lobbyModus"><option>Name -> Zahl</option><option>Zahl -> Element</option><option>Gemischt</option></select></label><br><button onclick="lobbyErstellen()" style="background:#22c55e">➕ Lobby erstellen</button></div>
+<h3>Offene Lobbys (max 8):</h3><div id="lobbyListe"></div>
+<div id="lobbyWarte" style="display:none"><h3>Warte-Lobby - <span id="lobbyWarteName"></span></h3><p>Spieler: <span id="lobbySpielerListe"></span> (<span id="lobbySpielerCount">1</span>/8)</p><button onclick="lobbyStartCountdown()" style="background:#ef4444">▶️ START - für alle!</button><button onclick="lobbyBotsHinzufuegen()" style="background:#64748b">🤖 Bots auffüllen bis 8</button></div>
+<div id="duellCountdown" style="display:none"><div id="countdownZahl" class="countdown anim-pulse">3</div><p>Alle bereit machen...</p></div>
+<div id="duellSpiel" style="display:none"><h3>⚔️ Duell läuft!</h3><p id="duellFrage" style="font-size:20px;font-weight:800"></p><div id="duellAntworten"></div><p>Du: <b id="duellPunkteIch">0</b> | Andere: <b id="duellPunkteAndere">0</b> | Runde <b id="duellRunde">1</b>/5</p><p id="duellErgebnis"></p><div id="duellRangliste"></div></div>
+<button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button>
 </div>
 
-<!-- PROFIL -->
-<div id="profilBox" class="box" style="display:none">
-<h2>👤 Profil</h2>
-<div id="profilInhalt"></div>
-<h3>🏆 Erfolge</h3><div id="erfolgeListe"></div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- MARKTPLATZ -->
-<div id="marktBox" class="box" style="display:none">
-<h2>🛒 Marktplatz</h2>
-<p>Kaufe / verkaufe Koffein-Kristalle an andere Spieler (fiktiv). Preise ändern sich!</p>
-<p>Marktpreis: <b id="marktPreis">120</b> 🪙 pro Kristall | Dein Bestand: <b id="marktBestand">0</b></p>
-<button onclick="marktKaufen()" style="background:#22c55e">Kaufen (1 Kristall)</button>
-<button onclick="marktVerkaufen()" style="background:#ef4444">Verkaufen (1 Kristall)</button>
-<div id="marktLog"></div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- PACKS -->
-<div id="packsBox" class="box" style="display:none">
-<h2>🎁 Packs</h2><div id="packListe"></div>
-<button onclick="packOeffnen('normal')" style="background:#f59e0b">🎁 Pack 100 🪙</button>
-<button onclick="packOeffnen('mega')" style="background:#8b5cf6">💜 Mega 500 🪙</button>
-<p id="packErgebnis"></p><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- KARTEN -->
-<div id="kartenBox" class="box" style="display:none">
-<h2>🃏 Karten-Packs - Alle Seltenheiten</h2>
-<p>Common • Rare • Epic • Legendary • Mythic - mit Animation, nicht nur Emoji!</p>
-<div id="kartenAnimation" style="min-height:140px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"></div>
-<button onclick="kartenOeffnen()" style="background:#ec4899">🃏 Karten-Pack öffnen (300 🪙 = 3 Karten)</button>
-<p id="kartenErgebnis"></p>
-<h3>Deine Sammlung: <span id="kartenCount">0</span> Karten</h3><div id="kartenSammlung" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- CASES -->
-<div id="casesBox" class="box" style="display:none">
-<h2>📦 Cases - Alt</h2>
-<div id="caseAnimation" style="font-size:70px">📦</div><p id="caseText">Klick ein Case!</p>
-<div class="row"><button onclick="caseOeffnen('bronze')" style="background:#92400e">🥉 Bronze 200</button><button onclick="caseOeffnen('silber')" style="background:#94a3b8">🥈 Silber 500</button><button onclick="caseOeffnen('gold')" style="background:#facc15;color:#111">🥇 Gold 1000</button></div>
-<div id="caseErgebnis"></div><div id="caseInventar"></div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- MISCHEN -->
-<div id="mischenBox" class="box" style="display:none">
-<h2>🧪 Mischen</h2><select id="mixA"></select><select id="mixB"></select><br><button onclick="mischen()" style="background:#3b82f6">Mischen!</button><p id="mischErgebnis"></p><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+<!-- TRADING -->
+<div id="tradingBox" class="box" style="display:none">
+<h2>🔄 TRADING - Suchsystem</h2>
+<p>Suche eine Karte / Gemisch / Isotop - siehst Wert + ob sie zuletzt <b>gestiegen 📈 oder gesunken 📉</b> ist.</p>
+<input id="tradeSuche" placeholder="Suche z.B. Hafnium, Kochsalz, U-235, Rubin..." oninput="tradingSuchen()">
+<button onclick="tradingSuchen()" style="background:#0ea5e9">🔍 Suchen</button>
+<div style="text-align:left"><label>Filter: <select id="tradeFilter" onchange="tradingSuchen()"><option>Alle</option><option>Karten</option><option>Gemische</option><option>Isotope</option><option>Nur Gestiegen 📈</option><option>Nur Gesunken 📉</option></select></label></div>
+<div id="tradingSuchErgebnis"></div>
+<h3>📊 Aktien-Graph: <span id="aktienName">Hafnium</span></h3>
+<p>Preis: <b id="aktienPreis">120</b> 🪙 | <span id="aktienTrend"></span> | Min: <b id="aktienMin">60</b> | Max: <b id="aktienMax">240</b></p>
+<canvas id="graphCanvas" width="600" height="220" style="width:100%;background:#fff;border-radius:12px"></canvas>
+<button onclick="aktienSimulieren()" style="background:#06b6d4">📊 Nächster Kurs!</button>
+<h3>Deine Angebote:</h3><div id="tradingListe"></div><p id="tradingErgebnis"></p>
+<button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <!-- GEMISCHE -->
 <div id="gemischeBox" class="box" style="display:none">
-<h2>⚗️ Stoffgemische</h2>
-<p>Misch 3 Stoffe zu einem neuen Gemisch! Fiktive Koffein-Wissenschaft!</p>
-<select id="gemA"></select><select id="gemB"></select><select id="gemC"></select><br>
-<button onclick="gemischMachen()" style="background:#06b6d4">⚗️ Gemisch herstellen!</button>
-<p id="gemErgebnis"></p><div id="gemListe"></div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+<h2>⚗️ STOFFGEMISCHE - Echte Chemie!</h2>
+<p>Karten die im echten Leben kombinierbar sind, sind auch im Spiel kombinierbar! Seltene Karten rein = seltenes Gemisch raus!</p>
+<div style="text-align:left"><label>Karte 1: <select id="gemA"></select></label><br><label>Karte 2: <select id="gemB"></select></label><br><label>Karte 3 (optional): <select id="gemC"><option value="">- keine -</option></select></label><br><label>Karte 4 (optional): <select id="gemD"><option value="">- keine -</option></select></label></div>
+<button onclick="gemischMachen()" style="background:#06b6d4">⚗️ Gemisch herstellen!</button><p id="gemErgebnis"></p>
+<h3>Alle möglichen Gemische (<span id="gemCount"></span>):</h3><input placeholder="Gemische durchsuchen..." oninput="gemischeSuchen(this.value)"><div id="gemListe"></div>
+<button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button>
 </div>
 
 <!-- ISOTOPE -->
 <div id="isotopeBox" class="box" style="display:none">
-<h2>☢️ Isotope</h2>
-<p>Sammle Isotope für stärkere Kristalle! (Fiktiv, nur Spielwerte)</p>
-<div id="isoListe"></div>
-<button onclick="isoFinden()" style="background:#10b981">🔍 Isotop suchen (150 🪙)</button>
-<p id="isoErgebnis"></p>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
+<h2>☢️ ISOTOPE - Mit Seltenheiten</h2><p>Ziehe Isotope! Jedes hat eigene Seltenheit + Preis.</p>
+<div style="text-align:left"><label>Element: <select id="isoFilter" onchange="isotopeRender()"><option>Alle</option><option>H</option><option>C</option><option>O</option><option>U</option><option>Fe</option></select></label></div>
+<button onclick="isoZiehen()" style="background:#10b981">☢️ Isotop ziehen (150 🪙)</button><p id="isoErgebnis"></p><div id="isoListe"></div>
+<button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button>
 </div>
 
-<!-- KRISTALL -->
-<div id="kristallBox" class="box" style="display:none">
-<h2>💎 Kristall-Contest</h2><p>Rekord: <b id="kristallRekord">0%</b></p><button onclick="kristallSpielen()" style="background:#10b981">💎 Züchten!</button><p id="kristallErgebnis"></p><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- BOOM -->
-<div id="boomBox" class="box" style="display:none">
-<h2>💥 Boom</h2><div style="font-size:40px;font-weight:900" id="boomPower">0</div><div style="background:#eee;height:20px;border-radius:10px;overflow:hidden"><div id="boomBalken" style="height:100%;width:0%;background:linear-gradient(90deg,#facc15,#ef4444)"></div></div><p id="boomText">Wähl 2 Sachen!</p><select id="boomA"></select><select id="boomB"></select><div style="background:#111;height:30px;border-radius:10px;position:relative"><div id="boomZeiger" style="position:absolute;left:0%;top:0;bottom:0;width:6px;background:#22c55e"></div></div><button onclick="boomStart()" style="background:#ef4444">💥 START</button><button onclick="boomStop()" style="background:#22c55e">⏹️ STOPP</button><div id="boomListe"></div><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- MINI MODI -->
-<div id="minisBox" class="box" style="display:none">
-<h2>🎲 Mini-Modi</h2>
-<div class="row">
-<button onclick="miniReaktion()" style="background:#ef4444">⚡ Reaktionstest</button>
-<button onclick="miniMemory()" style="background:#3b82f6">🧠 Memory (Koffein)</button>
-<button onclick="miniRate()" style="background:#10b981">🎯 Rate die Reinheit</button>
-</div>
-<p id="miniErgebnis"></p><p id="miniText">Wähl einen Mini-Modus!</p>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- LABOR -->
-<div id="labBox" class="box" style="display:none">
-<h2>🚐 Mobiles Labor</h2>
-<p>Herr W. + Jesse - Koffein-Labor im Wohnwagen!</p>
-<div style="background:linear-gradient(180deg,#1e293b,#0f172a);border-radius:16px;padding:14px">
-<p style="color:#fff">🌡️ <b id="labTemp">20°C</b> | 🌀 <b id="labRuehr">0%</b> | ✨ <b id="labRein">0%</b></p>
-<div style="display:flex;justify-content:center;gap:12px;align-items:flex-end">
-<div style="text-align:center"><div id="labFlamme" style="font-size:28px">🔥</div><div style="font-size:11px;color:#fff">BRENNER</div></div>
-<div style="width:110px;height:130px;background:#fef3c7;border-radius:20px 20px 12px 12px;position:relative;overflow:hidden;border:3px solid #333"><div id="labFluessig" style="position:absolute;bottom:0;left:0;right:0;height:50%;background:#22c55e"></div><div id="labBlasen" style="position:absolute;bottom:8px;left:0;right:0;text-align:center;animation:blub 1s infinite">🫧</div></div>
-<div style="text-align:center"><div id="labKristall" style="font-size:14px">💎</div><div style="font-size:11px;color:#fff">KRISTALL</div></div>
-</div>
-<div style="background:#334155;border-radius:10px;padding:8px"><div style="background:#111;height:22px;border-radius:10px;overflow:hidden"><div id="labTempBalken" style="height:100%;width:10%;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444)"></div></div><p id="labDampf" style="color:#fff"></p><p id="labStatus" style="color:#facc15">Bereit!</p></div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
-<button id="btnHeizen" style="background:#ef4444;height:76px">🔥 BRENNER HALTEN</button>
-<button onclick="labRuehren()" style="background:#3b82f6;height:76px">🥄 RÜHREN</button>
-<button id="btnFiltern" style="background:#a855f7;height:76px">🧪 FILTERN HALTEN</button>
-<button id="btnKuehlen" style="background:#06b6d4;height:76px">❄️ KÜHLEN HALTEN</button>
-</div>
-<button onclick="labFertig()" style="background:#22c55e">✅ ERNTEN</button><p id="labErgebnis" style="color:#fff"></p>
-</div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- MAP -->
-<div id="mapBox" class="box" style="display:none;max-width:760px">
-<h2>🚐 Koffein-Map + Aussteigen</h2>
-<p>Mit WASD fahren. Knopf drücken um auszusteigen und zu Fuß zu gehen!</p>
-<div style="display:grid;grid-template-columns:1fr 180px;gap:10px;text-align:left">
-<div>
-<canvas id="mapCanvas" width="500" height="340"></canvas>
-<div class="row"><button onclick="mapMove(0,-1)" style="background:#333">⬆️</button></div>
-<div class="row"><button onclick="mapMove(-1,0)" style="background:#333">⬅️</button><button onclick="mapMove(0,1)" style="background:#333">⬇️</button><button onclick="mapMove(1,0)" style="background:#333">➡️</button></div>
-<button onclick="aussteigen()" style="background:#f97316">🚶 Aussteigen / Einsteigen</button>
-<p id="mapModusAnzeige">Modus: Im Wohnwagen 🚐</p>
-</div>
-<div><div class="phone"><div>📱 JESSE'S HANDY</div><hr><div>Lager: <b id="mapLager">10</b></div><div>Geld: <b id="mapGeld">0</b></div><div>Lieferungen: <b id="mapLiefer">0</b></div><hr><div id="phoneAuftrag"></div><hr><button onclick="mapKaufen()" style="background:#f59e0b;width:100%">🛒 +10 (200)</button><button onclick="mapUpgrade()" style="background:#8b5cf6;width:100%">⬆️ Upgrade (1000)</button></div><p id="mapStatus">Fahr zum Café!</p></div>
-</div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
-
-<!-- STORE - HERUMLAUFEN + REGALE + ECHTE FIGUREN -->
-<div id="storeBox" class="box" style="display:none;max-width:760px">
-<h2>🏪 STORE - Lauf rum, nimm Zeug vom Regal!</h2>
-<p>Du bist Herr W. (gezeichnete Figur, kein Emoji). Lauf mit WASD / Buttons zu einem Regal, drück <b>NEHMEN</b> - das Zeug fliegt in deine Tasche!</p>
-<canvas id="storeCanvas" width="600" height="380" style="width:100%"></canvas>
-<div class="row"><button onclick="storeMove(0,-1)" style="background:#333">⬆️</button></div>
-<div class="row"><button onclick="storeMove(-1,0)" style="background:#333">⬅️</button><button onclick="storeMove(0,1)" style="background:#333">⬇️</button><button onclick="storeMove(1,0)" style="background:#333">➡️</button><button onclick="storeNehmen()" style="background:#22c55e">🛒 NEHMEN / KAUFEN</button></div>
-<p id="storeStatus">Geh zu einem Regal!</p>
-<p>Tasche: <span id="storeTasche"></span> | Geld: <b id="storeGeld">0</b> 🪙</p>
-<div class="row">
-<button onclick="storeKasse()" style="background:#f59e0b">💳 An Kasse zahlen + mitnehmen</button>
-<button onclick="zeigeMap()" style="background:#16a34a">🚐 Zurück zum Wohnwagen</button>
-</div>
-<button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück</button>
-</div>
+<div id="kartenBox" class="box" style="display:none"><h2>🃏 Karten</h2><p>118 / 118 | Total: <b id="kartenTotal">6967</b></p><div id="kartenGrid"></div><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
+<div id="shopBox" class="box" style="display:none"><h2>🏪 SHOP - OHNE WASSER-SKIN!</h2><p>🪙 <span class="muenzenShow">4195</span> | ⭐ <span class="sterneShow">3</span></p><p>Heute: Honig 250, Schnee 350, Dino 700</p><div style="text-align:left"><div>Honig - 250 <button class="small" onclick="shopKaufen('Honig',250)">Kaufen</button></div><div>Schnee - 350 <button class="small" onclick="shopKaufen('Schnee',350)">Kaufen</button></div><div>Dino - 700 <button class="small" onclick="shopKaufen('Dino',700)">Kaufen</button></div><hr><div>Token - 50 <button class="small" onclick="shopKaufen('Token',50)">Kaufen</button></div><div>Karten-Pack - 200 <button class="small" onclick="shopKaufen('Karten-Pack',200)">Kaufen</button></div><div>Schutz - 300 <button class="small" onclick="shopKaufen('Schutz',300)">Kaufen</button></div><div>Revive - 150 <button class="small" onclick="shopKaufen('Revive',150)">Kaufen</button></div><div>Case-Key - 250 <button class="small" onclick="shopKaufen('Case-Key',250)">Kaufen</button></div></div><h3>⭐ Sternen-Shop</h3><div>Goldener Name - 5 Sterne <button class="small" style="background:#eab308;color:#111" onclick="shopStern('Goldener Name',5)">Kaufen</button></div><div>Regenbogen Name - 10 Sterne <button class="small" style="background:#ec4899" onclick="shopStern('Regenbogen Name',10)">Kaufen</button></div><p id="shopErgebnis"></p><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
+<div id="caseBox" class="box" style="display:none"><h2>🎁 CASE OPENING!</h2><div id="caseRows"></div><p id="caseStatus">Viel Glück! 🍀</p><button style="background:#eab308;color:#111" onclick="caseOeffnen(1)">🎁 Kiste öffnen - 300</button><button style="background:#8b5cf6" onclick="caseOeffnen(5)">🎁 5x CASE - 1500</button><div id="caseErgebnis"></div><button id="caseEinsammeln" style="background:#22c55e;display:none" onclick="caseEinsammeln()">Einsammeln! 🎉</button><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
+<div id="packBox" class="box" style="display:none"><h2>🃏 Karten-Pack</h2><div id="packErgebnis"></div><button style="background:#8b5cf6" onclick="packOeffnen()">Pack öffnen - 200</button><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
+<div id="profilBox" class="box" style="display:none"><h2>👤 Profil</h2><div id="profilInhalt"></div><button onclick="zeigeTrading()" style="background:#06b6d4">📈 Mein Trading</button><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
+<div id="settingsBox" class="box" style="display:none"><h2>⚙️ Settings</h2><label>Name: <input id="setName" value="Wasweißich_HD"></label><br><button onclick="alert('Gespeichert!');hideAll();showMenu()" style="background:#22c55e">Speichern</button><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
+<div id="koffeinBox" class="box" style="display:none"><h2>🧪 KOFFEIN-LABOR - Neuer Modus</h2><p>Lager: <b id="koffeinLager">10</b> | Bonus: <b id="koffeinBonus">0</b></p><div style="background:#1e293b;border-radius:12px;padding:10px;color:#fff"><p>🌡️ <b id="koffeinTemp">20°C</b> | ✨ <b id="koffeinRein">40%</b></p><div style="background:#111;height:18px;border-radius:10px;overflow:hidden"><div id="koffeinBalken" style="height:100%;width:10%;background:#22c55e"></div></div><p id="koffeinStatus" style="color:#facc15">Bereit!</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="koffeinHeizen" style="background:#ef4444">🔥 BRENNER HALTEN</button><button onclick="koffeinRuehren()" style="background:#3b82f6">🥄 RÜHREN</button><button id="koffeinFiltern" style="background:#a855f7">🧪 FILTERN HALTEN</button><button id="koffeinKuehlen" style="background:#06b6d4">❄️ KÜHLEN HALTEN</button></div><button onclick="koffeinErnten()" style="background:#22c55e">✅ Ernten</button><p id="koffeinErgebnis"></p></div><canvas id="koffeinCanvas" width="500" height="220" style="width:100%;background:#86c98f;border-radius:12px;margin-top:10px"></canvas><p id="koffeinAuftrag">Fahr zum Café!</p><div><button class="small" onclick="koffeinMove(-1,0)" style="background:#333">⬅️</button><button class="small" onclick="koffeinMove(0,-1)" style="background:#333">⬆️</button><button class="small" onclick="koffeinMove(0,1)" style="background:#333">⬇️</button><button class="small" onclick="koffeinMove(1,0)" style="background:#333">➡️</button></div><button onclick="hideAll();showMenu()" style="background:#666">⬅️ Zurück</button></div>
 
 <script>
-var muenzen=1000,kristalle=0,inventar={},casesGeoeffnet=0,caseBelohnungen=[],karten=[],gemische=[],isotope=[],level=1,meinName='Herr W.',meinSkin='classic',storeTasche=[],marktPreis=120;
-try{muenzen=parseInt(localStorage.getItem('periMuenzen')||'1000');kristalle=parseInt(localStorage.getItem('periKristalle')||'0');inventar=JSON.parse(localStorage.getItem('periInv')||'{}');karten=JSON.parse(localStorage.getItem('periKarten')||'[]');meinName=localStorage.getItem('periName')||'Herr W.';meinSkin=localStorage.getItem('periSkin')||'classic';level=parseInt(localStorage.getItem('periLevel')||'1');}catch(e){}
-function saveM(){try{localStorage.setItem('periMuenzen',muenzen);localStorage.setItem('periKristalle',kristalle);localStorage.setItem('periInv',JSON.stringify(inventar));localStorage.setItem('periKarten',JSON.stringify(karten));localStorage.setItem('periName',meinName);localStorage.setItem('periSkin',meinSkin);localStorage.setItem('periLevel',level);}catch(e){} updateAnzeige();}
-function updateAnzeige(){document.getElementById('muenzenAnzeige').textContent=muenzen;document.getElementById('kristallAnzeige').textContent=kristalle;document.getElementById('lagerTop').textContent=mapLager;document.getElementById('levelAnzeige').textContent=level;document.getElementById('skinAnzeige').textContent=meinSkin;document.getElementById('casesAnzeige')&& (document.getElementById('casesAnzeige').textContent=casesGeoeffnet);}
-function hideAll(){['modusBox','settingsBox','profilBox','marktBox','packsBox','kartenBox','casesBox','mischenBox','gemischeBox','isotopeBox','kristallBox','boomBox','minisBox','labBox','mapBox','storeBox'].forEach(function(id){var e=document.getElementById(id);if(e) e.style.display='none';});}
-function showModus(){hideAll();document.getElementById('modusBox').style.display='block';updateAnzeige();renderSkins();}
-function vib(p){try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}}
+var muenzen=4195, sterne=3, elo=3728, mission1=2, mission2=0, streak=0;
+var elemente=[['H','Wasserstoff',1],['He','Helium',2],['Li','Lithium',3],['Be','Beryllium',4],['B','Bor',5],['C','Kohlenstoff',6],['N','Stickstoff',7],['O','Sauerstoff',8],['F','Fluor',9],['Ne','Neon',10],['Na','Natrium',11],['Mg','Magnesium',12],['Al','Aluminium',13],['Si','Silicium',14],['P','Phosphor',15],['S','Schwefel',16],['Cl','Chlor',17],['Ar','Argon',18],['K','Kalium',19],['Ca','Calcium',20],['Fe','Eisen',26],['Co','Cobalt',27],['Ni','Nickel',28],['Cu','Kupfer',29],['Zn','Zink',30],['Ga','Gallium',31],['Br','Brom',35],['Ag','Silber',47],['Sn','Zinn',50],['I','Iod',53],['Xe','Xenon',54],['Cs','Caesium',55],['Ba','Barium',56],['Hf','Hafnium',72],['Pt','Platin',78],['Au','Gold',79],['Hg','Quecksilber',80],['Pb','Blei',82],['U','Uran',92],['Th','Thorium',90],['Ra','Radium',88],['Pu','Plutonium',94],['Y','Yttrium',39],['Ti','Titan',22],['Cr','Chrom',24]];
+var meineKarten={}; elemente.forEach(function(e){meineKarten[e[0]]={count:50+Math.floor(Math.random()*20),style:Math.random()>0.8?'Rainbow':'Black Holo',seltenheit: e[2]>=90?'Legendary':e[2]>=50?'Epic':e[2]>=20?'Rare':'Common'};});
+var skinsPool=['Toxic','Vampir','Burger','Kleeblatt','Einhorn','Blizzard','Gamer','Disco','Blubber','Tornado','Vulkan','Sakura','Drache','Phönix','Schmetterling','Weihnachten','Orbit','Galaxy','Lava','Herbst','Blütensturm','Feuerwerk','Matrix','Hurrikan','Neon','Geist','Strom','Cheeseburger','Regenbogen'];
+var skinFarben={'Toxic':'#22c55e','Vampir':'#7f1d1d','Burger':'#eab308','Kleeblatt':'#16a34a','Einhorn':'#ec4899','Blizzard':'#06b6d4','Gamer':'#8b5cf6','Disco':'#f59e0b','Blubber':'#3b82f6','Tornado':'#94a3b8','Vulkan':'#ef4444','Sakura':'#fda4af','Drache':'#dc2626','Phönix':'#f97316','Schmetterling':'#a855f7','Weihnachten':'#dc2626','Orbit':'#6366f1','Galaxy':'#7c3aed','Lava':'#ea580c'};
+function updateUI(){document.getElementById('muenzen').textContent=muenzen;document.querySelectorAll('.muenzenShow').forEach(function(e){e.textContent=muenzen;});document.getElementById('sterne').textContent=sterne;document.querySelectorAll('.sterneShow').forEach(function(e){e.textContent=sterne;});document.getElementById('elo').textContent=elo;document.getElementById('duellElo').textContent=elo;document.getElementById('mission1').textContent=mission1;document.getElementById('mission2').textContent=mission2;document.getElementById('streak').textContent=streak;}
+function hideAll(){['menuBox','quizBox','miniBox','duellBox','tradingBox','gemischeBox','isotopeBox','kartenBox','shopBox','caseBox','packBox','profilBox','settingsBox','koffeinBox'].forEach(function(id){document.getElementById(id).style.display='none';});}
+function showMenu(){hideAll();document.getElementById('menuBox').style.display='block';updateUI();}
 function toggleDark(){document.body.classList.toggle('dark');}
-function zeigeSettings(){hideAll();document.getElementById('settingsBox').style.display='block';document.getElementById('setName').value=meinName;}
-function saveSettings(){meinName=document.getElementById('setName').value||'Herr W.';saveM();document.getElementById('settingsInfo').textContent='Gespeichert! Hallo '+meinName;}
-function zeigeProfil(){hideAll();document.getElementById('profilBox').style.display='block';document.getElementById('profilInhalt').innerHTML='<b>Name:</b> '+meinName+'<br><b>Level:</b> '+level+'<br><b>Münzen:</b> '+muenzen+'<br><b>Kristalle:</b> '+kristalle+'<br><b>Karten:</b> '+karten.length+'<br><b>Skin:</b> '+meinSkin+'<br><b>Isotope:</b> '+isotope.length+'<br><b>Gemische:</b> '+gemische.length;document.getElementById('erfolgeListe').innerHTML='<div class="chip r-common">🥉 Erster Kristall</div> <div class="chip r-rare">💎 10 Kristalle</div> <div class="chip r-epic">🗺️ Erster Lieferant</div> <div class="chip r-legend">🏪 Store-Profi</div>';}
-function zeigeMarktplatz(){hideAll();document.getElementById('marktBox').style.display='block';marktPreis=100+Math.floor(Math.random()*60);document.getElementById('marktPreis').textContent=marktPreis;document.getElementById('marktBestand').textContent=kristalle;}
-function marktKaufen(){if(muenzen<marktPreis) return alert('Zu wenig!');muenzen-=marktPreis;kristalle++;document.getElementById('marktLog').innerHTML+='<p class="anim-pop">✅ Gekauft für '+marktPreis+'</p>';saveM();zeigeMarktplatz();}
-function marktVerkaufen(){if(kristalle<1) return alert('Kein Kristall!');kristalle--;muenzen+=marktPreis;document.getElementById('marktLog').innerHTML+='<p class="anim-pop">💰 Verkauft für '+marktPreis+'</p>';saveM();zeigeMarktplatz();}
-var skins=[{id:'classic',name:'Classic Herr W.',farbe:'#f59e0b',preis:0},{id:'neon',name:'Neon Jesse',farbe:'#22c55e',preis:500},{id:'gold',name:'Gold Boss',farbe:'#facc15',preis:1500},{id:'galaxy',name:'Galaxy',farbe:'#a855f7',preis:3000}];
-function renderSkins(){document.getElementById('skinListe').innerHTML=skins.map(function(s){return '<button class="skinBtn" style="background:'+s.farbe+';border:'+(meinSkin===s.id?'4px solid #111':'')+'" onclick="skinWaehlen(\''+s.id+'\','+s.preis+')" title="'+s.name+'">'+(s.id==='classic'?'🧪':s.id==='neon'?'⚡':s.id==='gold'?'👑':'🌌')+'</button>';}).join('')+'<p>'+skins.map(function(s){return s.name+' ('+s.preis+' 🪙)';}).join(' • ')+'</p>';}
-function skinWaehlen(id,preis){if(meinSkin===id) return;if(muenzen<preis && id!=='classic') return alert('Brauchst '+preis);if(preis>0) muenzen-=preis;meinSkin=id;saveM();renderSkins();}
-var zutaten=['Kaffee-Bohne ☕','Zucker 🍬','Wasser 💧','Zitrone 🍋','Minze 🌿','Kakao 🍫'];
-function zeigePacks(){hideAll();document.getElementById('packsBox').style.display='block';var h='';zutaten.forEach(function(z){h+='<div>'+z+' : <b>'+(inventar[z]||0)+'</b></div>';});document.getElementById('packListe').innerHTML=h;}
-function packOeffnen(t){var k=t==='mega'?500:100;if(muenzen<k) return alert('Zu wenig!');muenzen-=k;var n=t==='mega'?5:3,b=[];for(var i=0;i<n;i++){var z=zutaten[Math.floor(Math.random()*zutaten.length)];inventar[z]=(inventar[z]||0)+1;b.push(z);}document.getElementById('packErgebnis').innerHTML='<div class="anim-pop">🎉 '+b.join(', ')+'</div>';saveM();zeigePacks();}
-var kartenPool=[{n:'Koffein-Kristall',r:'common',f:'#94a3b8'},{n:'Brenner-Profi',r:'rare',f:'#3b82f6'},{n:'Turbo-Lieferer',r:'rare',f:'#3b82f6'},{n:'Peri-König',r:'epic',f:'#a855f7'},{n:'Goldener Becher',r:'legend',f:'#f59e0b'},{n:'Mythischer Kristall',r:'mythic',f:'#ef4444'}];
-function zeigeKarten(){hideAll();document.getElementById('kartenBox').style.display='block';renderKarten();}
-function renderKarten(){document.getElementById('kartenCount').textContent=karten.length;document.getElementById('kartenSammlung').innerHTML=karten.map(function(k){return '<span class="chip r-'+k.r+'">'+k.n+'</span>';}).join('')||'Noch keine Karten';}
-function kartenOeffnen(){if(muenzen<300) return alert('Brauchst 300!');muenzen-=300;var neu=[];for(var i=0;i<3;i++){var k=kartenPool[Math.floor(Math.random()*kartenPool.length)];karten.push(k);neu.push(k);}document.getElementById('kartenAnimation').innerHTML=neu.map(function(k){return '<div class="anim-pop" style="width:90px;height:120px;background:'+k.f+';border-radius:12px;padding:8px;color:#fff"><b>'+k.n+'</b><br><span class="chip r-'+k.r+'">'+k.r+'</span><br><div style="font-size:30px">💎</div></div>';}).join('');document.getElementById('kartenErgebnis').textContent='3 neue Karten!';saveM();renderKarten();}
-function zeigeCases(){hideAll();document.getElementById('casesBox').style.display='block';document.getElementById('caseInventar').innerHTML=caseBelohnungen.map(function(c){return '<div>'+c+'</div>';}).join('');}
-function caseOeffnen(typ){var k=typ==='gold'?1000:typ==='silber'?500:200;if(muenzen<k) return alert('Zu wenig!');muenzen-=k;casesGeoeffnet++;var anim=document.getElementById('caseAnimation');anim.textContent='📦';document.getElementById('caseText').textContent='Shake...';setTimeout(function(){var pool={bronze:['+300 🪙','+2 Kaffee'],silber:['+800 🪙','Rare Kristall'],gold:['+2000 🪙','LEGENDÄR 99%']};var g=pool[typ][Math.floor(Math.random()*pool[typ].length)];caseBelohnungen.push(g);if(g.includes('🪙')) muenzen+=parseInt(g.match(/\d+/)[0]);document.getElementById('caseErgebnis').innerHTML='<div class="anim-pop anim-glow">🎉 '+g+'</div>';saveM();zeigeCases();},700);}
-function zeigeMischen(){hideAll();document.getElementById('mischenBox').style.display='block';var o='';zutaten.forEach(function(z){o+='<option>'+z+' ('+(inventar[z]||0)+')</option>';});document.getElementById('mixA').innerHTML=o;document.getElementById('mixB').innerHTML=o;}
-function mischen(){var a=document.getElementById('mixA').value,b=document.getElementById('mixB').value;var av=inventar[a.split(' (')[0]]||0;if(av<1) return alert('Nicht genug!');inventar[a.split(' (')[0]]--;var rein=Math.floor(50+Math.random()*40);kristalle++;muenzen+=rein;document.getElementById('mischErgebnis').innerHTML='✅ Kristall '+rein+'%';saveM();}
-function zeigeGemische(){hideAll();document.getElementById('gemischeBox').style.display='block';var o='';zutaten.forEach(function(z){o+='<option>'+z+'</option>';});document.getElementById('gemA').innerHTML=o;document.getElementById('gemB').innerHTML=o;document.getElementById('gemC').innerHTML=o;document.getElementById('gemListe').innerHTML=gemische.map(function(g){return '<div class="chip r-epic">'+g+'</div>';}).join('');}
-function gemischMachen(){var g=document.getElementById('gemA').value.split(' ')[0]+' + '+document.getElementById('gemB').value.split(' ')[0]+' + '+document.getElementById('gemC').value.split(' ')[0];gemische.push(g);muenzen+=100;document.getElementById('gemErgebnis').innerHTML='<div class="anim-pop">⚗️ Neues Gemisch: '+g+' +100 🪙</div>';saveM();zeigeGemische();}
-function zeigeIsotope(){hideAll();document.getElementById('isotopeBox').style.display='block';document.getElementById('isoListe').innerHTML=isotope.map(function(i){return '<span class="chip r-rare">'+i+'</span>';}).join('')||'Noch keine Isotope';}
-function isoFinden(){if(muenzen<150) return alert('Brauchst 150');muenzen-=150;var iso=['C-12 Koffein','C-13 Turbo','O-18 Extra','N-15 Power'][Math.floor(Math.random()*4)];isotope.push(iso);document.getElementById('isoErgebnis').innerHTML='<div class="anim-pop">☢️ Gefunden: '+iso+'</div>';saveM();zeigeIsotope();}
-function zeigeKristall(){hideAll();document.getElementById('kristallBox').style.display='block';updateAnzeige();}
-function kristallSpielen(){var rein=Math.min(99.9,Math.round((60+Math.random()*39.9)*10)/10);var best=parseFloat(localStorage.getItem('periKristallBest')||'0');if(rein>best) localStorage.setItem('periKristallBest',rein);kristalle++;muenzen+=Math.round(rein);document.getElementById('kristallErgebnis').innerHTML='💎 '+rein+'%';saveM();updateAnzeige();}
-var boomLaeuft=false,boomPos=0,boomDir=1,boomTimer=null;
-function zeigeBoom(){hideAll();document.getElementById('boomBox').style.display='block';var o='<option>Peri-Kristall</option><option>Boom-Erz</option><option>Funken-Staub</option>';document.getElementById('boomA').innerHTML=o;document.getElementById('boomB').innerHTML=o;}
-function boomStart(){if(boomLaeuft) return;boomLaeuft=true;boomPos=0;boomDir=1;boomTimer=setInterval(function(){boomPos+=boomDir*3;if(boomPos>=100){boomPos=100;boomDir=-1;}if(boomPos<=0){boomPos=0;boomDir=1;}document.getElementById('boomZeiger').style.left=boomPos+'%';},30);}
-function boomStop(){if(!boomLaeuft) return;clearInterval(boomTimer);boomLaeuft=false;var power=Math.round(100-Math.abs(boomPos-50)*2+Math.random()*20);document.getElementById('boomPower').textContent=power;document.getElementById('boomBalken').style.width=Math.min(100,power)+'%';document.getElementById('boomText').textContent='BOOM Power: '+power;}
-function zeigeMinis(){hideAll();document.getElementById('minisBox').style.display='block';}
-var miniStart=0;
-function miniReaktion(){document.getElementById('miniText').textContent='Warte... gleich wird es GRÜN, dann sofort klicken!';setTimeout(function(){document.getElementById('miniText').textContent='🟢 JETZT KLICKEN!';miniStart=Date.now();document.getElementById('miniErgebnis').innerHTML='<button onclick="miniReaktionAuswerten()" style="background:#22c55e">KLICKE JETZT!</button>';},1000+Math.random()*1500);}
-function miniReaktionAuswerten(){var ms=Date.now()-miniStart;muenzen+=Math.max(10,200-ms/2);document.getElementById('miniErgebnis').innerHTML='⚡ '+ms+'ms! +'+Math.max(10,Math.round(200-ms/2))+' 🪙';saveM();}
-function miniMemory(){var kartenMemory=['☕','💎','🧪','☕','💎','🧪'];document.getElementById('miniText').textContent='Memory: Merk dir: '+kartenMemory.join(' ')+' - Einfach +50 🪙 fürs Spielen!';muenzen+=50;saveM();}
-function miniRate(){var r=Math.floor(60+Math.random()*40);document.getElementById('miniText').textContent='Rate: War der Kristall über 80%? Er war '+r+'% - '+(r>80?'Ja! +100':'Nein! +20');muenzen+=r>80?100:20;saveM();}
-// LABOR
-var labTempV=20,labRuehrV=0,labReinV=40,labHeizTimer=null,labFilterTimer=null,labKuehlTimer=null,labGestartet=false;
-function zeigeLab(){hideAll();document.getElementById('labBox').style.display='block';labTempV=20;labRuehrV=0;labReinV=40;labGestartet=true;labUpdate();setupHold();}
-function setupHold(){function bind(id,s,st){var el=document.getElementById(id);if(!el||el.dataset.bind) return;el.dataset.bind='1';el.addEventListener('pointerdown',function(e){e.preventDefault();s();});['pointerup','pointerleave','pointercancel'].forEach(function(ev){el.addEventListener(ev,st);});}bind('btnHeizen',labHeizenStart,labHeizenStop);bind('btnFiltern',labFilternStart,labFilternStop);bind('btnKuehlen',labKuehlenStart,labKuehlenStop);}
-function labUpdate(){document.getElementById('labTemp').textContent=Math.round(labTempV)+'°C';document.getElementById('labRuehr').textContent=Math.round(labRuehrV)+'%';document.getElementById('labRein').textContent=Math.round(labReinV)+'%';document.getElementById('labTempBalken').style.width=Math.min(100,labTempV)+'%';document.getElementById('labFlamme').style.fontSize=(labHeizTimer?44:28)+'px';document.getElementById('labFluessig').style.height=Math.max(20,60-(labTempV-20)/2)+'%';document.getElementById('labKristall').style.fontSize=(14+labReinV/2)+'px';if(labTempV>100) labReinV=Math.max(0,labReinV-1);else if(labTempV>=70&&labTempV<=85&&labRuehrV>30) labReinV=Math.min(99.9,labReinV+0.3);}
-function labHeizenStart(){if(labHeizTimer) return;labHeizTimer=setInterval(function(){labTempV=Math.min(120,labTempV+2);labUpdate();},120);}
-function labHeizenStop(){clearInterval(labHeizTimer);labHeizTimer=null;}
-function labRuehren(){labRuehrV=Math.min(100,labRuehrV+8);if(labTempV>=60&&labTempV<=90) labReinV=Math.min(99.9,labReinV+1.5);labUpdate();}
-function labFilternStart(){if(labFilterTimer) return;labFilterTimer=setInterval(function(){labReinV=Math.min(99.9,labReinV+1);labUpdate();},200);}
-function labFilternStop(){clearInterval(labFilterTimer);labFilterTimer=null;}
-function labKuehlenStart(){if(labKuehlTimer) return;labKuehlTimer=setInterval(function(){labTempV=Math.max(15,labTempV-3);labUpdate();},120);}
-function labKuehlenStop(){clearInterval(labKuehlTimer);labKuehlTimer=null;}
-function labFertig(){if(!labGestartet) return;var rein=Math.round(labReinV*10)/10;document.getElementById('labErgebnis').innerHTML='Kristall '+rein+'% +'+Math.round(rein);muenzen+=Math.round(rein);kristalle++;saveM();labGestartet=false;}
-// MAP + AUSSTEIGEN
-var WORLD_W=1800,WORLD_H=1200,mapX=200,mapY=900,mapLager=10,mapLieferungen=0,mapAngle=0,zuFuss=false;
-var cafes=[{x:1500,y:250,name:'Café Central',will:5,rein:70,preis:250},{x:1400,y:900,name:'Kiosk West',will:3,rein:50,preis:150},{x:600,y:300,name:'Café am Park',will:8,rein:85,preis:400},{x:900,y:1000,name:'Uni Café',will:4,rein:60,preis:200}];
-var aktivCafe=0;
-function zeigeMap(){hideAll();document.getElementById('mapBox').style.display='block';mapZeichnen();updateHandy();document.onkeydown=function(e){if(document.getElementById('mapBox').style.display==='none') return;if(e.key==='w'||e.key==='W'||e.key==='ArrowUp') mapMove(0,-1);if(e.key==='s'||e.key==='S'||e.key==='ArrowDown') mapMove(0,1);if(e.key==='a'||e.key==='A'||e.key==='ArrowLeft') mapMove(-1,0);if(e.key==='d'||e.key==='D'||e.key==='ArrowRight') mapMove(1,0);}}
-function aussteigen(){zuFuss=!zuFuss;document.getElementById('mapModusAnzeige').textContent=zuFuss?'Modus: Zu Fuß 🚶 - Herr W. läuft!':'Modus: Im Wohnwagen 🚐';document.getElementById('mapStatus').textContent=zuFuss?'Du bist ausgestiegen! Lauf jetzt zum Café!':'Wieder eingestiegen!';mapZeichnen();}
-function updateHandy(){var c=cafes[aktivCafe];document.getElementById('phoneAuftrag').innerHTML='🎯 '+c.name+'<br>Will: '+c.will+'<br>Reinheit: '+c.rein+'%<br>Zahlt: '+c.preis+' 🪙';}
-function mapMove(dx,dy){if(dx||dy) mapAngle=Math.atan2(dy,dx);var speed=zuFuss?14:28;mapX=Math.max(30,Math.min(WORLD_W-30,mapX+dx*speed));mapY=Math.max(30,Math.min(WORLD_H-30,mapY+dy*speed));var c=cafes[aktivCafe];var d=Math.sqrt((mapX-c.x)*(mapX-c.x)+(mapY-c.y)*(mapY-c.y));if(d<80){var mr=parseFloat(localStorage.getItem('periKristallBest')||'0');if(mapLager>=c.will&&mr>=c.rein){mapLager-=c.will;mapLieferungen++;muenzen+=c.preis;saveM();document.getElementById('mapStatus').textContent='✅ Geliefert an '+c.name+'! +'+c.preis;aktivCafe=(aktivCafe+1)%cafes.length;}else document.getElementById('mapStatus').textContent='⚠️ Brauchst '+c.will+' Lager + '+c.rein+'% Reinheit!';}mapZeichnen();updateHandy();}
-function mapKaufen(){if(muenzen<200) return alert('Zu wenig');muenzen-=200;mapLager+=10;saveM();mapZeichnen();updateHandy();}
-function mapUpgrade(){if(muenzen<1000) return alert('Brauchst 1000');muenzen-=1000;saveM();}
-function drawHerrW(ctx,x,y,angle,scale){
-ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
-// Beine - animiert laufen
-var t=Date.now()/100;var bein=Math.sin(t)*4;
-ctx.fillStyle='#111';ctx.fillRect(-4,8,6,12+bein);ctx.fillRect(2,8,6,12-bein);
-// Körper
-ctx.fillStyle=meinSkin==='neon'?'#22c55e':meinSkin==='gold'?'#facc15':meinSkin==='galaxy'?'#a855f7':'#f59e0b';ctx.fillRect(-10,-2,20,14);
-// Kopf
-ctx.fillStyle='#ffdbac';ctx.beginPath();ctx.arc(0,-10,10,0,Math.PI*2);ctx.fill();
-// Brille / Bart - Herr W.
-ctx.fillStyle='#111';ctx.fillRect(-8,-12,16,4);ctx.fillRect(-8,-2,16,4);
-// Arm
-ctx.fillStyle='#ffdbac';ctx.fillRect(8,-2,10,5);
-ctx.restore();
-}
-function mapZeichnen(){var cv=document.getElementById('mapCanvas');if(!cv) return;var ctx=cv.getContext('2d');var camX=Math.max(0,Math.min(WORLD_W-500,mapX-250));var camY=Math.max(0,Math.min(WORLD_H-340,mapY-170));ctx.save();ctx.translate(-camX,-camY);ctx.fillStyle='#86c98f';ctx.fillRect(camX,camY,500,340);ctx.fillStyle='#9ca3af';for(var x=0;x<WORLD_W;x+=300) ctx.fillRect(x,0,30,WORLD_H);for(var y=0;y<WORLD_H;y+=300) ctx.fillRect(0,y,WORLD_W,30);ctx.fillStyle='#f59e0b';ctx.fillRect(120,840,120,60);ctx.fillStyle='#111';ctx.fillText('LABOR',130,875);
-cafes.forEach(function(c,i){ctx.fillStyle=i===aktivCafe?'#facc15':'#fff';ctx.beginPath();ctx.arc(c.x,c.y,28,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#111';ctx.fillText(c.name,c.x-40,c.y+45);});
-if(zuFuss){drawHerrW(ctx,mapX,mapY,mapAngle,1.4);ctx.fillStyle='#111';ctx.fillText(meinName+' läuft!',mapX-30,mapY-30);}else{ctx.save();ctx.translate(mapX,mapY);ctx.rotate(mapAngle);ctx.fillStyle='#f59e0b';ctx.fillRect(-30,-16,60,32);ctx.fillStyle='#fff';ctx.fillRect(-25,-10,15,20);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-18,16,8,0,Math.PI*2);ctx.arc(18,16,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 10px system-ui';ctx.fillText('PERI',-15,5);ctx.restore();drawHerrW(ctx,mapX+40,mapY-30,0,0.8);}
-ctx.restore();document.getElementById('mapLager').textContent=mapLager;document.getElementById('mapGeld').textContent=muenzen;document.getElementById('mapLiefer').textContent=mapLieferungen;document.getElementById('lagerTop').textContent=mapLager;}
-// STORE - REGALE + LAUFEN + NEHMEN
-var storeX=100,storeY=300,storeAngle=0;
-var regale=[
-{x:80,y:80,name:'Brenner',preis:400,farbe:'#ef4444',icon:'brenner'},
-{x:250,y:80,name:'Filter',preis:300,farbe:'#a855f7',icon:'filter'},
-{x:420,y:80,name:'Kühlgerät',preis:500,farbe:'#06b6d4',icon:'kuehl'},
-{x:80,y:200,name:'Kristall-Schale',preis:250,farbe:'#facc15',icon:'schale'},
-{x:420,y:200,name:'Koffein-Pulver',preis:200,farbe:'#22c55e',icon:'pulver'}
+function spracheWechseln(){alert('Sprache gewechselt!');}
+function logout(){if(confirm('Wirklich abmelden?')) alert('Abgemeldet!');}
+function zeigeSettings(){hideAll();document.getElementById('settingsBox').style.display='block';}
+function zeigeProfil(){hideAll();document.getElementById('profilBox').style.display='block';document.getElementById('profilInhalt').innerHTML='Name: Wasweißich_HD<br>Münzen: '+muenzen+'<br>Sterne: '+sterne+'<br>Elo: '+elo+'<br>Duell-Siege: '+duellSiege+'<br>Mini-Best: '+miniBest+'<br>Gemische: '+meineGemische.length+'<br>Isotope: '+meineIsotope.length;}
+function zeigeShop(){hideAll();document.getElementById('shopBox').style.display='block';updateUI();}
+function shopKaufen(n,p){if(muenzen<p) return alert('Nicht genug!');muenzen-=p;document.getElementById('shopErgebnis').textContent='✅ Gekauft: '+n;updateUI();}
+function shopStern(n,p){if(sterne<p) return alert('Nicht genug Sterne!');sterne-=p;document.getElementById('shopErgebnis').textContent='✅ Gekauft: '+n;updateUI();}
+var quizModus='nameZahl', quizAktuell=null;
+function zeigeModus(m){quizModus=m;hideAll();document.getElementById('quizBox').style.display='block';document.getElementById('quizTitel').textContent=m;quizNaechste();}
+function quizNaechste(){var el=elemente[Math.floor(Math.random()*elemente.length)];quizAktuell=el;document.getElementById('quizFrage').textContent=quizModus==='nameZahl'?'Welche Zahl hat '+el[1]+'?':'Welches Element hat Zahl '+el[2]+'?';var ant=quizModus==='nameZahl'?[el[2],el[2]+1,el[2]-1,el[2]+5]:[el[1],elemente[Math.floor(Math.random()*elemente.length)][1],elemente[Math.floor(Math.random()*elemente.length)][1],elemente[Math.floor(Math.random()*elemente.length)][1]];ant=ant.sort(function(){return Math.random()-0.5;});document.getElementById('quizAntworten').innerHTML=ant.map(function(a){return '<button onclick="quizAntwort(\''+a+'\')" style="background:#3b82f6">'+a+'</button>';}).join('');document.getElementById('quizErgebnis').textContent='';}
+function quizAntwort(a){var ok=quizModus==='nameZahl'?String(quizAktuell[2])===String(a):quizAktuell[1]===a;if(ok){muenzen+=20;elo+=5;mission2++;streak++;document.getElementById('quizErgebnis').textContent='✅ Richtig! +20 +5 Elo';}else{streak=0;document.getElementById('quizErgebnis').textContent='❌ Falsch! Richtig: '+(quizModus==='nameZahl'?quizAktuell[2]:quizAktuell[1]);}mission1=Math.min(5,mission1+1);updateUI();setTimeout(quizNaechste,1000);}
+function zeigeKarten(){hideAll();document.getElementById('kartenBox').style.display='block';var h='';elemente.forEach(function(e){var k=meineKarten[e[0]];var cls=k.style==='Rainbow'?'rainbow':'black';h+='<div class="karte '+cls+'">'+e[0]+'<br>'+e[1]+'<br>#'+e[2]+'<br>'+k.style+'<br>x'+k.count+'</div>';});document.getElementById('kartenGrid').innerHTML=h;}
+function zeigePack(){hideAll();document.getElementById('packBox').style.display='block';}
+function packOeffnen(){if(muenzen<200) return alert('Nicht genug!');muenzen-=200;var neu=[];for(var i=0;i<3;i++){var e=elemente[Math.floor(Math.random()*elemente.length)];meineKarten[e[0]].count++;neu.push(e[1]);}document.getElementById('packErgebnis').innerHTML='<div class="anim-pop">🎉 '+neu.join(', ')+'</div>';updateUI();}
+var caseGewinne=[];
+function zeigeCase(){hideAll();document.getElementById('caseBox').style.display='block';document.getElementById('caseRows').innerHTML='';document.getElementById('caseErgebnis').innerHTML='';document.getElementById('caseEinsammeln').style.display='none';}
+function caseOeffnen(anz){var kosten=anz===5?1500:300;if(muenzen<kosten) return alert('Nicht genug!');muenzen-=kosten;updateUI();document.getElementById('caseStatus').textContent=anz+'x rollt gleichzeitig...';var rows='';for(var r=0;r<anz;r++) rows+='<div class="caseRow" id="caseRow'+r+'"></div>';document.getElementById('caseRows').innerHTML=rows;caseGewinne=[];for(var r=0;r<anz;r++){(function(row){var items=[];for(var i=0;i<20;i++) items.push(skinsPool[Math.floor(Math.random()*skinsPool.length)]);var gewinn=items[15];caseGewinne.push(gewinn);var idx=0;var timer=setInterval(function(){var html='';for(var k=0;k<5;k++){var s=items[(idx+k)%items.length];html+='<div class="caseItem" style="background:'+(skinFarben[s]||'#64748b')+'">'+s+'</div>';}document.getElementById('caseRow'+row).innerHTML=html;idx++;if(idx>18){clearInterval(timer);document.getElementById('caseRow'+row).innerHTML='<div class="caseItem" style="background:'+(skinFarben[gewinn]||'#64748b')+';border:3px solid gold">'+gewinn+'</div>';if(row===anz-1) caseFertig();}},90);})(r);}}
+function caseFertig(){document.getElementById('caseStatus').textContent='🎉 '+caseGewinne.length+'x CASE FERTIG!';document.getElementById('caseErgebnis').innerHTML=caseGewinne.map(function(g){return '<div>⭐ '+g+' (+100)</div>';}).join('');document.getElementById('caseEinsammeln').style.display='block';}
+function caseEinsammeln(){muenzen+=caseGewinne.length*100;updateUI();document.getElementById('caseEinsammeln').style.display='none';}
+
+// ============ MINI MODES - 6 MINI-GAMES ============
+var miniPunkte=0, miniBest=0, miniTimer=null, miniZeit=0, miniAktuell=null, miniMemoryKarten=[], miniMemoryOffen=[], miniMemoryGefunden=0, miniHoeherPreis=0, miniSortLoesung=[];
+function zeigeMini(){hideAll();document.getElementById('miniBox').style.display='block';document.getElementById('miniPunkte').textContent=miniPunkte;document.getElementById('miniBest').textContent=miniBest;}
+function miniShow(titel){document.getElementById('miniSpiel').style.display='block';document.getElementById('miniTitel').textContent=titel;document.getElementById('miniErgebnis').textContent='';document.getElementById('miniFeld').innerHTML='';}
+function miniAddPunkte(p){miniPunkte+=p;muenzen+=p*2;if(miniPunkte>miniBest) miniBest=miniPunkte;document.getElementById('miniPunkte').textContent=miniPunkte;document.getElementById('miniBest').textContent=miniBest;updateUI();}
+function miniStop(){if(miniTimer) clearInterval(miniTimer);document.getElementById('miniSpiel').style.display='none';document.getElementById('miniTimer').textContent='';}
+// 1. BLITZ 30 Sek
+function miniBlitzStart(){miniShow('⚡ BLITZ - 30 Sekunden!');miniPunkte=0;miniZeit=30;document.getElementById('miniPunkte').textContent=0;document.getElementById('miniTimer').textContent='⏱️ '+miniZeit+'s';miniBlitzFrage();if(miniTimer) clearInterval(miniTimer);miniTimer=setInterval(function(){miniZeit--;document.getElementById('miniTimer').textContent='⏱️ '+miniZeit+'s';if(miniZeit<=0){clearInterval(miniTimer);document.getElementById('miniErgebnis').textContent='🏁 Zeit um! Punkte: '+miniPunkte+' | +'+(miniPunkte*2)+' Münzen!';document.getElementById('miniAntworten').innerHTML='';}},1000);}
+function miniBlitzFrage(){var el=elemente[Math.floor(Math.random()*elemente.length)];miniAktuell=el;document.getElementById('miniFrage').textContent='Welche Zahl hat '+el[1]+'?';var ant=[el[2],el[2]+1,el[2]-1,el[2]+5].sort(function(){return Math.random()-0.5;});document.getElementById('miniAntworten').innerHTML=ant.map(function(a){return '<button onclick="miniBlitzAntwort('+a+')" style="background:#eab308;color:#111">'+a+'</button>';}).join('');}
+function miniBlitzAntwort(a){if(String(miniAktuell[2])===String(a)){miniAddPunkte(1);document.getElementById('miniErgebnis').textContent='✅ Richtig! +1 Punkt';}else{document.getElementById('miniErgebnis').textContent='❌ Falsch! War '+miniAktuell[2];}miniBlitzFrage();}
+// 2. MEMORY
+function miniMemoryStart(){miniShow('🧠 MEMORY - 2 Gleiche finden!');miniMemoryGefunden=0;miniMemoryOffen=[];var auswahl=[];while(auswahl.length<4){var e=elemente[Math.floor(Math.random()*elemente.length)];if(!auswahl.includes(e)) auswahl.push(e);}miniMemoryKarten=[];auswahl.forEach(function(e){miniMemoryKarten.push(e);miniMemoryKarten.push(e);});miniMemoryKarten.sort(function(){return Math.random()-0.5;});document.getElementById('miniFrage').textContent='Finde alle Paare! Gefunden: 0/4';document.getElementById('miniAntworten').innerHTML='';document.getElementById('miniFeld').innerHTML=miniMemoryKarten.map(function(e,i){return '<div class="karte memory-verdeckt" id="mem'+i+'" onclick="miniMemoryKlick('+i+')">❓</div>';}).join('');}
+function miniMemoryKlick(i){if(miniMemoryOffen.includes(i)) return;var el=document.getElementById('mem'+i);el.textContent=miniMemoryKarten[i][0];el.style.background='#fff';el.style.color='#111';miniMemoryOffen.push(i);if(miniMemoryOffen.length===2){var a=miniMemoryOffen[0],b=miniMemoryOffen[1];if(miniMemoryKarten[a][0]===miniMemoryKarten[b][0]){miniMemoryGefunden++;miniAddPunkte(2);document.getElementById('miniErgebnis').textContent='✅ Paar! '+miniMemoryKarten[a][1];document.getElementById('miniFrage').textContent='Finde alle Paare! Gefunden: '+miniMemoryGefunden+'/4';miniMemoryOffen=[];if(miniMemoryGefunden===4) document.getElementById('miniErgebnis').textContent='🏆 ALLE GEFUNDEN! +8 Punkte!';}else{setTimeout(function(){document.getElementById('mem'+a).textContent='❓';document.getElementById('mem'+a).style.background='#3b82f6';document.getElementById('mem'+a).style.color='#fff';document.getElementById('mem'+b).textContent='❓';document.getElementById('mem'+b).style.background='#3b82f6';document.getElementById('mem'+b).style.color='#fff';miniMemoryOffen=[];},700);}}}
+// 3. HÖHER / TIEFER - Aktien
+function miniHoeherStart(){miniShow('📈 HÖHER / TIEFER - Aktien!');miniHoeherPreis=80+Math.floor(Math.random()*100);document.getElementById('miniFrage').textContent='Aktueller Preis: '+miniHoeherPreis+' 🪙 - Wird die nächste Karte teurer oder billiger?';document.getElementById('miniAntworten').innerHTML='<button onclick="miniHoeherAntwort(true)" style="background:#22c55e">📈 HÖHER</button><button onclick="miniHoeherAntwort(false)" style="background:#ef4444">📉 TIEFER</button>';}
+function miniHoeherAntwort(hoeher){var neu=80+Math.floor(Math.random()*100);var richtig=(hoeher && neu>miniHoeherPreis)||(!hoeher && neu<miniHoeherPreis);if(richtig){miniAddPunkte(1);document.getElementById('miniErgebnis').textContent='✅ Richtig! Neuer Preis: '+neu+' 🪙';}else{document.getElementById('miniErgebnis').textContent='❌ Falsch! Neuer Preis war: '+neu+' 🪙';}miniHoeherPreis=neu;setTimeout(miniHoeherStart2,800);}
+function miniHoeherStart2(){document.getElementById('miniFrage').textContent='Aktueller Preis: '+miniHoeherPreis+' 🪙 - Höher oder Tiefer?';document.getElementById('miniAntworten').innerHTML='<button onclick="miniHoeherAntwort(true)" style="background:#22c55e">📈 HÖHER</button><button onclick="miniHoeherAntwort(false)" style="background:#ef4444">📉 TIEFER</button>';}
+// 4. WER IST ES?
+function miniWerStart(){miniShow('🔍 WER IST ES?');var el=elemente[Math.floor(Math.random()*elemente.length)];miniAktuell=el;document.getElementById('miniFrage').textContent='Welches Element hat das Symbol "'+el[0]+'" ?';var falsche=elemente.filter(function(x){return x[0]!==el[0];});var ant=[el[1],falsche[Math.floor(Math.random()*falsche.length)][1],falsche[Math.floor(Math.random()*falsche.length)][1],falsche[Math.floor(Math.random()*falsche.length)][1]].sort(function(){return Math.random()-0.5;});document.getElementById('miniAntworten').innerHTML=ant.map(function(a){return '<button onclick="miniWerAntwort(\''+a+'\')" style="background:#a855f7">'+a+'</button>';}).join('');}
+function miniWerAntwort(a){if(a===miniAktuell[1]){miniAddPunkte(1);document.getElementById('miniErgebnis').textContent='✅ Richtig! '+miniAktuell[1];}else{document.getElementById('miniErgebnis').textContent='❌ Falsch! War '+miniAktuell[1];}setTimeout(miniWerStart,800);}
+// 5. SORTIEREN
+function miniSortStart(){miniShow('🔢 SORTIEREN - Klein nach Groß!');var auswahl=[];while(auswahl.length<4){var e=elemente[Math.floor(Math.random()*elemente.length)];if(!auswahl.includes(e)) auswahl.push(e);}miniSortLoesung=[...auswahl].sort(function(a,b){return a[2]-b[2];});document.getElementById('miniFrage').textContent='Tippe die Elemente in der richtigen Reihenfolge an - von kleinster Zahl zu größter!';document.getElementById('miniAntworten').innerHTML='';document.getElementById('miniFeld').innerHTML=auswahl.map(function(e){return '<div class="karte" style="background:#fff;color:#111" onclick="miniSortKlick(\''+e[0]+'\',this)">'+e[0]+'<br>'+e[1]+'</div>';}).join('')+'<p id="sortFortschritt">Richtig: 0/4</p>';window.miniSortIndex=0;}
+function miniSortKlick(sym,elDiv){var erwartet=miniSortLoesung[window.miniSortIndex];if(sym===erwartet[0]){window.miniSortIndex++;elDiv.style.background='#22c55e';elDiv.style.color='#fff';document.getElementById('sortFortschritt').textContent='Richtig: '+window.miniSortIndex+'/4';if(window.miniSortIndex===4){miniAddPunkte(3);document.getElementById('miniErgebnis').textContent='🏆 RICHTIG SORTIERT! +3 Punkte!';}}else{document.getElementById('miniErgebnis').textContent='❌ Falsch! '+erwartet[1]+' wäre als nächstes dran! Neu starten...';setTimeout(miniSortStart,1000);}}
+// 6. ISOTOP-JAGD
+function miniIsotopStart(){miniShow('☢️ ISOTOP-JAGD');var iso=isotopeListe[Math.floor(Math.random()*isotopeListe.length)];miniAktuell=iso;document.getElementById('miniFrage').textContent='Zu welchem Element gehört "'+iso.name+'" ? (Tipp: '+iso.haeufigkeit+')';var falsche=elemente.filter(function(x){return x[0]!==iso.element;});var ant=[iso.element,falsche[Math.floor(Math.random()*falsche.length)][0],falsche[Math.floor(Math.random()*falsche.length)][0],falsche[Math.floor(Math.random()*falsche.length)][0]].sort(function(){return Math.random()-0.5;});document.getElementById('miniAntworten').innerHTML=ant.map(function(a){return '<button onclick="miniIsotopAntwort(\''+a+'\')" style="background:#ef4444">'+a+'</button>';}).join('');}
+function miniIsotopAntwort(a){if(a===miniAktuell.element){miniAddPunkte(2);document.getElementById('miniErgebnis').textContent='✅ Richtig! '+miniAktuell.name+' ist '+miniAktuell.seltenheit;}else{document.getElementById('miniErgebnis').textContent='❌ Falsch! War '+miniAktuell.element;}setTimeout(miniIsotopStart,800);}
+
+// ============ DUELL ============
+var lobbys=[{name:"Bastian's Lobby",modus:"Name -> Zahl",spieler:1,max:8,elo:1000,spielerListe:["Bastian"]},{name:"Mekjopp's Lobby",modus:"Gemischt",spieler:3,max:8,elo:1000,spielerListe:["Mekjopp","Lena","Tim"]},{name:"Pro-Lobby",modus:"Zahl -> Element",spieler:5,max:8,elo:3000,spielerListe:["Pro1","Pro2","Pro3","Pro4","Pro5"]}];
+var duellSiege=0, duellPunkteIch=0, duellPunkteAndere=0, duellRunde=1, duellAktuell=null, aktuelleLobby=null;
+function zeigeDuell(){hideAll();document.getElementById('duellBox').style.display='block';renderLobbys();}
+function renderLobbys(){document.getElementById('lobbyListe').innerHTML=lobbys.map(function(l,i){return '<div class="lobby"><b>'+l.name+'</b><br>Modus: '+l.modus+' | Spieler: '+l.spieler+'/'+l.max+'<br>Spieler: '+l.spielerListe.join(', ')+'<br><button class="small" style="background:#22c55e" onclick="lobbyBeitreten('+i+')">Beitreten</button></div>';}).join('');document.getElementById('duellSiege').textContent=duellSiege;}
+function lobbyErstellen(){var name=document.getElementById('lobbyName').value||'Meine Lobby';var modus=document.getElementById('lobbyModus').value;var neu={name:name,modus:modus,spieler:1,max:8,elo:elo,spielerListe:["Wasweißich_HD"]};lobbys.push(neu);aktuelleLobby=neu;zeigeWarteLobby();}
+function lobbyBeitreten(i){aktuelleLobby=lobbys[i];if(aktuelleLobby.spieler>=8) return alert('Lobby voll! Max 8!');aktuelleLobby.spieler++;aktuelleLobby.spielerListe.push('Wasweißich_HD');zeigeWarteLobby();}
+function zeigeWarteLobby(){renderLobbys();document.getElementById('lobbyWarte').style.display='block';document.getElementById('lobbyWarteName').textContent=aktuelleLobby.name;document.getElementById('lobbySpielerListe').textContent=aktuelleLobby.spielerListe.join(', ');document.getElementById('lobbySpielerCount').textContent=aktuelleLobby.spieler;}
+function lobbyBotsHinzufuegen(){while(aktuelleLobby.spieler<8){aktuelleLobby.spieler++;aktuelleLobby.spielerListe.push('Bot'+aktuelleLobby.spieler);}zeigeWarteLobby();}
+function lobbyStartCountdown(){document.getElementById('lobbyWarte').style.display='none';document.getElementById('duellCountdown').style.display='block';var zahlen=['3','2','1','GO!'];var idx=0;var timer=setInterval(function(){document.getElementById('countdownZahl').textContent=zahlen[idx];document.getElementById('countdownZahl').style.color=zahlen[idx]==='GO!'?'#22c55e':'#ef4444';idx++;if(idx>=zahlen.length){clearInterval(timer);document.getElementById('duellCountdown').style.display='none';duellStart();}},800);}
+function duellStart(){duellPunkteIch=0;duellPunkteAndere=0;duellRunde=1;document.getElementById('duellSpiel').style.display='block';duellNaechste();}
+function duellNaechste(){if(duellRunde>5){duellEnde();return;}var el=elemente[Math.floor(Math.random()*elemente.length)];duellAktuell=el;document.getElementById('duellFrage').textContent='Runde '+duellRunde+'/5: Welche Zahl hat '+el[1]+'?';var ant=[el[2],el[2]+1,el[2]-1,el[2]+5].sort(function(){return Math.random()-0.5;});document.getElementById('duellAntworten').innerHTML=ant.map(function(a){return '<button onclick="duellAntwort('+a+')" style="background:#ef4444">'+a+'</button>';}).join('');document.getElementById('duellPunkteIch').textContent=duellPunkteIch;document.getElementById('duellPunkteAndere').textContent=duellPunkteAndere;document.getElementById('duellRunde').textContent=duellRunde;}
+function duellAntwort(a){var ok=String(duellAktuell[2])===String(a);if(ok) duellPunkteIch++;if(Math.random()>0.5) duellPunkteAndere++;document.getElementById('duellErgebnis').textContent=ok?'✅ Richtig!':'❌ Falsch! Richtig: '+duellAktuell[2];duellRunde++;setTimeout(duellNaechste,900);}
+function duellEnde(){var gewonnen=duellPunkteIch>duellPunkteAndere;if(gewonnen){duellSiege++;elo+=25;muenzen+=200;document.getElementById('duellErgebnis').textContent='🏆 GEWONNEN! '+duellPunkteIch+':'+duellPunkteAndere+' | +25 Elo +200';}else{elo=Math.max(0,elo-20);document.getElementById('duellErgebnis').textContent='😢 Verloren '+duellPunkteIch+':'+duellPunkteAndere+' | -20 Elo';}updateUI();renderLobbys();}
+
+// ============ GEMISCHE GROSSE LISTE ============
+var gemischeListe=[
+{name:"Kochsalz",formel:"NaCl",braucht:["Na","Cl"],beschreibung:"Natrium + Chlor",seltenheit:"Common",min:40,max:120},
+{name:"Wasser",formel:"H2O",braucht:["H","O"],beschreibung:"Wasserstoff + Sauerstoff",seltenheit:"Common",min:40,max:120},
+{name:"Kohlendioxid",formel:"CO2",braucht:["C","O"],beschreibung:"Kohlenstoff + Sauerstoff",seltenheit:"Common",min:40,max:120},
+{name:"Kohlenmonoxid",formel:"CO",braucht:["C","O"],beschreibung:"Giftiges Gas",seltenheit:"Rare",min:80,max:240},
+{name:"Ammoniak",formel:"NH3",braucht:["N","H"],beschreibung:"Stickstoff + Wasserstoff",seltenheit:"Common",min:40,max:120},
+{name:"Methan",formel:"CH4",braucht:["C","H"],beschreibung:"Erdgas",seltenheit:"Common",min:40,max:120},
+{name:"Salzsäure",formel:"HCl",braucht:["H","Cl"],beschreibung:"Magensäure",seltenheit:"Rare",min:80,max:240},
+{name:"Natronlauge",formel:"NaOH",braucht:["Na","O","H"],beschreibung:"Ätzend!",seltenheit:"Rare",min:80,max:240},
+{name:"Kaliumchlorid",formel:"KCl",braucht:["K","Cl"],beschreibung:"Salz-Ersatz",seltenheit:"Common",min:40,max:120},
+{name:"Calciumoxid",formel:"CaO",braucht:["Ca","O"],beschreibung:"Gebrannter Kalk",seltenheit:"Common",min:40,max:120},
+{name:"Magnesia",formel:"MgO",braucht:["Mg","O"],beschreibung:"Magnesiumoxid",seltenheit:"Common",min:40,max:120},
+{name:"Aluminiumoxid",formel:"Al2O3",braucht:["Al","O"],beschreibung:"Rubin / Saphir Basis",seltenheit:"Epic",min:150,max:450},
+{name:"Eisenoxid / Rost",formel:"Fe2O3",braucht:["Fe","O"],beschreibung:"Rost",seltenheit:"Common",min:40,max:120},
+{name:"Siliciumdioxid",formel:"SiO2",braucht:["Si","O"],beschreibung:"Sand / Quarz / Glas",seltenheit:"Common",min:40,max:120},
+{name:"Schwefeldioxid",formel:"SO2",braucht:["S","O"],beschreibung:"Saurer Regen",seltenheit:"Rare",min:80,max:240},
+{name:"Schwefelsäure",formel:"H2SO4",braucht:["H","S","O"],beschreibung:"Stärkste Säure",seltenheit:"Epic",min:150,max:450},
+{name:"Salpetersäure",formel:"HNO3",braucht:["H","N","O"],beschreibung:"Ätzend",seltenheit:"Epic",min:150,max:450},
+{name:"Kalk",formel:"CaCO3",braucht:["Ca","C","O"],beschreibung:"Kreide / Marmor",seltenheit:"Common",min:40,max:120},
+{name:"Backpulver",formel:"NaHCO3",braucht:["Na","H","C","O"],beschreibung:"Natron",seltenheit:"Common",min:40,max:120},
+{name:"Zucker / Glucose",formel:"C6H12O6",braucht:["C","H","O"],beschreibung:"Traubenzucker",seltenheit:"Rare",min:80,max:240},
+{name:"Ethanol",formel:"C2H5OH",braucht:["C","H","O"],beschreibung:"Alkohol",seltenheit:"Rare",min:80,max:240},
+{name:"Koffein",formel:"C8H10N4O2",braucht:["C","H","N","O"],beschreibung:"Kaffee-Booster! Passt zum Koffein-Modus!",seltenheit:"Legendary",min:200,max:500},
+{name:"Aspirin",formel:"C9H8O4",braucht:["C","H","O"],beschreibung:"Schmerzmittel",seltenheit:"Epic",min:150,max:450},
+{name:"Vitamin C",formel:"C6H8O6",braucht:["C","H","O"],beschreibung:"Ascorbinsäure",seltenheit:"Epic",min:150,max:450},
+{name:"Seife",formel:"C18H35NaO2",braucht:["C","H","Na","O"],beschreibung:"Natriumstearat",seltenheit:"Rare",min:80,max:240},
+{name:"Benzol",formel:"C6H6",braucht:["C","H"],beschreibung:"Ring!",seltenheit:"Epic",min:150,max:450},
+{name:"Bronze",formel:"Cu + Sn",braucht:["Cu","Sn"],beschreibung:"Kupfer + Zinn",seltenheit:"Rare",min:80,max:240},
+{name:"Messing",formel:"Cu + Zn",braucht:["Cu","Zn"],beschreibung:"Kupfer + Zink",seltenheit:"Rare",min:80,max:240},
+{name:"Stahl",formel:"Fe + C",braucht:["Fe","C"],beschreibung:"Eisen + Kohlenstoff",seltenheit:"Rare",min:80,max:240},
+{name:"Edelstahl",formel:"Fe + Cr",braucht:["Fe","Cr"],beschreibung:"Rostfrei!",seltenheit:"Epic",min:150,max:450},
+{name:"Rubin",formel:"Al2O3 + Cr",braucht:["Al","O","Cr"],beschreibung:"Roter Edelstein",seltenheit:"Legendary",min:200,max:500},
+{name:"Saphir",formel:"Al2O3 + Fe",braucht:["Al","O","Fe"],beschreibung:"Blauer Edelstein",seltenheit:"Legendary",min:200,max:500},
+{name:"Smaragd",formel:"Be3Al2Si6O18",braucht:["Be","Al","Si","O"],beschreibung:"Grüner Edelstein",seltenheit:"Legendary",min:200,max:500},
+{name:"Diamant",formel:"C",braucht:["C"],beschreibung:"Gepresster Kohlenstoff!",seltenheit:"Mythic",min:300,max:800},
+{name:"Quarz",formel:"SiO2",braucht:["Si","O"],beschreibung:"Kristall",seltenheit:"Rare",min:80,max:240},
+{name:"Glas",formel:"SiO2 + Na2O",braucht:["Si","O","Na"],beschreibung:"Fensterglas",seltenheit:"Common",min:40,max:120},
+{name:"Ozon",formel:"O3",braucht:["O"],beschreibung:"Ozon-Schicht",seltenheit:"Epic",min:150,max:450},
+{name:"Lachgas",formel:"N2O",braucht:["N","O"],beschreibung:"Lustig!",seltenheit:"Rare",min:80,max:240},
+{name:"Knallgas",formel:"H2 + O2",braucht:["H","O"],beschreibung:"BOOM!",seltenheit:"Epic",min:150,max:450},
+{name:"Schwarzpulver",formel:"KNO3 + C + S",braucht:["K","N","O","C","S"],beschreibung:"Altes Sprengpulver",seltenheit:"Legendary",min:200,max:500},
+{name:"TNT",formel:"C7H5N3O6",braucht:["C","H","N","O"],beschreibung:"Sprengstoff",seltenheit:"Legendary",min:200,max:500},
+{name:"Nitroglycerin",formel:"C3H5N3O9",braucht:["C","H","N","O"],beschreibung:"Extrem explosiv!",seltenheit:"Mythic",min:300,max:800},
+{name:"Teflon",formel:"C2F4",braucht:["C","F"],beschreibung:"Anti-Haft!",seltenheit:"Epic",min:150,max:450},
+{name:"Batterie",formel:"Li + Co + O",braucht:["Li","Co","O"],beschreibung:"Li-Ionen Akku!",seltenheit:"Epic",min:150,max:450},
+{name:"LED",formel:"Ga + N",braucht:["Ga","N"],beschreibung:"Leuchtet!",seltenheit:"Legendary",min:200,max:500},
+{name:"Solarzelle",formel:"Si + B",braucht:["Si","B"],beschreibung:"Strom aus Sonne",seltenheit:"Epic",min:150,max:450},
+{name:"Supraleiter",formel:"Y + Ba + Cu + O",braucht:["Y","Ba","Cu","O"],beschreibung:"Kein Widerstand!",seltenheit:"Mythic",min:300,max:800},
+{name:"Uran-Brennstab",formel:"UO2",braucht:["U","O"],beschreibung:"Atomkraft",seltenheit:"Mythic",min:300,max:800},
+{name:"Roségold",formel:"Au + Cu",braucht:["Au","Cu"],beschreibung:"Gold + Kupfer",seltenheit:"Legendary",min:200,max:500},
+{name:"Neon-Röhre",formel:"Ne",braucht:["Ne"],beschreibung:"Leuchtet!",seltenheit:"Rare",min:80,max:240},
+{name:"Xenon-Lampe",formel:"Xe",braucht:["Xe"],beschreibung:"Auto-Scheinwerfer",seltenheit:"Epic",min:150,max:450},
+{name:"Helium-Ballon",formel:"He",braucht:["He"],beschreibung:"Schwebt!",seltenheit:"Common",min:40,max:120},
 ];
-function zeigeStore(){hideAll();document.getElementById('storeBox').style.display='block';storeZeichnen();document.getElementById('storeGeld').textContent=muenzen;}
-function storeMove(dx,dy){if(dx||dy) storeAngle=Math.atan2(dy,dx);storeX=Math.max(20,Math.min(580,storeX+dx*18));storeY=Math.max(20,Math.min(360,storeY+18*dy));storeZeichnen();}
-function storeNehmen(){
-var nah=null;regale.forEach(function(r){var d=Math.sqrt((storeX-r.x)*(storeX-r.x)+(storeY-r.y)*(storeY-r.y));if(d<70) nah=r;});
-if(!nah){document.getElementById('storeStatus').textContent='Geh näher an ein Regal ran!';return;}
-if(muenzen<nah.preis){document.getElementById('storeStatus').textContent='Zu teuer! '+nah.name+' kostet '+nah.preis;return;}
-muenzen-=nah.preis;storeTasche.push(nah.name);document.getElementById('storeStatus').textContent='✅ '+nah.name+' genommen! Animation: Es fliegt in deine Tasche!';document.getElementById('storeTasche').textContent=storeTasche.join(', ');saveM();storeZeichnen();vib(30);
-}
-function storeKasse(){if(!storeTasche.length) return alert('Tasche leer!');document.getElementById('storeStatus').textContent='💳 Bezahlt! Du nimmst mit: '+storeTasche.join(', ')+' - Geh zurück zum Wohnwagen!';storeTasche=[];document.getElementById('storeTasche').textContent='(leer - alles im Labor)';}
-function drawRegal(ctx,r){
-ctx.save();ctx.translate(r.x,r.y);
-// Regal - gezeichnet, kein Emoji
-ctx.fillStyle='#92400e';ctx.fillRect(-50,-10,100,70);
-ctx.fillStyle=r.farbe;ctx.fillRect(-45,-5,90,20);
-// Produkt auf Regal - gezeichnete Form
-if(r.icon==='brenner'){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(0,-25,14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-28,6,0,Math.PI*2);ctx.fill();}
-if(r.icon==='filter'){ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-12,-35);ctx.lineTo(12,-35);ctx.lineTo(0,-10);ctx.closePath();ctx.fill();}
-if(r.icon==='kuehl'){ctx.fillStyle='#06b6d4';ctx.fillRect(-15,-35,30,25);ctx.fillStyle='#fff';ctx.fillRect(-10,-30,20,5);}
-if(r.icon==='schale'){ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(0,-20,12,0,Math.PI);ctx.fill();}
-if(r.icon==='pulver'){ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(-8,-22,8,0,Math.PI*2);ctx.arc(8,-22,8,0,Math.PI*2);ctx.fill();}
-ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText(r.name,-35,50);ctx.fillText(r.preis+' 🪙',-20,65);
-ctx.restore();
-}
-function storeZeichnen(){var cv=document.getElementById('storeCanvas');if(!cv) return;var ctx=cv.getContext('2d');ctx.fillStyle='#e2e8f0';ctx.fillRect(0,0,600,380);ctx.fillStyle='#94a3b8';ctx.fillRect(0,0,600,20);ctx.fillStyle='#f59e0b';ctx.fillRect(250,0,100,30);ctx.fillStyle='#111';ctx.font='bold 14px system-ui';ctx.fillText('🏪 PERI-STORE',260,18);regale.forEach(function(r){drawRegal(ctx,r);});drawHerrW(ctx,storeX,storeY,storeAngle,1.6);ctx.fillStyle='#111';ctx.fillText(meinName,storeX-20,storeY-35);document.getElementById('storeGeld').textContent=muenzen;}
-updateAnzeige();renderSkins();
+var meineGemische=[];
+function zeigeGemische(){hideAll();document.getElementById('gemischeBox').style.display='block';var opts=elemente.map(function(e){return '<option value="'+e[0]+'">'+e[1]+' ('+e[0]+')</option>';}).join('');['gemA','gemB','gemC','gemD'].forEach(function(id){var el=document.getElementById(id);if(el){el.innerHTML=id==='gemC'||id==='gemD'?'<option value="">- keine -</option>'+opts:opts;}});document.getElementById('gemCount').textContent=gemischeListe.length;gemischeSuchen('');}
+function gemischSeltenheitBerechnen(seltenheiten){if(seltenheiten.includes('Mythic')) return 'Mythic';if(seltenheiten.includes('Legendary')) return 'Legendary';if(seltenheiten.includes('Epic')) return 'Epic';if(seltenheiten.includes('Rare')) return 'Rare';return 'Common';}
+function gemischMachen(){var auswahl=[document.getElementById('gemA').value,document.getElementById('gemB').value,document.getElementById('gemC').value,document.getElementById('gemD').value].filter(function(v){return v;});var gefunden=null;gemischeListe.forEach(function(g){var brauchtSort=[...g.braucht].sort().join(',');var auswahlSort=[...new Set(auswahl)].sort().join(',');if(brauchtSort===auswahlSort) gefunden=g;});if(!gefunden){document.getElementById('gemErgebnis').innerHTML='❌ Diese Kombination gibt es im echten Leben nicht! Versuch z.B. Na + Cl = Kochsalz oder C + O = CO2';return;}var seltenheiten=auswahl.map(function(sym){return meineKarten[sym]?meineKarten[sym].seltenheit:'Common';});var echteSeltenheit=gemischSeltenheitBerechnen(seltenheiten);var finalSeltenheit = echteSeltenheit!=='Common' ? echteSeltenheit : gefunden.seltenheit;var preis=Math.floor((gefunden.min+gefunden.max)/2);meineGemische.push({name:gefunden.name,formel:gefunden.formel,seltenheit:finalSeltenheit,preis:preis});document.getElementById('gemErgebnis').innerHTML='<div class="anim-pop">🎉 <b>'+gefunden.name+' ('+gefunden.formel+')</b><br>'+gefunden.beschreibung+'<br>Seltenheit: <span class="chip r-'+finalSeltenheit.toLowerCase()+'">'+finalSeltenheit+'</span><br>Wert: '+preis+' 🪙<br><button class="small" style="background:#22c55e" onclick="gemischAnbieten(\''+gefunden.name+'\','+preis+',\''+finalSeltenheit+'\')">📈 Beim Trading anbieten!</button></div>';}
+function gemischeSuchen(q){q=(q||'').toLowerCase();var html=gemischeListe.filter(function(g){return g.name.toLowerCase().includes(q)||g.formel.toLowerCase().includes(q);}).map(function(g){return '<div class="gemCard"><b>'+g.name+' ('+g.formel+')</b> <span class="chip r-'+g.seltenheit.toLowerCase()+'">'+g.seltenheit+'</span><br>'+g.beschreibung+'<br>Braucht: '+g.braucht.join(' + ')+' | Preis: '+g.min+'-'+g.max+' 🪙</div>';}).join('');document.getElementById('gemListe').innerHTML=html;}
+function gemischAnbieten(name,preis,seltenheit){angebotErstellen('Gemisch',name,preis,seltenheit);alert('Angeboten beim Trading: '+name);zeigeTrading();}
+
+// ============ ISOTOPE GROSSE LISTE ============
+var isotopeListe=[
+{element:"H",mass:1,name:"Protium H-1",haeufigkeit:"99.98%",seltenheit:"Common",min:40,max:120},
+{element:"H",mass:2,name:"Deuterium H-2",haeufigkeit:"0.02%",seltenheit:"Rare",min:80,max:240},
+{element:"H",mass:3,name:"Tritium H-3",haeufigkeit:"Spuren - radioaktiv!",seltenheit:"Legendary",min:200,max:500},
+{element:"C",mass:12,name:"Kohlenstoff C-12",haeufigkeit:"98.9%",seltenheit:"Common",min:40,max:120},
+{element:"C",mass:13,name:"Kohlenstoff C-13",haeufigkeit:"1.1%",seltenheit:"Rare",min:80,max:240},
+{element:"C",mass:14,name:"Kohlenstoff C-14",haeufigkeit:"Spuren - Altersbestimmung!",seltenheit:"Legendary",min:200,max:500},
+{element:"O",mass:16,name:"Sauerstoff O-16",haeufigkeit:"99.76%",seltenheit:"Common",min:40,max:120},
+{element:"O",mass:17,name:"Sauerstoff O-17",haeufigkeit:"0.04%",seltenheit:"Epic",min:150,max:450},
+{element:"O",mass:18,name:"Sauerstoff O-18",haeufigkeit:"0.2%",seltenheit:"Rare",min:80,max:240},
+{element:"N",mass:14,name:"Stickstoff N-14",haeufigkeit:"99.6%",seltenheit:"Common",min:40,max:120},
+{element:"N",mass:15,name:"Stickstoff N-15",haeufigkeit:"0.4%",seltenheit:"Rare",min:80,max:240},
+{element:"He",mass:3,name:"Helium He-3",haeufigkeit:"0.0001% - Mond!",seltenheit:"Mythic",min:300,max:800},
+{element:"He",mass:4,name:"Helium He-4",haeufigkeit:"99.999%",seltenheit:"Common",min:40,max:120},
+{element:"Li",mass:6,name:"Lithium Li-6",haeufigkeit:"7.5%",seltenheit:"Rare",min:80,max:240},
+{element:"Li",mass:7,name:"Lithium Li-7",haeufigkeit:"92.5%",seltenheit:"Common",min:40,max:120},
+{element:"B",mass:10,name:"Bor B-10",haeufigkeit:"20%",seltenheit:"Rare",min:80,max:240},
+{element:"B",mass:11,name:"Bor B-11",haeufigkeit:"80%",seltenheit:"Common",min:40,max:120},
+{element:"Ne",mass:20,name:"Neon Ne-20",haeufigkeit:"90.5%",seltenheit:"Common",min:40,max:120},
+{element:"Ne",mass:21,name:"Neon Ne-21",haeufigkeit:"0.27%",seltenheit:"Epic",min:150,max:450},
+{element:"Ne",mass:22,name:"Neon Ne-22",haeufigkeit:"9.25%",seltenheit:"Rare",min:80,max:240},
+{element:"Mg",mass:24,name:"Magnesium Mg-24",haeufigkeit:"79%",seltenheit:"Common",min:40,max:120},
+{element:"Si",mass:28,name:"Silicium Si-28",haeufigkeit:"92%",seltenheit:"Common",min:40,max:120},
+{element:"S",mass:32,name:"Schwefel S-32",haeufigkeit:"95%",seltenheit:"Common",min:40,max:120},
+{element:"Cl",mass:35,name:"Chlor Cl-35",haeufigkeit:"75.8%",seltenheit:"Common",min:40,max:120},
+{element:"Cl",mass:37,name:"Chlor Cl-37",haeufigkeit:"24.2%",seltenheit:"Rare",min:80,max:240},
+{element:"K",mass:39,name:"Kalium K-39",haeufigkeit:"93.3%",seltenheit:"Common",min:40,max:120},
+{element:"K",mass:40,name:"Kalium K-40",haeufigkeit:"0.01% - radioaktiv!",seltenheit:"Legendary",min:200,max:500},
+{element:"Ca",mass:40,name:"Calcium Ca-40",haeufigkeit:"96.9%",seltenheit:"Common",min:40,max:120},
+{element:"Fe",mass:56,name:"Eisen Fe-56",haeufigkeit:"91.7%",seltenheit:"Common",min:40,max:120},
+{element:"Fe",mass:57,name:"Eisen Fe-57",haeufigkeit:"2.1%",seltenheit:"Rare",min:80,max:240},
+{element:"Cu",mass:63,name:"Kupfer Cu-63",haeufigkeit:"69%",seltenheit:"Common",min:40,max:120},
+{element:"Zn",mass:64,name:"Zink Zn-64",haeufigkeit:"48.6%",seltenheit:"Common",min:40,max:120},
+{element:"I",mass:127,name:"Iod I-127",haeufigkeit:"100% - stabil!",seltenheit:"Common",min:40,max:120},
+{element:"I",mass:131,name:"Iod I-131",haeufigkeit:"Radioaktiv - Medizin!",seltenheit:"Legendary",min:200,max:500},
+{element:"Xe",mass:129,name:"Xenon Xe-129",haeufigkeit:"26%",seltenheit:"Common",min:40,max:120},
+{element:"Cs",mass:133,name:"Caesium Cs-133",haeufigkeit:"100%",seltenheit:"Common",min:40,max:120},
+{element:"Cs",mass:137,name:"Caesium Cs-137",haeufigkeit:"Radioaktiv!",seltenheit:"Mythic",min:300,max:800},
+{element:"Au",mass:197,name:"Gold Au-197",haeufigkeit:"100% - stabil!",seltenheit:"Legendary",min:200,max:500},
+{element:"U",mass:235,name:"Uran U-235",haeufigkeit:"0.7% - Kraftwerk!",seltenheit:"Mythic",min:300,max:800},
+{element:"U",mass:238,name:"Uran U-238",haeufigkeit:"99.3%",seltenheit:"Legendary",min:200,max:500},
+{element:"Pu",mass:239,name:"Plutonium Pu-239",haeufigkeit:"Künstlich!",seltenheit:"Mythic",min:300,max:800},
+{element:"Th",mass:232,name:"Thorium Th-232",haeufigkeit:"100%",seltenheit:"Legendary",min:200,max:500},
+{element:"Ra",mass:226,name:"Radium Ra-226",haeufigkeit:"Radioaktiv - leuchtet!",seltenheit:"Mythic",min:300,max:800},
+{element:"Hf",mass:178,name:"Hafnium Hf-178",haeufigkeit:"27%",seltenheit:"Epic",min:150,max:450},
+{element:"Co",mass:59,name:"Cobalt Co-59",haeufigkeit:"100%",seltenheit:"Common",min:40,max:120},
+{element:"Co",mass:60,name:"Cobalt Co-60",haeufigkeit:"Radioaktiv - Medizin!",seltenheit:"Legendary",min:200,max:500},
+];
+var meineIsotope=[];
+function zeigeIsotope(){hideAll();document.getElementById('isotopeBox').style.display='block';isotopeRender();}
+function isotopeRender(){var f=document.getElementById('isoFilter').value;var html=isotopeListe.filter(function(i){return f==='Alle'||i.element===f;}).map(function(i){return '<div class="gemCard"><b>'+i.name+'</b> <span class="chip r-'+i.seltenheit.toLowerCase()+'">'+i.seltenheit+'</span><br>Häufigkeit: '+i.haeufigkeit+'<br>Preis: '+i.min+'-'+i.max+' 🪙<br><button class="small" style="background:#22c55e" onclick="isotopAnbieten(\''+i.name+'\','+Math.floor((i.min+i.max)/2)+',\''+i.seltenheit+'\')">📈 Beim Trading anbieten</button></div>';}).join('');document.getElementById('isoListe').innerHTML=html;}
+function isoZiehen(){if(muenzen<150) return alert('Nicht genug!');muenzen-=150;var iso=isotopeListe[Math.floor(Math.random()*isotopeListe.length)];meineIsotope.push(iso);document.getElementById('isoErgebnis').innerHTML='<div class="anim-pop">🎉 Gezogen: <b>'+iso.name+'</b> <span class="chip r-'+iso.seltenheit.toLowerCase()+'">'+iso.seltenheit+'</span><br>'+iso.haeufigkeit+'<br><button class="small" style="background:#22c55e" onclick="isotopAnbieten(\''+iso.name+'\','+Math.floor((iso.min+iso.max)/2)+',\''+iso.seltenheit+'\')">📈 Beim Trading anbieten!</button></div>';updateUI();}
+function isotopAnbieten(name,preis,seltenheit){angebotErstellen('Isotop',name,preis,seltenheit);alert('Angeboten: '+name);zeigeTrading();}
+
+// ============ TRADING ============
+var meineAngebote=[
+{typ:"Karte",name:"Hafnium",preis:120,seltenheit:"Epic",gestiegen:true,trend:"+12%",min:60,max:240},
+{typ:"Gemisch",name:"Kochsalz",preis:85,seltenheit:"Common",gestiegen:false,trend:"-8%",min:40,max:120},
+{typ:"Isotop",name:"Uran U-235",preis:750,seltenheit:"Mythic",gestiegen:true,trend:"+28%",min:300,max:800},
+{typ:"Gemisch",name:"Rubin",preis:420,seltenheit:"Legendary",gestiegen:true,trend:"+15%",min:200,max:500},
+];
+var aktienVerlauf=[110,115,108,120,125,118,130,120];
+var aktuellerAktienPreis=120;
+function zeigeTrading(){hideAll();document.getElementById('tradingBox').style.display='block';tradingSuchen();tradingRender();aktienZeichnen();}
+function tradingSuchen(){var q=(document.getElementById('tradeSuche').value||'').toLowerCase();var f=document.getElementById('tradeFilter').value;var alle=[];elemente.forEach(function(e){var k=meineKarten[e[0]];alle.push({typ:"Karte",name:e[1]+' ('+e[0]+')',preis:Math.floor(Math.random()*100+60),seltenheit:k.seltenheit,gestiegen:Math.random()>0.5,trend:(Math.random()>0.5?'+':'-')+Math.floor(Math.random()*25)+'%',min:40,max:240});});gemischeListe.forEach(function(g){alle.push({typ:"Gemisch",name:g.name+' ('+g.formel+')',preis:Math.floor((g.min+g.max)/2),seltenheit:g.seltenheit,gestiegen:Math.random()>0.5,trend:(Math.random()>0.5?'+':'-')+Math.floor(Math.random()*25)+'%',min:g.min,max:g.max});});isotopeListe.forEach(function(i){alle.push({typ:"Isotop",name:i.name,preis:Math.floor((i.min+i.max)/2),seltenheit:i.seltenheit,gestiegen:Math.random()>0.5,trend:(Math.random()>0.5?'+':'-')+Math.floor(Math.random()*25)+'%',min:i.min,max:i.max});});meineAngebote.forEach(function(a){alle.push(a);});var gefiltert=alle.filter(function(a){if(q && !a.name.toLowerCase().includes(q)) return false;if(f==='Karten' && a.typ!=='Karte') return false;if(f==='Gemische' && a.typ!=='Gemisch') return false;if(f==='Isotope' && a.typ!=='Isotop') return false;if(f==='Nur Gestiegen 📈' && !a.gestiegen) return false;if(f==='Nur Gesunken 📉' && a.gestiegen) return false;return true;});var html=gefiltert.slice(0,30).map(function(a){return '<div class="tradeCard"><b>'+a.typ+': '+a.name+'</b> <span class="chip r-'+a.seltenheit.toLowerCase()+'">'+a.seltenheit+'</span><br>Wert: <b>'+a.preis+' 🪙</b> | '+(a.gestiegen?'<span class="up">📈 Gestiegen '+a.trend+'</span>':'<span class="down">📉 Gesunken '+a.trend+'</span>')+' | Min: '+a.min+' | Max: '+a.max+'<br><button class="small" style="background:#22c55e" onclick="angebotKaufen(\''+a.name.replace(/'/g,'')+'\','+a.preis+')">Kaufen</button> <button class="small" style="background:#0ea5e9" onclick="aktienAuswaehlen(\''+a.name.replace(/'/g,'')+'\','+a.preis+','+a.min+','+a.max+',\''+(a.gestiegen?'📈 Gestiegen '+a.trend:'📉 Gesunken '+a.trend)+'\')">Graph ansehen</button></div>';}).join('');document.getElementById('tradingSuchErgebnis').innerHTML=html||'Nichts gefunden';}
+function aktienAuswaehlen(name,preis,min,max,trend){document.getElementById('aktienName').textContent=name;document.getElementById('aktienPreis').textContent=preis;document.getElementById('aktienMin').textContent=min;document.getElementById('aktienMax').textContent=max;document.getElementById('aktienTrend').textContent=trend;aktuellerAktienPreis=preis;aktienVerlauf=[preis-20,preis-10,preis+5,preis-5,preis];aktienZeichnen();}
+function aktienSimulieren(){var change=Math.floor((Math.random()-0.45)*30);aktuellerAktienPreis=Math.max(40,aktuellerAktienPreis+change);aktienVerlauf.push(aktuellerAktienPreis);if(aktienVerlauf.length>20) aktienVerlauf.shift();document.getElementById('aktienPreis').textContent=aktuellerAktienPreis;document.getElementById('aktienTrend').textContent=change>=0?'📈 Gestiegen +'+change:'📉 Gesunken '+change;aktienZeichnen();}
+function aktienZeichnen(){var cv=document.getElementById('graphCanvas');if(!cv) return;var ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,600,220);ctx.strokeStyle='#e5e7eb';for(var y=40;y<220;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(600,y);ctx.stroke();}ctx.fillStyle='#111';ctx.font='bold 12px system-ui';ctx.fillText('Preis steigt 📈 / sinkt 📉',10,18);if(aktienVerlauf.length<2) return;ctx.beginPath();ctx.strokeStyle='#06b6d4';ctx.lineWidth=3;var minV=Math.min.apply(null,aktienVerlauf),maxV=Math.max.apply(null,aktienVerlauf);aktienVerlauf.forEach(function(v,i){var x=40+(i/(aktienVerlauf.length-1))*520;var y=200-((v-minV)/Math.max(1,(maxV-minV)))*160;if(i===0) ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();aktienVerlauf.forEach(function(v,i){var x=40+(i/(aktienVerlauf.length-1))*520;var y=200-((v-minV)/Math.max(1,(maxV-minV)))*160;var steigt=i>0 && v>=aktienVerlauf[i-1];ctx.fillStyle=steigt?'#22c55e':'#ef4444';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();});}
+function angebotErstellen(typ,name,preis,seltenheit){var gestiegen=Math.random()>0.5;meineAngebote.push({typ:typ,name:name,preis:preis,seltenheit:seltenheit,gestiegen:gestiegen,trend:gestiegen?'+'+Math.floor(Math.random()*30)+'%':'-'+Math.floor(Math.random()*25)+'%',min:40,max:500});tradingRender();}
+function tradingRender(){document.getElementById('tradingListe').innerHTML=meineAngebote.map(function(a){return '<div class="tradeCard"><b>'+a.typ+': '+a.name+'</b> <span class="chip r-'+a.seltenheit.toLowerCase()+'">'+a.seltenheit+'</span><br>Preis: '+a.preis+' 🪙 | '+(a.gestiegen?'<span class="up">📈 Gestiegen '+a.trend+'</span>':'<span class="down">📉 Gesunken '+a.trend+'</span>')+'</div>';}).join('');}
+function angebotKaufen(name,preis){if(muenzen<preis) return alert('Nicht genug Münzen!');muenzen-=preis;document.getElementById('tradingErgebnis').textContent='✅ Gekauft: '+name+' für '+preis+' 🪙';updateUI();}
+
+// ============ KOFFEIN ============
+var koffeinLager=10, koffeinTemp=20, koffeinRein=40, koffeinHeizTimer=null, koffeinFilterTimer=null, koffeinKuehlTimer=null;
+var koffeinX=50, koffeinY=150, koffeinCafe={x:420,y:60,name:'Café Central',will:3,preis:50};
+function zeigeKoffein(){hideAll();document.getElementById('koffeinBox').style.display='block';koffeinZeichnen();}
+function koffeinBind(id,s,st){var el=document.getElementById(id);if(!el||el.dataset.bind) return;el.dataset.bind='1';el.addEventListener('pointerdown',function(e){e.preventDefault();s();});['pointerup','pointerleave','pointercancel'].forEach(function(ev){el.addEventListener(ev,st);});}
+koffeinBind('koffeinHeizen',function(){if(koffeinHeizTimer) return;koffeinHeizTimer=setInterval(function(){koffeinTemp=Math.min(120,koffeinTemp+2);koffeinUpdate();},120);},function(){clearInterval(koffeinHeizTimer);koffeinHeizTimer=null;});
+koffeinBind('koffeinFiltern',function(){if(koffeinFilterTimer) return;koffeinFilterTimer=setInterval(function(){koffeinRein=Math.min(99,koffeinRein+1);koffeinUpdate();},200);},function(){clearInterval(koffeinFilterTimer);koffeinFilterTimer=null;});
+koffeinBind('koffeinKuehlen',function(){if(koffeinKuehlTimer) return;koffeinKuehlTimer=setInterval(function(){koffeinTemp=Math.max(15,koffeinTemp-3);koffeinUpdate();},120);},function(){clearInterval(koffeinKuehlTimer);koffeinKuehlTimer=null;});
+function koffeinUpdate(){document.getElementById('koffeinTemp').textContent=Math.round(koffeinTemp)+'°C';document.getElementById('koffeinRein').textContent=Math.round(koffeinRein)+'%';document.getElementById('koffeinBalken').style.width=Math.min(100,koffeinTemp)+'%';document.getElementById('koffeinStatus').textContent=koffeinTemp>100?'🔥 Zu heiß!':koffeinTemp>=70&&koffeinTemp<=85?'✨ Perfekt!':'Heizen bis 70-85°C';}
+function koffeinRuehren(){koffeinRein=Math.min(99,koffeinRein+2);koffeinUpdate();}
+function koffeinErnten(){var r=Math.round(koffeinRein);document.getElementById('koffeinErgebnis').textContent='Kristall '+r+'% - Bonus nur im Koffein-Modus!';document.getElementById('koffeinBonus').textContent=r;koffeinTemp=20;koffeinRein=40;koffeinUpdate();}
+function koffeinMove(dx,dy){koffeinX=Math.max(20,Math.min(480,koffeinX+dx*20));koffeinY=Math.max(20,Math.min(200,koffeinY+dy*20));var d=Math.sqrt((koffeinX-koffeinCafe.x)**2+(koffeinY-koffeinCafe.y)**2);if(d<50&&koffeinLager>=koffeinCafe.will){koffeinLager-=koffeinCafe.will;document.getElementById('koffeinAuftrag').textContent='✅ Geliefert!';document.getElementById('koffeinLager').textContent=koffeinLager;koffeinCafe={x:80+Math.random()*350,y:40+Math.random()*140,name:'Neues Café',will:3,preis:50};}koffeinZeichnen();}
+function koffeinZeichnen(){var cv=document.getElementById('koffeinCanvas');if(!cv) return;var ctx=cv.getContext('2d');ctx.fillStyle='#86c98f';ctx.fillRect(0,0,500,220);ctx.fillStyle='#facc15';ctx.beginPath();ctx.arc(koffeinCafe.x,koffeinCafe.y,20,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.fillText('☕ '+koffeinCafe.name,koffeinCafe.x-30,koffeinCafe.y+35);ctx.fillStyle='#f59e0b';ctx.fillRect(koffeinX-22,koffeinY-12,44,24);ctx.fillStyle='#111';ctx.beginPath();ctx.arc(koffeinX-12,koffeinY+12,6,0,Math.PI*2);ctx.arc(koffeinX+12,koffeinY+12,6,0,Math.PI*2);ctx.fill();document.getElementById('koffeinLager').textContent=koffeinLager;}
+updateUI(); tradingRender(); aktienZeichnen();
 </script>
 </body>
 </html>
