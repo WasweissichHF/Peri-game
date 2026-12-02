@@ -185,7 +185,41 @@ var aktMarkt={name:'',rar:'normal',isGem:false,isIso:false};
 function marktDetailOeffnen(name,rar2,isGem,isIso){aktMarkt={name:name,rar:rar2,isGem:!!isGem,isIso:!!isIso};var d=document.getElementById('marktDetail');d.style.display='block';document.getElementById('marktDetailName').textContent=name+' ('+rarLabel(rar2)+')';var p=marktPreis(name,rar2);document.getElementById('marktDetailPreis').textContent='Aktueller Preis: 🪙 '+p+' Münzen';var key=marktKey(name,rar2);if(!marktHistory[key])marktHistory[key]=[];for(var i=marktHistory[key].length;i<12;i++)marktHistory[key].push(p);marktZeichneChart(key);var hist=marktHistory[key];document.getElementById('marktDetailMinMax').textContent='Min: '+Math.min.apply(null,hist)+' | Max: '+Math.max.apply(null,hist)+' | Verlauf: '+(hist[hist.length-1]>=hist[0]?'<span class="up">📈 Steigt!</span>':'<span class="down">📉 Fällt!</span>');var besitz=0;if(isGem){for(var g=0;g<gemische.length;g++)if(gemische[g].name===name&&gemische[g].rar===rar2)besitz++;}else if(isIso){for(var x=0;x<isotope.length;x++)if(isotope[x].name===name&&isotope[x].rar===rar2)besitz++;}else{for(var k=0;k<karten.length;k++){var el=null;for(var j=0;j<E.length;j++)if(E[j][0]===karten[k].n)el=E[j];if(el&&eName(el)===name&&karten[k].r===rar2)besitz++;}}document.getElementById('marktKaufenBox').innerHTML='<p>Dein Besitz: '+besitz+'x</p><button onclick="marktKaufen()" style="background:#22c55e">🛒 Kaufen für 🪙 '+p+'</button>';document.getElementById('marktVerkaufenBox').innerHTML='<button onclick="marktVerkaufen()" style="background:#ef4444">💰 Verkaufen für 🪙 '+Math.floor(p*0.9)+'</button>';}
 function marktZeichneChart(key){var c=document.getElementById('marktChart');if(!c)return;var ctx=c.getContext('2d');var hist=marktHistory[key]||[];ctx.clearRect(0,0,600,220);ctx.fillStyle='#fff';ctx.fillRect(0,0,600,220);if(hist.length<2)return;var min=Math.min.apply(null,hist),max=Math.max.apply(null,hist);if(min===max)max=min+1;ctx.strokeStyle='#0ea5e9';ctx.lineWidth=3;ctx.beginPath();for(var i=0;i<hist.length;i++){var x=20+i*(560/(hist.length-1));var y=200-((hist[i]-min)/(max-min))*170;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();ctx.fillStyle='#111';ctx.font='14px sans-serif';for(var j=0;j<hist.length;j++){var x2=20+j*(560/(hist.length-1));var y2=200-((hist[j]-min)/(max-min))*170;ctx.beginPath();ctx.arc(x2,y2,4,0,Math.PI*2);ctx.fill();ctx.fillText(hist[j],x2-10,y2-10);}}
 function marktKaufen(){var p=marktPreis(aktMarkt.name,aktMarkt.rar);if(muenzen<p)return alert('Nicht genug Münzen!');muenzen-=p;var key=marktKey(aktMarkt.name,aktMarkt.rar);marktPreise[key]=Math.round(p*1.08)+2;marktHistory[key].push(marktPreise[key]);if(marktHistory[key].length>20)marktHistory[key].shift();if(aktMarkt.isGem)gemische.push({name:aktMarkt.name,formel:aktMarkt.name,rar:aktMarkt.rar});else if(aktMarkt.isIso)isotope.push({name:aktMarkt.name,rar:aktMarkt.rar,el:'?',mass:0});else{var el=null;for(var i=0;i<E.length;i++)if(eName(E[i])===aktMarkt.name)el=E[i];if(el)karten.push({n:el[0],r:aktMarkt.rar});}saveW();showNotif('✅ Gekauft! Preis steigt jetzt!');marktDetailOeffnen(aktMarkt.name,aktMarkt.rar,aktMarkt.isGem,aktMarkt.isIso);}
-function marktVerkaufen(){var hat=false;if(aktMarkt.isGem){for(var g=0;g<gemische.length;g++)if(gemische[g].name===aktMarkt.name&&gemische[g].rar===aktMarkt.rar){gemische.splice(g,1);hat=true;break;}}else if(aktMarkt.isIso){for(var x=0;x<isotope.length;x++)if(isotope[x].name===aktMarkt.name&&isotope[x].rar===aktMarkt.rar){isotope.splice(x,1);hat=true;break;}}else{for(var k=0;k<karten.length;k++){var el=null;for(var j=0;j<E.length;j++)if(E[j][0]===karten[k].n)el=E[j];if(el&&eName(el)===name&&karten[k].r===rar2)hat=true;break;}}}if(!hat)return alert('Du hast diese Karte nicht!');var p=marktPreis(aktMarkt.name,aktMarkt.rar);var verkauf=Math.floor(p*0.9);muenzen+=verkauf;var key=marktKey(aktMarkt.name,aktMarkt.rar);marktPreise[key]=Math.max(5,Math.round(p*0.95));marktHistory[key].push(marktPreise[key]);if(marktHistory[key].length>20)marktHistory[key].shift();saveW();showNotif('💰 Verkauft für '+verkauf+' Münzen! Preis fällt jetzt!');marktDetailOeffnen(aktMarkt.name,aktMarkt.rar,aktMarkt.isGem,aktMarkt.isIso);}
+function marktVerkaufen(){
+  var hat=false;
+  if(aktMarkt.isGem){
+    for(var g=0;g<gemische.length;g++){
+      if(gemische[g].name===aktMarkt.name && gemische[g].rar===aktMarkt.rar){
+        gemische.splice(g,1); hat=true; break;
+      }
+    }
+  } else if(aktMarkt.isIso){
+    for(var x=0;x<isotope.length;x++){
+      if(isotope[x].name===aktMarkt.name && isotope[x].rar===aktMarkt.rar){
+        isotope.splice(x,1); hat=true; break;
+      }
+    }
+  } else {
+    for(var k=0;k<karten.length;k++){
+      var el=null;
+      for(var j=0;j<E.length;j++) if(E[j][0]===karten[k].n) el=E[j];
+      if(el && eName(el)===aktMarkt.name && karten[k].r===aktMarkt.rar){
+        karten.splice(k,1); hat=true; break;
+      }
+    }
+  }
+  if(!hat) return alert('Du hast diese Karte nicht!');
+  var p=marktPreis(aktMarkt.name,aktMarkt.rar);
+  var verkauf=Math.floor(p*0.9);
+  muenzen+=verkauf;
+  var key=marktKey(aktMarkt.name,aktMarkt.rar);
+  marktPreise[key]=Math.max(5,Math.round(p*0.95));
+  marktHistory[key].push(marktPreise[key]);
+  if(marktHistory[key].length>20) marktHistory[key].shift();
+  saveW();
+  showNotif('💰 Verkauft für '+verkauf+' Münzen! Preis fällt jetzt!');
+  marktDetailOeffnen(aktMarkt.name,aktMarkt.rar,aktMarkt.isGem,aktMarkt.isIso);
+}
 function zeigeDuellLobby(){hideAll();document.getElementById('duellBox').style.display='block';document.getElementById('duellStatus').textContent='Du bist: '+(username||'Gast');document.getElementById('duellSpielerListe').innerHTML='';clickSound();}
 function duellErstellen(){duellCode='';var zeichen='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';for(var i=0;i<4;i++)duellCode+=zeichen[Math.floor(Math.random()*zeichen.length)];duellHost=true;duellLobby={code:duellCode,spieler:[username],host:username};try{localStorage.setItem('periDuell_'+duellCode,JSON.stringify(duellLobby));}catch(e){}document.getElementById('duellStatus').innerHTML='✅ Lobby erstellt! <b>Code: '+duellCode+'</b><br>Sag den Code deinen Freunden!';duellZeigeSpieler();document.getElementById('duellStartBtn').style.display='block';showNotif('Lobby erstellt! Code: '+duellCode);}
 function duellBeitreten(){var code=(document.getElementById('duellCodeInput').value||'').toUpperCase().trim();if(!code)return alert('Code eingeben!');duellCode=code;duellHost=false;try{var raw=localStorage.getItem('periDuell_'+code);if(!raw){document.getElementById('duellStatus').textContent='❌ Lobby '+code+' nicht gefunden! (Muss auf dem gleichen Handy sein!)';return;}duellLobby=JSON.parse(raw);if(duellLobby.spieler.indexOf(username)<0)duellLobby.spieler.push(username);localStorage.setItem('periDuell_'+code,JSON.stringify(duellLobby));}catch(e){}document.getElementById('duellStatus').textContent='✅ Beigetreten! Lobby '+code;duellZeigeSpieler();}
