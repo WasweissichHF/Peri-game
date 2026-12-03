@@ -77,23 +77,85 @@ function updProfil(){var n=document.getElementById('profilNameAnzeige');if(n){n.
 function updTages(){var t=tagesEl();var el=document.getElementById('tagesInfo');if(el)el.innerHTML='<b>📅 Heute: '+eName(t)+' ('+t[1]+') #'+t[0]+'</b>';}
 function saveElo(){try{localStorage.setItem('periElo',String(elo));}catch(e){}var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===username)u[i].elo=elo;saveUsers(u);}
 // ===== RANGLISTE - NUR ECHT, NUR ONLINE =====
+// ===== RANGLISTE - NUR ECHT, NUR ONLINE =====
 function ladeRangliste(){
   var box=document.getElementById('ranglisteInhalt');
   if(!box)return;
   box.textContent='Lädt...';
 
-  // 1. Eigenen Score online hochladen / updaten - NUR wenn echter Account, kein Gast
+  // ===== EIGENEN SCORE ONLINE HOCHLADEN =====
   if(username && username.indexOf('Gast')!==0){
     fetch(API+'?name='+encodeURIComponent(username)).then(function(r){return r.json();}).then(function(found){
       if(found && found.length>0){
-        // Update, kein neuer Eintrag -> keine Doppelten!
+        // ===== UPDATE - KEIN NEUER EINTRAG =====
         fetch(API+'/'+found[0].id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});
       } else {
+        // ===== NEUER EINTRAG =====
         fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});
       }
     }).catch(function(){});
   }
 
+  // ===== ONLINE LADEN + FAKES RAUS =====
+  fetch(API).then(function(r){return r.json();}).then(function(a){
+    var map={};
+    for(var i=0;i<a.length;i++){
+      var nm=String(a[i].name||'').trim();
+      var low=nm.toLowerCase();
+      var e2=a[i].elo||0;
+
+      // ===== FAKE-FILTER - MOCKAPI BEISPIEL-NAMEN =====
+      if(!nm) continue;
+      if(e2<=0) continue; // MockAPI-Fakes haben alle Elo 0, echte Spieler starten bei 1000!
+      if(nm==='-'||nm==='--') continue;
+      if(low==='test'||low==='platzhalter') continue;
+      if(low.indexOf('test')===0) continue;
+      if(low.indexOf('gast')===0) continue;
+      if(low.indexOf('bot')===0) continue;
+      if(low.indexOf('fake')>=0) continue;
+      // MockAPI-Beispiel-Namen haben immer Vor- + Nachname mit Leerzeichen
+      if(nm.indexOf(' ')>=0) continue; // Shannon Hand, Marty Gleason, Jeremy Auer PhD...
+      if(nm.indexOf('.')>=0) continue;
+
+      // ===== DOPPELTE - NUR HÖCHSTEN ELO BEHALTEN =====
+      if(!map[nm]||e2>map[nm]) map[nm]=e2;
+    }
+
+    if(username && username.indexOf('Gast')!==0){
+      if(!map[username]||elo>map[username]) map[username]=elo;
+    }
+
+    var arr=Object.keys(map).map(function(k){return {name:k,elo:map[k]};});
+    arr.sort(function(x,y){return y.elo-x.elo;});
+
+    if(!arr.length){box.innerHTML='Noch keine Spieler - du bist der Erste!';return;}
+    box.innerHTML=arr.slice(0,10).map(function(u,idx){
+      var medaille=idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':(idx+1)+'.';
+      var du=u.name===username?' <b><-- DU</b>':'';
+      return '<div style="'+(u.name===username?'background:#2563eb;color:#fff;padding:4px;border-radius:8px':'')+'">'+medaille+' '+u.name+' - Elo '+u.elo+du+'</div>';
+    }).join('');
+  }).catch(function(){
+    box.innerHTML='<div>'+(username||'Du')+' - Elo '+elo+' (offline)</div>';
+  });
+}
+// ===== ADMIN - RANGLISTE SAUBER =====
+function adminRanglisteSauber(){
+  if(!confirm('Alle MockAPI-Fakes löschen? Alle mit Elo 0 + alle mit Leerzeichen im Namen?'))return;
+  fetch(API).then(function(r){return r.json();}).then(function(a){
+    var weg=a.filter(function(x){
+      var n=String(x.name||'').trim();
+      return !n || (x.elo||0)<=0 || n.indexOf(' ')>=0 || n.toLowerCase().indexOf('test')===0 || n.toLowerCase().indexOf('gast')===0;
+    });
+    if(!weg.length){showNotif('Rangliste ist schon sauber!');return;}
+    var fertig=0;
+    weg.forEach(function(x){
+      fetch(API+'/'+x.id,{method:'DELETE'}).then(function(){
+        fertig++;
+        if(fertig===weg.length){showNotif('🧹 '+weg.length+' Fake-Einträge gelöscht!');ladeRangliste();}
+      });
+    });
+  });
+}
   // 2. Online laden + Fake-Namen rausfiltern
   fetch(API).then(function(r){return r.json();}).then(function(a){
     var map={};
