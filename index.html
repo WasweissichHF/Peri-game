@@ -76,8 +76,92 @@ function zeigeProfil(){hideAll();document.getElementById('profilBox').style.disp
 function updProfil(){var n=document.getElementById('profilNameAnzeige');if(n){n.textContent=username||'Gast';n.style.cssText=nameFarbe();}var a=document.getElementById('profilAvatarAnzeige');if(a)a.textContent=avatar;var e=document.getElementById('profilEloAnzeige');if(e)e.textContent='Elo: '+elo;var k=document.getElementById('profilKartenAnzeige');if(k)k.textContent='Karten: '+karten.length+' | Gemische: '+gemische.length+' | Isotope: '+isotope.length;var l=document.getElementById('kartenListe');if(l)l.innerHTML=karten.map(function(c){var el=null;for(var i=0;i<E.length;i++)if(E[i][0]===c.n)el=E[i];return '<span class="karte '+(c.r==='normal'?'':c.r)+'">'+(el?el[1]:'?')+'<br>#'+c.n+'<br>'+rarLabel(c.r)+'</span>';}).join('')||'Noch keine Karten';var pl=document.getElementById('profilLaborListe');if(pl)pl.innerHTML=(gemische.map(function(g){return '<span class="karte" style="border-color:#0ea5e9">'+g.name+'<br>'+rarLabel(g.rar)+'</span>';}).join('')+isotope.map(function(g){return '<span class="karte" style="border-color:#ec4899">'+g.name+'<br>'+rarLabel(g.rar)+'</span>';}).join(''))||'Noch keine';updSkinList();updW();}
 function updTages(){var t=tagesEl();var el=document.getElementById('tagesInfo');if(el)el.innerHTML='<b>📅 Heute: '+eName(t)+' ('+t[1]+') #'+t[0]+'</b>';}
 function saveElo(){try{localStorage.setItem('periElo',String(elo));}catch(e){}var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===username)u[i].elo=elo;saveUsers(u);}
-function ladeRangliste(){var box=document.getElementById('ranglisteInhalt');if(!box)return;box.textContent='Lädt...';fetch(API).then(function(r){return r.json();}).then(function(a){var map={};for(var i=0;i<a.length;i++){var nm=a[i].name;if(!nm)continue;nm=String(nm).trim();if(nm===''||nm==='-'||nm==='--'||nm.toLowerCase()==='test'||nm.toLowerCase()==='platzhalter')continue;var e2=a[i].elo||0;if(!map[nm]||e2>map[nm])map[nm]=e2;}if(username&&(!map[username]||elo>map[username]))map[username]=elo;var arr=Object.keys(map).map(function(k){return {name:k,elo:map[k]};});arr.sort(function(x,y){return y.elo-x.elo;});if(!arr.length){box.innerHTML='Noch keine Spieler - du bist der Erste!';return;}box.innerHTML=arr.slice(0,10).map(function(u,idx){return '<div>'+(idx+1)+'. '+u.name+' - Elo '+u.elo+'</div>';}).join('');}).catch(function(){box.innerHTML='<div>'+(username||'Du')+' - Elo '+elo+'</div>';});}
-function adminRanglisteSauber(){if(!confirm('Alle - / Test Einträge aus der Rangliste löschen?'))return;fetch(API).then(function(r){return r.json();}).then(function(a){var weg=a.filter(function(x){var n=String(x.name||'').trim();return n===''||n==='-'||n.toLowerCase()==='test';});if(!weg.length){showNotif('Rangliste ist schon sauber!');return;}var fertig=0;weg.forEach(function(x){fetch(API+'/'+x.id,{method:'DELETE'}).then(function(){fertig++;if(fertig===weg.length){showNotif('🧹 '+weg.length+' Müll-Einträge gelöscht!');ladeRangliste();}});});});}
+// ===== RANGLISTE - NUR ECHT, NUR ONLINE =====
+function ladeRangliste(){
+  var box=document.getElementById('ranglisteInhalt');
+  if(!box)return;
+  box.textContent='Lädt...';
+
+  // 1. Eigenen Score online hochladen / updaten - NUR wenn echter Account, kein Gast
+  if(username && username.indexOf('Gast')!==0){
+    fetch(API+'?name='+encodeURIComponent(username)).then(function(r){return r.json();}).then(function(found){
+      if(found && found.length>0){
+        // Update, kein neuer Eintrag -> keine Doppelten!
+        fetch(API+'/'+found[0].id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});
+      } else {
+        fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});
+      }
+    }).catch(function(){});
+  }
+
+  // 2. Online laden + Fake-Namen rausfiltern
+  fetch(API).then(function(r){return r.json();}).then(function(a){
+    var map={};
+    for(var i=0;i<a.length;i++){
+      var nm=String(a[i].name||'').trim();
+      var low=nm.toLowerCase();
+
+      // HIER WERDEN DIE FAKES RAUSGEWORFEN:
+      if(!nm) continue; // leer
+      if(nm==='-'||nm==='--'||nm==='---') continue;
+      if(low==='test'||low==='platzhalter'||low==='test123'||low==='spieler'||low==='name') continue;
+      if(low.indexOf('test')===0) continue; // Test, Test123, testuser...
+      if(low.indexOf('gast')===0) continue; // Gast1234, Gast...
+      if(low.indexOf('bot')===0) continue; // Bot...
+      if(low.indexOf('fake')>=0) continue;
+
+      var e2=a[i].elo||0;
+      // Doppelte Namen: nur den höchsten Elo behalten
+      if(!map[nm]||e2>map[nm]) map[nm]=e2;
+    }
+
+    if(username && username.indexOf('Gast')!==0){
+      if(!map[username]||elo>map[username]) map[username]=elo;
+    }
+
+    var arr=Object.keys(map).map(function(k){return {name:k,elo:map[k]};});
+    arr.sort(function(x,y){return y.elo-x.elo;});
+
+    if(!arr.length){box.innerHTML='Noch keine Spieler - du bist der Erste!';return;}
+    box.innerHTML=arr.slice(0,10).map(function(u,idx){
+      var medaille=idx===0?'🥇':idx===1?'🥈':idx===2?'🥉':(idx+1)+'.';
+      var du=u.name===username?' <b><-- DU</b>':'';
+      return '<div style="'+(u.name===username?'background:#2563eb;color:#fff;padding:4px;border-radius:8px':'')+'">'+medaille+' '+u.name+' - Elo '+u.elo+du+'</div>';
+    }).join('');
+  }).catch(function(){
+    box.innerHTML='<div>'+(username||'Du')+' - Elo '+elo+' (offline)</div>';
+  });
+}
+function adminRanglisteSauber(){
+  if(!confirm('Alle Fake-Namen aus der Online-Rangliste löschen? Test, -, Gast, Bot, Platzhalter...'))return;
+  fetch(API).then(function(r){return r.json();}).then(function(a){
+    var weg=a.filter(function(x){
+      var n=String(x.name||'').trim();
+      var low=n.toLowerCase();
+      return !n||n==='-'||n==='--'||low==='test'||low==='platzhalter'||low.indexOf('test')===0||low.indexOf('gast')===0||low.indexOf('bot')===0||low.indexOf('fake')>=0;
+    });
+    // Doppelte löschen - nur höchsten Elo behalten
+    var gesehen={};
+    a.forEach(function(x){
+      var n=String(x.name||'').trim();
+      if(!n) return;
+      if(gesehen[n]){
+        // schon da, diesen Eintrag auch löschen wenn er weniger Elo hat
+        if((x.elo||0) <= (gesehen[n].elo||0)) weg.push(x);
+        else weg.push(gesehen[n]);
+      }
+      if(!gesehen[n] || (x.elo||0) > (gesehen[n].elo||0)) gesehen[n]=x;
+    });
+    if(!weg.length){showNotif('Rangliste ist schon sauber!');return;}
+    var fertig=0;
+    weg.forEach(function(x){
+      fetch(API+'/'+x.id,{method:'DELETE'}).then(function(){
+        fertig++;
+        if(fertig===weg.length){showNotif('🧹 '+weg.length+' Fake-Einträge gelöscht!');ladeRangliste();}
+      });
+    });
+  });
+}
 function adminReset(){if(!confirm('Wirklich ALLES zurücksetzen? Münzen 0, Sterne 0, Elo 1000, Karten weg, Gemische weg, Isotope weg, Skins weg?'))return;muenzen=0;sterne=0;tokens=0;schutz=0;revive=0;elo=1000;bestStreak=0;curStreak=0;karten=[];gemische=[];isotope=[];skins=['normal'];skin='normal';missions={gespielt:0,richtig:0};saveElo();saveM();updSkin();updProfil();showNotif('🗑️ Zurückgesetzt! Du bist wieder bei 0!');}
 function ausloggen(){username='';logged=false;gast=false;document.body.classList.remove('eingeloggt');try{localStorage.removeItem('periUsername');}catch(e){}hideAll();document.getElementById('accountBox').style.display='block';showNotif('Abgemeldet!');}
 function alsGast(){gast=true;logged=true;username='Gast'+Math.floor(Math.random()*999);document.body.classList.add('eingeloggt');loadW(username);hideAll();document.getElementById('modusBox').style.display='block';updProfil();updTages();updW();ladeRangliste();updMission();applyLang();showNotif('Als Gast!');}
