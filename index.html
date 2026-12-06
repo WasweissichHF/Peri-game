@@ -188,7 +188,16 @@ function marktVerkaufen(){var hat=false;if(aktMarkt.isGem){for(var g=0;g<gemisch
 function zeigeDuellLobby(){hideAll();document.getElementById('duellBox').style.display='block';document.getElementById('duellStatus').textContent='Du bist: '+(username||'Gast');document.getElementById('duellSpielerListe').innerHTML='';clickSound();}
 function duellErstellen(){duellCode='';var zeichen='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';for(var i=0;i<4;i++)duellCode+=zeichen[Math.floor(Math.random()*zeichen.length)];duellHost=true;duellLobby={code:duellCode,spieler:[username],host:username};try{localStorage.setItem('periDuell_'+duellCode,JSON.stringify(duellLobby));}catch(e){}document.getElementById('duellStatus').innerHTML='✅ Lobby erstellt! <b>Code: '+duellCode+'</b><br>Sag den Code deinen Freunden!';duellZeigeSpieler();document.getElementById('duellStartBtn').style.display='block';showNotif('Lobby erstellt! Code: '+duellCode);}
 function duellBeitreten(){var code=(document.getElementById('duellCodeInput').value||'').toUpperCase().trim();if(!code)return alert('Code eingeben!');duellCode=code;duellHost=false;try{var raw=localStorage.getItem('periDuell_'+code);if(!raw){document.getElementById('duellStatus').textContent='❌ Lobby '+code+' nicht gefunden! (Muss auf dem gleichen Handy sein!)';return;}duellLobby=JSON.parse(raw);if(duellLobby.spieler.indexOf(username)<0)duellLobby.spieler.push(username);localStorage.setItem('periDuell_'+code,JSON.stringify(duellLobby));}catch(e){}document.getElementById('duellStatus').textContent='✅ Beigetreten! Lobby '+code;duellZeigeSpieler();}
-function duellZeigeSpieler(){if(!duellLobby)return;document.getElementById('duellSpielerListe').innerHTML='<h3>Spieler ('+duellLobby.spieler.length+'/8):</h3>'+duellLobby.spieler.map(function(s){return '<div>👤 '+s+(s===duellLobby.host?' 👑 Host':'')+'</div>';}).join('');}
+function duellZeigeSpieler(){
+  if(!duellLobby) return;
+  // Doppelte Namen rausfiltern
+  var gesehen={}; var sauber=[];
+  for(var i=0;i<duellLobby.spieler.length;i++){
+    var s=duellLobby.spieler[i];
+    if(!gesehen[s]){ gesehen[s]=1; sauber.push(s); }
+  }
+  document.getElementById('duellSpielerListe').innerHTML='<h3>Spieler ('+sauber.length+'/8):</h3>'+sauber.map(function(s){return '<div>👤 '+s+(s===duellLobby.host?' 👑 Host':'')+'</div>';}).join('');
+}
 function duellStartHost(){if(!duellHost)return alert('Nur Host darf starten!');if(!duellLobby||duellLobby.spieler.length<2)return alert('Brauchst mindestens 2 Spieler!');duellLobby.gestartet=true;try{localStorage.setItem('periDuell_'+duellCode,JSON.stringify(duellLobby));}catch(e){}duellStartSpiel();}
 function duellStartSpiel(){duellMode=true;geistMode=false;blitzMode=false;tagesMode=false;duellPunkte={};duellPunkte[username]=0;hideAll();document.getElementById('spielBox').style.display='block';document.getElementById('duellAnzeige').textContent='⚔️ DUELL - Code: '+duellCode+' - Du: 0';var ov=document.getElementById('countdownOverlay');ov.style.display='flex';var n=3;ov.textContent=n;var ci=setInterval(function(){n--;if(n>0){ov.textContent=n;playTone(440+n*200,0.2,'sine',0.2);}else{clearInterval(ci);ov.textContent='LOS!';playTone(880,0.4,'sine',0.2);setTimeout(function(){ov.style.display='none';neustart();duellRest=120;duellTimer=setInterval(function(){duellRest--;var da=document.getElementById('duellAnzeige');if(da)da.textContent='⚔️ DUELL - Du: '+punkte+' | Rest: '+Math.floor(duellRest)+'s';if(duellRest<=0){clearInterval(duellTimer);spielEnde();}},1000);},400);}},1000);}
 function duellSync(){try{if(duellLobby)localStorage.setItem('periDuell_'+duellCode,JSON.stringify(duellLobby));}catch(e){}}
@@ -225,11 +234,19 @@ function duellBeitreten(){
   fetch(API_DUELL+'?code='+code).then(function(r){return r.json();}).then(function(a){
     if(!a||!a.length){ document.getElementById('duellStatus').textContent='❌ Lobby '+code+' nicht gefunden! Host muss sie erst erstellen!'; return; }
     duellSeed=a[0].seed||0;
+    // NEU: Bist du schon drin? Dann keinen neuen Eintrag machen!
+    var schon=null;
+    for(var i=0;i<a.length;i++) if(a[i].name===username) schon=a[i];
+    if(schon){
+      duellMeineId=schon.id;
+      document.getElementById('duellStatus').textContent='✅ Du bist schon drin! Warte auf Host-Start!';
+      duellPollStart();
+      return;
+    }
+    if(a.length>=8){ document.getElementById('duellStatus').textContent='❌ Lobby voll! Max 8 Spieler!'; return; }
     return fetch(API_DUELL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code,name:username,punkte:0,fertig:0,host:0,seed:duellSeed,started:0,startAt:0})}).then(function(r){return r.json();}).then(function(d){
       duellMeineId=d.id;
-      duellLobby={code:code,spieler:a.map(function(x){return x.name;}).concat([username]),host:a[0].name};
       document.getElementById('duellStatus').textContent='✅ Beigetreten! Warte auf Host-Start!';
-      duellZeigeSpieler();
       duellPollStart();
     });
   }).catch(function(){ document.getElementById('duellStatus').textContent='❌ Keine Verbindung zu MockAPI!'; });
