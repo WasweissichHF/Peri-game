@@ -243,7 +243,14 @@ function duellBeitreten(){
       duellPollStart();
       return;
     }
-    if(a.length>=8){ document.getElementById('duellStatus').textContent='❌ Lobby voll! Max 8 Spieler!'; return; }
+        // NUR verschiedene Namen zählen - keine doppelten Zeilen!
+    var namen = {};
+    var anzahl = 0;
+    for(var j=0;j<a.length;j++){
+      if(!namen[a[j].name]){ namen[a[j].name]=1; anzahl++; }
+    }
+    if(anzahl>=8){ document.getElementById('duellStatus').textContent='❌ Lobby voll! Max 8 Spieler! ('+anzahl+'/8)'; return; }
+    if(a[0].started==1){ document.getElementById('duellStatus').textContent='❌ Lobby hat schon gestartet!'; return; }
     return fetch(API_DUELL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code,name:username,punkte:0,fertig:0,host:0,seed:duellSeed,started:0,startAt:0})}).then(function(r){return r.json();}).then(function(d){
       duellMeineId=d.id;
       document.getElementById('duellStatus').textContent='✅ Beigetreten! Warte auf Host-Start!';
@@ -260,6 +267,12 @@ function duellPollStart(){
       if(!a||!a.length) return;
       duellLobby={code:duellCode,spieler:a.map(function(x){return x.name;}),host:a[0].name};
       duellZeigeSpieler();
+      // Host räumt auf: mehr als 8? Letzte Einträge löschen
+if(duellHost && a.length>8){
+  for(var k=8;k<a.length;k++){
+    fetch(API_DUELL+'/'+a[k].id,{method:'DELETE'}).catch(function(){});
+  }
+}
       var gestarteter=a.find(function(x){return x.started==1;});
       if(gestarteter && !duellGestartetLokal){
         duellGestartetLokal=true;
