@@ -201,7 +201,7 @@ if(typ=='isotop'){
 var html='';
 for(var j=0;j<cs.length;j++){var c=cs[j];
  if(c.isIso){html+='<div class="packCard" onclick="this.classList.toggle(\'geflippt\');clickSound()"><div class="packInner"><div class="packFront">🧬<br><span style="font-size:12px">TIPPE MICH</span></div><div class="packBack"><div style="font-size:28px">🧬</div><b>'+c.iso.name+'</b><br>'+c.iso.el+'<br><span style="font-size:11px">'+rarLabel(c.rar)+'</span></div></div></div>';}
- else{var el2=null;for(var q=0;q<E.length;q++)if(E[q][0]===c.n)el2=E[q];html+='<div class="packCard" onclick="this.classList.toggle(\'geflippt\');clickSound()"><div class="packInner"><div class="packFront">🃏<br><span style="font-size:12px">TIPPE MICH</span></div><div class="packBack"><div style="font-size:36px">'+(el2?el2[1]:'?')+'</div><b>'+(el2?eName(el2):'?')+'</b><br>#'+c.n+'<br><span style="font-size:11px">'+rarLabel(c.rar)+'</span></div></div></div>';}
+ else{var el2=c.el||null; if(!el2){for(var q=0;q<E.length;q++)if(E[q][0]===c.n)el2=E[q];} var num=el2?el2[0]:c.n; html+='<div class="packCard" onclick="this.classList.toggle(\'geflippt\');clickSound()"><div class="packInner"><div class="packFront">🃏<br><span style="font-size:12px">TIPPE MICH</span></div><div class="packBack"><div style="font-size:36px">'+(el2?el2[1]:'?')+'</div><b>'+(el2?eName(el2):'?')+'</b><br>#'+num+'<br><span style="font-size:11px">'+rarLabel(c.rar)+'</span></div></div></div>';}
 }
 document.getElementById('packKarten').innerHTML=html;
 document.getElementById('packResult').textContent='Du hast 3 Karten! Tippe zum Umdrehen!';
