@@ -241,28 +241,31 @@ function duellPollStart(){
     if(!duellCode) return;
     fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
       if(!a||!a.length) return;
-      // Spielerliste aktualisieren
       duellLobby={code:duellCode,spieler:a.map(function(x){return x.name;}),host:a[0].name};
       duellZeigeSpieler();
-      // Hat Host gestartet?
       var gestarteter=a.find(function(x){return x.started==1;});
       if(gestarteter && !duellGestartetLokal){
         duellGestartetLokal=true;
         duellSeed=gestarteter.seed||0;
         clearInterval(duellPollTimer);
-        duellStartSpiel();
+        // Alle rechnen die gleiche Wartezeit bis zur gemeinsamen Start-Zeit
+        var warte = gestarteter.startAt - Date.now();
+        if(warte < 0) warte = 0;
+        document.getElementById('duellStatus').textContent='⏳ Host hat gestartet! Alle starten GLEICHZEITIG in '+Math.round(warte/1000)+'s...';
+        setTimeout(function(){ duellStartSpiel(); }, warte);
       }
     }).catch(function(){});
-  },2000);
+  },1000);
 }
 
 function duellStartHost(){
   if(!duellHost) return alert('Nur Host darf starten!');
-  // Host sagt allen: START!
-  fetch(API_DUELL+'/'+duellMeineId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:duellCode,name:username,punkte:0,fertig:0,host:1,seed:duellSeed,started:1,startAt:Date.now()})}).then(function(){
+  var startIn = Date.now() + 5000; // Alle starten in 5 Sekunden
+  fetch(API_DUELL+'/'+duellMeineId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:duellCode,name:username,punkte:0,fertig:0,host:1,seed:duellSeed,started:1,startAt:startIn})}).then(function(){
     duellGestartetLokal=true;
     if(duellPollTimer) clearInterval(duellPollTimer);
-    duellStartSpiel();
+    document.getElementById('duellStatus').textContent='⏳ Start in 5 Sekunden - alle 8 Geräte starten GLEICHZEITIG!';
+    setTimeout(function(){ duellStartSpiel(); }, 5000);
   });
 }
 
