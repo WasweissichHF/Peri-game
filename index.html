@@ -81,15 +81,23 @@ function saveElo(){try{localStorage.setItem('periElo',String(elo));}catch(e){}va
 function ladeRangliste(){
   var el=document.getElementById('ranglisteInhalt');
   if(el) el.textContent='Lädt...';
-  fetch(API+'?type=user').then(function(r){return r.json();}).then(function(a){
-    if(!a||!a.length){ if(el) el.innerHTML='Noch keine Spieler - sei der Erste!'; return; }
-    a.sort(function(x,y){ return (y.Score||0)-(x.Score||0); });
+  fetch(API).then(function(r){
+    if(!r.ok) throw new Error('Server '+r.status);
+    return r.json();
+  }).then(function(a){
+    // Nur User-Einträge nehmen, alte Einträge ohne type auch mitnehmen
+    var users=a.filter(function(x){ return !x.type || x.type=='user' || x.type=='score'; });
+    if(!users.length){ if(el) el.innerHTML='Noch keine Spieler - sei der Erste!'; return; }
+    users.sort(function(x,y){ return (y.Score||y.elo||0)-(x.Score||x.elo||0); });
     var html='';
-    for(var i=0;i<Math.min(a.length,10);i++){
-      html+='<div>'+(i+1)+'. '+a[i].name+' - '+(a[i].Score||0)+' Elo</div>';
+    for(var i=0;i<Math.min(users.length,10);i++){
+      html+='<div>'+(i+1)+'. '+users[i].name+' - '+(users[i].Score||users[i].elo||0)+' Elo</div>';
     }
     if(el) el.innerHTML=html;
-  }).catch(function(){ if(el) el.innerHTML='❌ Rangliste offline'; });
+  }).catch(function(e){
+    if(el) el.innerHTML='❌ Rangliste offline ('+e.message+')';
+    console.log('Rangliste Fehler:', e);
+  });
 }
 function adminRanglisteSauber(){if(!confirm('Alle Fake-Namen aus der Online-Rangliste löschen? MockAPI-Beispiele (Elo 0 + Leerzeichen), Test, Gast, - ...'))return;fetch(API).then(function(r){return r.json();}).then(function(a){var weg=a.filter(function(x){var n=String(x.name||'').trim();var low=n.toLowerCase();return n===''||n==='-'||n==='--'||(x.elo||0)<=0||n.indexOf(' ')>=0||low==='test'||low.indexOf('test')===0||low.indexOf('gast')===0||low.indexOf('bot')===0||low.indexOf('fake')>=0;});if(!weg.length){showNotif('Rangliste ist schon sauber!');return;}var fertig=0;weg.forEach(function(x){fetch(API+'/'+x.id,{method:'DELETE'}).then(function(){fertig++;if(fertig===weg.length){showNotif('🧹 '+weg.length+' Fake-Einträge gelöscht!');ladeRangliste();}});});});}
 function adminReset(){if(!confirm('Wirklich ALLES zurücksetzen? Münzen 0, Sterne 0, Elo 1000, Karten weg, Gemische weg, Isotope weg, Skins weg?'))return;muenzen=0;sterne=0;tokens=0;schutz=0;revive=0;elo=1000;bestStreak=0;curStreak=0;karten=[];gemische=[];isotope=[];skins=['normal'];skin='normal';missions={gespielt:0,richtig:0};saveElo();saveM();updSkin();updProfil();showNotif('🗑️ Zurückgesetzt! Du bist wieder bei 0!');}
