@@ -52,7 +52,9 @@ button{background:#1e1e3a;color:#fff;border:none;padding:14px;border-radius:12px
 <div id="packBox" class="box" style="display:none"><h2>🃏 PACK OPENING!</h2><p id="packHint">Tippe auf Pack öffnen, dann auf die Karten zum Umdrehen!</p><div id="packKarten"></div><div id="packResult" style="font-weight:800;margin:10px"></div><button onclick="packOeffnen()" id="packOpenBtn" style="background:#7c3aed">🃏 Pack öffnen - 200 Münzen</button><button onclick="schliessePack()" style="background:#22c55e">Einsammeln! Zurück zum Shop 🎉</button><button onclick="hideAll();showModus()" style="background:#666">⬅️ Zurück zum Menü</button></div>
 <div id="rangliste"><h3>🏆 Elo-Rangliste</h3><div id="ranglisteInhalt">Lädt...</div><button onclick="ladeRangliste()" style="padding:8px">Aktualisieren</button></div>
 <script>
-var API='https://6b071ccc57fa1297bb56cb2e.mockapi.io/Leaderboard';var API_DUELL='https://6b071ccc57fa1297bb56cb2e.mockapi.io/Duell';
+var API='https://6b071ccc57fa1297bb56cb2e.mockapi.io/Leaderboard';
+var API_DUELL='https://6b071ccc57fa1297bb56cb2e.mockapi.io/Duell';
+var API_USER=API;
 var muenzen=0,sterne=0,tokens=0,schutz=0,revive=0,skin='normal',username='',elo=1000,gast=false,logged=false,lang='de',karten=[],curStreak=0,caseLaeuft=false,spielVorbei=false,versuche=0,autoWeiterTimer=null,titelTaps=0,titelTimer=0,soundAn=true,vibAn=true,avatar='🦊',geistMode=false,blitzMode=false,duellMode=false,tagesMode=false,missions={gespielt:0,richtig:0},bestStreak=0,goldName=false,rainbowName=false,kamAusShop=false,gemische=[],isotope=[],marktPreise={},marktHistory={},duellLobby=null,duellCode='',duellHost=false,duellTimer=null,duellRest=120,duellPunkte={},laborAuswahl=[];
 var punkte=0,fehler=0,queue=[],index=0,phase='haupt',gefunden=[],falsch=[],modus='name',timerId=null,zeitUebrig=15,aktuelleFrage=null,aufgedeckt=false;
 try{goldName=localStorage.getItem('periGoldName')==='1';rainbowName=localStorage.getItem('periRainbowName')==='1';avatar=localStorage.getItem('periAvatar')||'🦊';}catch(e){}
@@ -76,7 +78,19 @@ function zeigeProfil(){hideAll();document.getElementById('profilBox').style.disp
 function updProfil(){var n=document.getElementById('profilNameAnzeige');if(n){n.textContent=username||'Gast';n.style.cssText=nameFarbe();}var a=document.getElementById('profilAvatarAnzeige');if(a)a.textContent=avatar;var e=document.getElementById('profilEloAnzeige');if(e)e.textContent='Elo: '+elo;var k=document.getElementById('profilKartenAnzeige');if(k)k.textContent='Karten: '+karten.length+' | Gemische: '+gemische.length+' | Isotope: '+isotope.length;var l=document.getElementById('kartenListe');if(l)l.innerHTML=karten.map(function(c){var el=null;for(var i=0;i<E.length;i++)if(E[i][0]===c.n)el=E[i];return '<span class="karte '+(c.r==='normal'?'':c.r)+'">'+(el?el[1]:'?')+'<br>#'+c.n+'<br>'+rarLabel(c.r)+'</span>';}).join('')||'Noch keine Karten';var pl=document.getElementById('profilLaborListe');if(pl)pl.innerHTML=(gemische.map(function(g){return '<span class="karte" style="border-color:#0ea5e9">'+g.name+'<br>'+rarLabel(g.rar)+'</span>';}).join('')+isotope.map(function(g){return '<span class="karte" style="border-color:#ec4899">'+g.name+'<br>'+rarLabel(g.rar)+'</span>';}).join(''))||'Noch keine';updSkinList();updW();}
 function updTages(){var t=tagesEl();var el=document.getElementById('tagesInfo');if(el)el.innerHTML='<b>📅 Heute: '+eName(t)+' ('+t[1]+') #'+t[0]+'</b>';}
 function saveElo(){try{localStorage.setItem('periElo',String(elo));}catch(e){}var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===username)u[i].elo=elo;saveUsers(u);if(!username||!logged||gast)return;if(String(username).indexOf('Gast')===0)return;try{fetch(API+'?name='+encodeURIComponent(username)).then(function(r){return r.json();}).then(function(found){if(found&&found.length>0){fetch(API+'/'+found[0].id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});}else{fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});}}).catch(function(){});}catch(e){}}
-function ladeRangliste(){var box=document.getElementById('ranglisteInhalt');if(!box)return;box.textContent='Lädt...';fetch(API).then(function(r){return r.json();}).then(function(a){var map={};for(var i=0;i<a.length;i++){var nm=a[i].name;if(!nm)continue;nm=String(nm).trim();var low=nm.toLowerCase();var e2=a[i].elo||0;if(nm===''||nm==='-'||nm==='--'||nm==='---')continue;if(e2<=0)continue;if(low==='test'||low==='platzhalter'||low==='spieler'||low==='name')continue;if(low.indexOf('test')===0)continue;if(low.indexOf('gast')===0)continue;if(low.indexOf('bot')===0)continue;if(low.indexOf('fake')>=0)continue;if(nm.indexOf(' ')>=0)continue;if(nm.indexOf('.')>=0)continue;if(!map[nm]||e2>map[nm])map[nm]=e2;}if(username&&logged&&!gast&&String(username).indexOf('Gast')!==0&&(!map[username]||elo>map[username]))map[username]=elo;var arr=Object.keys(map).map(function(k){return {name:k,elo:map[k]};});arr.sort(function(x,y){return y.elo-x.elo;});if(!arr.length){box.innerHTML='Noch keine Spieler - du bist der Erste!';return;}box.innerHTML=arr.slice(0,10).map(function(u,idx){return '<div>'+(idx+1)+'. '+u.name+' - Elo '+u.elo+(u.name===username?' <b><-- DU</b>':'')+'</div>';}).join('');}).catch(function(){box.innerHTML='<div>'+(username||'Du')+' - Elo '+elo+'</div>';});}
+function ladeRangliste(){
+  var el=document.getElementById('ranglisteInhalt');
+  if(el) el.textContent='Lädt...';
+  fetch(API+'?type=user').then(function(r){return r.json();}).then(function(a){
+    if(!a||!a.length){ if(el) el.innerHTML='Noch keine Spieler - sei der Erste!'; return; }
+    a.sort(function(x,y){ return (y.Score||0)-(x.Score||0); });
+    var html='';
+    for(var i=0;i<Math.min(a.length,10);i++){
+      html+='<div>'+(i+1)+'. '+a[i].name+' - '+(a[i].Score||0)+' Elo</div>';
+    }
+    if(el) el.innerHTML=html;
+  }).catch(function(){ if(el) el.innerHTML='❌ Rangliste offline'; });
+}
 function adminRanglisteSauber(){if(!confirm('Alle Fake-Namen aus der Online-Rangliste löschen? MockAPI-Beispiele (Elo 0 + Leerzeichen), Test, Gast, - ...'))return;fetch(API).then(function(r){return r.json();}).then(function(a){var weg=a.filter(function(x){var n=String(x.name||'').trim();var low=n.toLowerCase();return n===''||n==='-'||n==='--'||(x.elo||0)<=0||n.indexOf(' ')>=0||low==='test'||low.indexOf('test')===0||low.indexOf('gast')===0||low.indexOf('bot')===0||low.indexOf('fake')>=0;});if(!weg.length){showNotif('Rangliste ist schon sauber!');return;}var fertig=0;weg.forEach(function(x){fetch(API+'/'+x.id,{method:'DELETE'}).then(function(){fertig++;if(fertig===weg.length){showNotif('🧹 '+weg.length+' Fake-Einträge gelöscht!');ladeRangliste();}});});});}
 function adminReset(){if(!confirm('Wirklich ALLES zurücksetzen? Münzen 0, Sterne 0, Elo 1000, Karten weg, Gemische weg, Isotope weg, Skins weg?'))return;muenzen=0;sterne=0;tokens=0;schutz=0;revive=0;elo=1000;bestStreak=0;curStreak=0;karten=[];gemische=[];isotope=[];skins=['normal'];skin='normal';missions={gespielt:0,richtig:0};saveElo();saveM();updSkin();updProfil();showNotif('🗑️ Zurückgesetzt! Du bist wieder bei 0!');}
 function ausloggen(){username='';logged=false;gast=false;document.body.classList.remove('eingeloggt');try{localStorage.removeItem('periUsername');}catch(e){}hideAll();document.getElementById('accountBox').style.display='block';showNotif('Abgemeldet!');}
@@ -201,8 +215,40 @@ function duellZeigeSpieler(){
 function duellStartHost(){if(!duellHost)return alert('Nur Host darf starten!');if(!duellLobby||duellLobby.spieler.length<2)return alert('Brauchst mindestens 2 Spieler!');duellLobby.gestartet=true;try{localStorage.setItem('periDuell_'+duellCode,JSON.stringify(duellLobby));}catch(e){}duellStartSpiel();}
 function duellStartSpiel(){duellMode=true;geistMode=false;blitzMode=false;tagesMode=false;duellPunkte={};duellPunkte[username]=0;hideAll();document.getElementById('spielBox').style.display='block';document.getElementById('duellAnzeige').textContent='⚔️ DUELL - Code: '+duellCode+' - Du: 0';var ov=document.getElementById('countdownOverlay');ov.style.display='flex';var n=3;ov.textContent=n;var ci=setInterval(function(){n--;if(n>0){ov.textContent=n;playTone(440+n*200,0.2,'sine',0.2);}else{clearInterval(ci);ov.textContent='LOS!';playTone(880,0.4,'sine',0.2);setTimeout(function(){ov.style.display='none';neustart();duellRest=120;duellTimer=setInterval(function(){duellRest--;var da=document.getElementById('duellAnzeige');if(da)da.textContent='⚔️ DUELL - Du: '+punkte+' | Rest: '+Math.floor(duellRest)+'s';if(duellRest<=0){clearInterval(duellTimer);spielEnde();}},1000);},400);}},1000);}
 function duellSync(){try{if(duellLobby)localStorage.setItem('periDuell_'+duellCode,JSON.stringify(duellLobby));}catch(e){}}
-function einloggen(){var n=document.getElementById('loginName').value.trim();var p=document.getElementById('loginPass').value;if(!n||!p)return alert('Name + Passwort eingeben!');var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===n&&u[i].pass===hash(p)){username=n;logged=true;gast=false;document.body.classList.add('eingeloggt');try{localStorage.setItem('periUsername',n);}catch(e){}if(u[i].elo)elo=u[i].elo;loadW(n);hideAll();document.getElementById('modusBox').style.display='block';updProfil();updTages();updW();ladeRangliste();updMission();dailyCheck();mysteryCheck();doubleXPCheck();showNotif('Willkommen zurück, '+n+'!');return;}alert('Falscher Name oder Passwort!');}
-function registrieren(){var n=document.getElementById('regName').value.trim();var p=document.getElementById('regPass').value;if(n.length<3)return alert('Name min. 3 Zeichen!');if(p.length<4)return alert('Passwort min. 4 Zeichen!');var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===n)return alert('Name gibt es schon!');u.push({name:n,pass:hash(p),elo:1000});saveUsers(u);username=n;logged=true;gast=false;document.body.classList.add('eingeloggt');try{localStorage.setItem('periUsername',n);}catch(e){}elo=1000;loadW(n);hideAll();document.getElementById('modusBox').style.display='block';updProfil();updTages();updW();ladeRangliste();updMission();showNotif('Account erstellt! Willkommen, '+n+'!');}
+function einloggen(){
+  var n=document.getElementById('loginName').value.trim();
+  var p=document.getElementById('loginPass').value;
+  if(!n||!p) return alert('Name + Passwort eingeben!');
+  fetch(API_USER+'?type=user&name='+encodeURIComponent(n)).then(function(r){return r.json();}).then(function(a){
+    if(!a||!a.length) return alert('Name nicht gefunden! Erst Account erstellen!');
+    var u=a[0];
+    if(u.pass!==hash(p)) return alert('Falsches Passwort!');
+    username=n; logged=true; gast=false; elo=u.Score||1000;
+    document.body.classList.add('eingeloggt');
+    try{ localStorage.setItem('periUsername',n); }catch(e){}
+    loadW(n); hideAll(); document.getElementById('modusBox').style.display='block';
+    updProfil(); updTages(); updW(); ladeRangliste(); updMission();
+    showNotif('Willkommen zurück, '+n+'!');
+  }).catch(function(){ alert('Keine Verbindung zum Server!'); });
+}
+function registrieren(){
+  var n=document.getElementById('regName').value.trim();
+  var p=document.getElementById('regPass').value;
+  if(n.length<3) return alert('Name min. 3 Zeichen!');
+  if(p.length<4) return alert('Passwort min. 4 Zeichen!');
+  fetch(API_USER+'?type=user&name='+encodeURIComponent(n)).then(function(r){return r.json();}).then(function(a){
+    if(a && a.length>0) return alert('Name gibt es schon! Nimm einen anderen!');
+    return fetch(API_USER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',name:n,pass:hash(p),Score:1000})}).then(function(r){return r.json();}).then(function(u){
+      username=n; logged=true; gast=false; elo=1000;
+      document.body.classList.add('eingeloggt');
+      try{ localStorage.setItem('periUsername',n); }catch(e){}
+      loadW(n); hideAll(); document.getElementById('modusBox').style.display='block';
+      updProfil(); updTages(); updW(); ladeRangliste(); updMission();
+      showNotif('Account erstellt! Willkommen, '+n+'!');
+    });
+  }).catch(function(){ alert('Keine Verbindung zum Server!'); });
+}
+
 function zeigeTab(t){var l=document.getElementById('loginForm'),r=document.getElementById('regForm'),tl=document.getElementById('tabLogin'),tr=document.getElementById('tabReg');if(t==='login'){l.style.display='block';r.style.display='none';tl.classList.add('aktiv');tr.classList.remove('aktiv');}else{l.style.display='none';r.style.display='block';tl.classList.remove('aktiv');tr.classList.add('aktiv');}}
 function init(){try{if(localStorage.getItem('periDark')==='1')document.body.classList.add('dark');}catch(e){}try{var savedUser=localStorage.getItem('periUsername');if(savedUser){username=savedUser;var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===savedUser)elo=u[i].elo||1000;logged=true;document.body.classList.add('eingeloggt');loadW(savedUser);hideAll();document.getElementById('modusBox').style.display='block';updProfil();updTages();updW();updMission();dailyCheck();mysteryCheck();doubleXPCheck();}else{hideAll();document.getElementById('accountBox').style.display='block';}}catch(e){hideAll();document.getElementById('accountBox').style.display='block';}try{var s=localStorage.getItem('periSound');if(s!==null)soundAn=s==='1';var v=localStorage.getItem('periVib');if(v!==null)vibAn=v==='1';}catch(e){}ladeRangliste();updSkin();updSkinList();}
 document.addEventListener('DOMContentLoaded',init);
