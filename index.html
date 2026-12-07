@@ -361,23 +361,69 @@ function marktSuchen(){
   var list=document.getElementById('marktListe');
   if(!list) return;
   var html='';
+
+  function karteHtml(name, rar, typ, anzeige){
+    // Wie viele Angebote gibt es dafür?
+    var count=0, billig=999999;
+    for(var a=0;a<marktAngebote.length;a++){
+      var ang=marktAngebote[a];
+      var angTyp = ang.isGem ? 'gem' : (ang.isIso ? 'iso' : 'el');
+      if(ang.name===name && ang.rar===rar && angTyp===typ){ count++; if(ang.preis<billig) billig=ang.preis; }
+    }
+    if(q && name.toLowerCase().indexOf(q)<0) return '';
+    return '<div class="marktItem" onclick="marktDetailOeffnen(\''+String(name).replace(/\'/g,'')+'\',\''+rar+'\','+(typ==='gem')+','+(typ==='iso')+')"><b>'+anzeige+'</b><br>'+(count ? '📦 '+count+' Angebote ab 🪙 '+billig : '❌ Kein Angebot')+'<br><button style="background:#22c55e">🛒 Ansehen</button> <button style="background:#ef4444">💰 Anbieten</button></div>';
+  }
+
+  // --- 1. ELEMENTE ---
+  html+='<h3>⚛️ Elemente</h3>';
   for(var i=0;i<E.length;i++){
     var el=E[i];
-    var nm=eName(el);
-    if(q && nm.toLowerCase().indexOf(q)<0 && el[1].toLowerCase().indexOf(q)<0 && String(el[0]).indexOf(q)<0) continue;
-    // Angebote für diese Karte zählen
-    var angeboteFuerKarte=[];
-    for(var a=0;a<marktAngebote.length;a++) if(marktAngebote[a].name===nm && marktAngebote[a].rar==='normal') angeboteFuerKarte.push(marktAngebote[a]);
-    var billigstes = angeboteFuerKarte.length ? angeboteFuerKarte[0].preis : 0;
-    for(var b=1;b<angeboteFuerKarte.length;b++) if(angeboteFuerKarte[b].preis<billigstes) billigstes=angeboteFuerKarte[b].preis;
-    html+='<div class="marktItem" onclick="marktDetailOeffnen(\''+nm.replace(/\'/g,'')+'\',\'normal\',false,false)"><b>'+nm+' ('+el[1]+') #'+el[0]+'</b><br>'+(angeboteFuerKarte.length ? '📦 '+angeboteFuerKarte.length+' Angebote ab 🪙 '+billigstes : '❌ Kein Angebot')+'<br><button style="background:#22c55e">🛒 Kaufen / Ansehen</button> <button style="background:#ef4444">💰 Anbieten</button></div>';
-    if(html.split('marktItem').length>30) break;
+    // E kann 2 Formen haben, deswegen beides probieren
+    var nm = (typeof eName==='function') ? eName(el) : (el[2]||el[0]);
+    if(!nm || typeof nm!=='string') continue;
+    html+=karteHtml(nm,'normal','el', nm+' ('+(el[1]||'')+') #'+(el[0]||''));
+    if(html.split('marktItem').length>40) break;
   }
+
+  // --- 2. GEMISCHE ---
+  html+='<h3>🧪 Gemische</h3>';
+  // Katalog: alle Gemische, die es im Spiel gibt - aus E wenn E Gemische sind, sonst aus deinen besessenen
+  var gemNamen=[];
+  // Versuch 1: E ist Gemisch-Liste wie ['Wasser','H2O',...]
+  for(var g2=0;g2<E.length;g2++){
+    if(typeof E[g2][0]==='string' && typeof E[g2][1]==='string') {
+      if(gemNamen.indexOf(E[g2][0])<0) gemNamen.push(E[g2][0]);
+    }
+  }
+  // Versuch 2: deine besessenen Gemische, damit wenigstens die handelbar sind
+  for(var gg=0;gg<gemische.length;gg++) if(gemNamen.indexOf(gemische[gg].name)<0) gemNamen.push(gemische[gg].name);
+  // Versuch 3: fest eingebaute Liste, falls E keine Gemische hat
+  if(gemNamen.length===0) gemNamen=['Wasser','Kochsalz','Kohlendioxid','Glucose','Methan','Ammoniak','Schwefelsäure','Salzsäure','Natronlauge','Kalk','Rost','Quarz','Ethanol','Essigsäure','Zucker','Wasserstoffperoxid','Ozon'];
+  for(var gi=0;gi<gemNamen.length;gi++){
+    html+=karteHtml(gemNamen[gi],'normal','gem','🧪 '+gemNamen[gi]);
+  }
+
+  // --- 3. ISOTOPE ---
+  html+='<h3>☢️ Isotope</h3>';
+  var isoNamen=[];
+  for(var xi=0;xi<isotope.length;xi++) if(isoNamen.indexOf(isotope[xi].name)<0) isoNamen.push(isotope[xi].name);
+  // Auch alle Elemente als Isotop-Variante anbieten, damit man sie suchen kann
+  for(var ei=0;ei<E.length;ei++){
+    var el2=E[ei];
+    var nm2 = (typeof eName==='function') ? eName(el2) : (el2[2]||el2[0]);
+    if(nm2 && typeof nm2==='string'){
+      var isoName = nm2+'-Isotop';
+      if(isoNamen.indexOf(isoName)<0) isoNamen.push(isoName);
+    }
+    if(isoNamen.length>40) break;
+  }
+  for(var ii=0;ii<isoNamen.length;ii++){
+    html+=karteHtml(isoNamen[ii],'normal','iso','☢️ '+isoNamen[ii]);
+  }
+
   if(!html) html='<p>Keine gefunden!</p>';
   list.innerHTML=html;
 }
-
-var aktMarkt={name:'',rar:'normal',isGem:false,isIso:false};
 function marktDetailOeffnen(name,rar2,isGem,isIso){
   aktMarkt={name:name,rar:rar2,isGem:!!isGem,isIso:!!isIso};
   var d=document.getElementById('marktDetail');
