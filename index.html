@@ -393,7 +393,6 @@ function marktDetailOeffnen(name,rar2,isGem,isIso){
   var hist=marktHistory[key];
   document.getElementById('marktDetailMinMax').textContent='Min im Graph: '+Math.min.apply(null,hist)+' | Max: '+Math.max.apply(null,hist);
 
-  // Angebote für diese Karte anzeigen
   var angeboteHtml='<h3>📦 Angebote:</h3>';
   var gefunden=false;
   for(var a=0;a<marktAngebote.length;a++){
@@ -406,33 +405,58 @@ function marktDetailOeffnen(name,rar2,isGem,isIso){
   if(!gefunden) angeboteHtml+='<p>❌ Kein Angebot da. Stell selbst eins rein!</p>';
   document.getElementById('marktKaufenBox').innerHTML=angeboteHtml;
 
-  // Anbieten-Box mit Preis-Input + Min/Max
-  document.getElementById('marktVerkaufenBox').innerHTML='<h3>💰 Selbst anbieten:</h3><p>Preis zwischen '+minMax[0]+' und '+minMax[1]+' Münzen</p><input id="marktPreisInput" type="number" value="'+minMax[0]+'" min="'+minMax[0]+'" max="'+minMax[1]+'"><br><button onclick="marktAngebotErstellen()" style="background:#ef4444">💰 Anbieten</button>';
+  // NEU: Zeig, welche Seltenheiten du von der Karte wirklich hast
+  var besitzHtml='<h3>💰 Selbst anbieten:</h3>';
+  var rarList=['normal','holo','goldholo','rainbow','blackholo'];
+  var hastWas=false;
+  for(var ri=0;ri<rarList.length;ri++){
+    var r=rarList[ri];
+    var anzahl=0;
+    for(var k=0;k<karten.length;k++){
+      var el=null; for(var j=0;j<E.length;j++) if(E[j][0]===karten[k].n) el=E[j];
+      if(el && eName(el)===name && karten[k].r===r) anzahl++;
+    }
+    if(anzahl>0){
+      hastWas=true;
+      var mm=marktMinMax(r);
+      besitzHtml+='<div style="margin:6px 0">Du hast <b>'+rarLabel(r)+' x'+anzahl+'</b> | Preis '+mm[0]+'-'+mm[1]+' <br><input id="marktPreisInput_'+r+'" type="number" value="'+mm[0]+'" min="'+mm[0]+'" max="'+mm[1]+'"> <button onclick="marktAngebotErstellen(\''+r+'\')" style="background:#ef4444">💰 Anbieten als '+rarLabel(r)+'</button></div>';
+    }
+  }
+  // Gemische / Isotope auch noch
+  for(var g=0;g<gemische.length;g++) if(gemische[g].name===name){
+    hastWas=true;
+    var mm2=marktMinMax(gemische[g].rar||'normal');
+    besitzHtml+='<div>Du hast Gemisch '+rarLabel(gemische[g].rar||'normal')+' <input id="marktPreisInput_gem" type="number" value="'+mm2[0]+'"> <button onclick="marktAngebotErstellen(\'gem\')" style="background:#ef4444">💰 Anbieten Gemisch</button></div>';
+  }
+  if(!hastWas) besitzHtml+='<p>❌ Du hast diese Karte gar nicht. Erst ziehen / kaufen, dann anbieten.</p>';
+  document.getElementById('marktVerkaufenBox').innerHTML=besitzHtml;
 }
+function marktAngebotErstellen(rarGewaehlt){
+  var rar = rarGewaehlt || aktMarkt.rar;
+  var isGem = (rar==='gem');
+  var echtRar = isGem ? (aktMarkt.rar||'normal') : rar;
+  var inputId = isGem ? 'marktPreisInput_gem' : 'marktPreisInput_'+rar;
+  var input = document.getElementById(inputId) || document.getElementById('marktPreisInput');
+  var minMax=marktMinMax(echtRar);
+  var preis=parseInt((input && input.value) || '0');
+  if(preis<minMax[0]) return alert('Zu billig! Min für '+echtRar+' ist '+minMax[0]+' Münzen');
+  if(preis>minMax[1]) return alert('Zu teuer! Max für '+echtRar+' ist '+minMax[1]+' Münzen');
+  if(!MARKT_ID) return alert('Markt lädt noch, bitte 2 Sek warten und nochmal tippen!');
 
-function marktAngebotErstellen(){
-  var minMax=marktMinMax(aktMarkt.rar);
-  var preis=parseInt(document.getElementById('marktPreisInput').value||'0');
-  if(preis<minMax[0]) return alert('Zu billig! Min für '+aktMarkt.rar+' ist '+minMax[0]+' Münzen');
-  if(preis>minMax[1]) return alert('Zu teuer! Max für '+aktMarkt.rar+' ist '+minMax[1]+' Münzen');
-  // Hast du die Karte?
   var hat=false;
-  if(aktMarkt.isGem){
+  if(isGem){
     for(var g=0;g<gemische.length;g++) if(gemische[g].name===aktMarkt.name){gemische.splice(g,1);hat=true;break;}
-  } else if(aktMarkt.isIso){
-    for(var x=0;x<isotope.length;x++) if(isotope[x].name===aktMarkt.name){isotope.splice(x,1);hat=true;break;}
   } else {
     for(var k=0;k<karten.length;k++){
       var el=null; for(var j=0;j<E.length;j++) if(E[j][0]===karten[k].n) el=E[j];
-      if(el && eName(el)===aktMarkt.name && karten[k].r===aktMarkt.rar){karten.splice(k,1);hat=true;break;}
+      if(el && eName(el)===aktMarkt.name && karten[k].r===rar){karten.splice(k,1);hat=true;break;}
     }
   }
-  if(!hat) return alert('Du hast diese Karte nicht!');
-  var neu={id:Date.now(),seller:username,name:aktMarkt.name,rar:aktMarkt.rar,preis:preis,isGem:aktMarkt.isGem,isIso:aktMarkt.isIso};
+  if(!hat) return alert('Du hast diese Karte in dieser Seltenheit nicht!');
+  var neu={id:Date.now(),seller:username,name:aktMarkt.name,rar:echtRar,preis:preis,isGem:isGem,isIso:false};
   var liste=marktAngebote.concat([neu]);
   fetch(API_MARKT+'/'+MARKT_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:liste,verkauft:[]})}).then(function(){saveW();showNotif('✅ Angebot für '+preis+' Münzen reingestellt!');marktAngeboteLaden();});
 }
-
 function marktAngebotKaufen(angebotId){
   var ang=null;
   for(var i=0;i<marktAngebote.length;i++) if(marktAngebote[i].id===angebotId) ang=marktAngebote[i];
