@@ -75,7 +75,8 @@ function getFakt(el){if(FAKTEN[el[0]])return FAKTEN[el[0]];return 'Ordnungszahl 
 function hash(p){var h=0;for(var i=0;i<p.length;i++)h=(h*31+p.charCodeAt(i))>>>0;return 'h'+h.toString(36);}
 function getUsers(){try{return JSON.parse(localStorage.getItem('periUsers')||'[]');}catch(e){return[];}}
 function saveUsers(u){try{localStorage.setItem('periUsers',JSON.stringify(u));}catch(e){}}
-function setLang(l){lang=l;var a=document.getElementById('btnDE'),b=document.getElementById('btnEN');if(a)a.classList.toggle('aktiv',l==='de');if(b)b.classList.toggle('aktiv',l==='en');applyLang();updW();updProfil();}
+function setLang(l){lang=l;var a=document.getElementById('btnDE'),b=document.getElementById('btnEN');if(a)a.classList.toggle('aktiv',l==='de');if(b)b.classList.toggle('aktiv',l==='en');applyLang();updW();updProfil();  if(l==='en'){ setTimeout(translatePage, 50); }
+  else { location.reload(); } // zurück auf Deutsch = Seite neu laden, dann ist alles wieder Deutsch}
 function setModus(m){modus=m;var a=document.getElementById('btnModusName'),b=document.getElementById('btnModusZahl');if(a)a.classList.toggle('aktiv',m==='name');if(b)b.classList.toggle('aktiv',m==='zahl');}
 function toggleDark(){document.body.classList.toggle('dark');try{localStorage.setItem('periDark',document.body.classList.contains('dark')?'1':'0');}catch(e){}}
 function zeigeProfil(){hideAll();document.getElementById('profilBox').style.display='block';updProfil();}
@@ -953,4 +954,87 @@ function marktDetailOeffnen(name,rar2,isGem,isIso){
   if(!hastWas) besitzHtml+='<p>❌ Du hast das in dieser Form nicht. Hol es dir erst im Shop / Case / Labor.</p>';
   document.getElementById('marktVerkaufenBox').innerHTML=besitzHtml;
 }
+// ===== ENGLISCH: ALLES ÜBERSETZEN =====
+var T_EN = {
+  // Hauptmenü / Modi
+  'MODI':'MODES','MINI-MODI':'MINI GAMES','SHOP':'SHOP','MARKT':'MARKET','MARKT - Karten handeln!':'MARKET - Trade cards!',
+  'LABOR - Gemische + Isotope':'LAB - Mixtures + Isotopes','DUELL LOBBY - bis 8 Spieler!':'DUEL LOBBY - up to 8 players!',
+  'BLITZ - 30s!':'BLITZ - 30s!','TAGES-CHALLENGE!':'DAILY CHALLENGE!','MEMORY!':'MEMORY!','DUELL LOBBY!':'DUEL LOBBY!',
+  'Geister-Modus':'Ghost Mode','Zurück':'Back','⬅️ Zurück':'⬅️ Back','Abmelden':'Log out','🚪 Abmelden':'🚪 Log out',
+  // Profil
+  'Profil':'Profile','Karten':'Cards','Gemische / Isotope':'Mixtures / Isotopes','Skins':'Skins','Avatare':'Avatars',
+  // Shop
+  '🏪 SHOP':'🏪 SHOP','Heute: 3 Skins':'Today: 3 Skins','Items':'Items','Case & Pack':'Case & Pack','Sternen-Shop':'Star Shop',
+  'Case':'Case','Pack':'Pack','Kaufen':'Buy','🛒 Kaufen':'🛒 Buy','Gekauft!':'Bought!',
+  // Markt
+  '📈 MARKT':'📈 MARKET','Suche eine Karte, sieh Preis + Graph. Preis steigt wenn gekauft / Angebot gemacht wird, fällt wenn viel verkauft wird.':'Search a card, see price + graph. Price rises when bought / offered, falls when much is sold.',
+  'Angebote:':'Offers:','📦 Angebote:':'📦 Offers:','Selbst anbieten:':'Sell yourself:','💰 Selbst anbieten:':'💰 Sell yourself:',
+  '💰 Anbieten':'💰 Offer','Anbieten':'Offer','Ansehen':'View','🛒 Ansehen':'🛒 View',
+  'Kein Angebot da. Stell selbst eins rein!':'No offer yet. List one yourself!',
+  'Du hast das in dieser Form nicht. Hol es dir erst im Shop / Case / Labor.':'You do not have this form yet. Get it first in Shop / Case / Lab.',
+  'Elemente':'Elements','⚛️ Elemente':'⚛️ Elements','Gemische':'Mixtures','🧪 Gemische':'🧪 Mixtures',
+  'Isotope':'Isotopes','☢️ Isotope':'☢️ Isotopes','Schließen':'Close',
+  // Labor
+  '🧪 LABOR - Stoffgemische + Isotope':'🧪 LAB - Mixtures + Isotopes',
+  'Du brauchst die Karten! Wenn sie in echt reagieren, kannst du sie kombinieren. Seltenheit wird übernommen.':'You need the cards! If they really react, you can combine them. Rarity is kept.',
+  'Deine Karten fürs Labor:':'Your cards for the lab:','Kombinieren!':'Combine!','⚗️ Kombinieren!':'⚗️ Combine!',
+  'Deine Gemische & Isotope:':'Your mixtures & isotopes:',
+  // Duell
+  '⚔️ DUELL LOBBY':'⚔️ DUEL LOBBY','Lobby erstellen - Code bekommen':'Create lobby - get code',
+  '➕ Lobby erstellen - Code bekommen':'➕ Create lobby - get code','Lobby beitreten':'Join lobby','🚪 Lobby beitreten':'🚪 Join lobby',
+  'START - 3,2,1, LOS! (nur Host)':'START - 3,2,1, GO! (host only)',
+  // Einstellungen
+  '⚙️ Einstellungen':'⚙️ Settings','Avatar:':'Avatar:','Vibration:':'Vibration:','Sound:':'Sound:','Dark Mode:':'Dark Mode:',
+  '🌙 Dark umschalten':'🌙 Toggle dark','🔊 Ton testen':'🔊 Test sound','Vibration: AN':'Vibration: ON','Vibration: AUS':'Vibration: OFF',
+  'Sound: AN':'Sound: ON','Sound: AUS':'Sound: OFF','📱 Vibration: AN':'📱 Vibration: ON','📱 Vibration: AUS':'📱 Vibration: OFF',
+  '🔊 Sound: AN':'🔊 Sound: ON','🔊 Sound: AUS':'🔊 Sound: OFF',
+  // Spiel / Fragen
+  'Lädt...':'Loading...','Richtig!':'Correct!','Falsch!':'Wrong!','Weiter':'Next','Antworten':'Answers',
+  'Punkte:':'Points:','Münzen:':'Coins:','Zeit:':'Time:','Runde:':'Round:',
+  // Seltenheiten
+  'Normal':'Normal','Holo':'Holo','Gold-Holo':'Gold Holo','Rainbow':'Rainbow','Black-Holo':'Black Holo',
+  // Sonstiges
+  'Suchen':'Search','🔍 Karte suchen z.B. Gold, Wasser, Wasserstoff, H2O, Isotop...':'🔍 Search card e.g. Gold, Water, Hydrogen, H2O, Isotope...',
+  '🔍 Suchen z.B. Wasserstoff, Sauerstoff...':'🔍 Search e.g. Hydrogen, Oxygen...',
+  'Kein Angebot':'No offer','Kein Angebot da.':'No offer yet.'
+};
+
+function translatePage(){
+  var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+  var nodes=[];
+  var n;
+  while(n=walker.nextNode()) nodes.push(n);
+  for(var i=0;i<nodes.length;i++){
+    var node=nodes[i];
+    var txt=node.nodeValue;
+    if(!txt || !txt.trim()) continue;
+    if(lang==='en'){
+      if(!node.parentNode.dataset) continue;
+      if(node.parentNode.dataset.orig===undefined) node.parentNode.dataset.orig=txt;
+      // Exakte Treffer zuerst, dann Teil-Treffer
+      if(T_EN[txt.trim()]){ node.nodeValue=txt.replace(txt.trim(), T_EN[txt.trim()]); continue; }
+      // Lange Sätze zuerst, damit "Markt" nicht in "Markt - Karten..." kaputt geht
+      var keys=Object.keys(T_EN).sort(function(a,b){return b.length-a.length;});
+      var neu=txt;
+      for(var k=0;k<keys.length;k++){
+        if(neu.indexOf(keys[k])>=0) neu=neu.split(keys[k]).join(T_EN[keys[k]]);
+      }
+      node.nodeValue=neu;
+    } else {
+      // Zurück auf Deutsch
+      if(node.parentNode.dataset && node.parentNode.dataset.orig){
+        // Nur wenn wir es vorher übersetzt haben, grob zurücksetzen geht über Reload
+      }
+    }
+  }
+  // Placeholders auch übersetzen
+  var inputs=document.querySelectorAll('input[placeholder]');
+  for(var j=0;j<inputs.length;j++){
+    if(lang==='en' && T_EN[inputs[j].placeholder]) inputs[j].placeholder=T_EN[inputs[j].placeholder];
+  }
+}
+
+// Nach jedem Screen-Wechsel neu übersetzen
+var _origHideAll = hideAll;
+hideAll = function(){ _origHideAll(); if(lang==='en') setTimeout(translatePage, 30); };
 </script></body></html>
