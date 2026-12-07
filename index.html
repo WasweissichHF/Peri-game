@@ -80,7 +80,46 @@ function rarWert2(r){return {normal:0,holo:1,rainbow:2,goldholo:3,blackholo:4}[r
 function nurBeste(liste,keyFn){var b={};for(var i=0;i<liste.length;i++){var k=keyFn(liste[i]);if(!b[k]||rarWert2(liste[i].r||liste[i].rar)>rarWert2(b[k].r||b[k].rar))b[k]=liste[i];}var a=[];for(var j in b)a.push(b[j]);return a;}
 function updProfil(){var n=document.getElementById('profilNameAnzeige');if(n){n.textContent=username||'Gast';n.style.cssText=nameFarbe();}var a=document.getElementById('profilAvatarAnzeige');if(a)a.textContent=avatar;var e=document.getElementById('profilEloAnzeige');if(e)e.textContent='Elo: '+elo;var k=document.getElementById('profilKartenAnzeige');if(k)k.textContent='Karten: '+nurBeste(karten,function(c){return c.n;}).length+' | Gemische: '+nurBeste(gemische,function(g){return g.name;}).length+' | Isotope: '+nurBeste(isotope,function(g){return g.name;}).length;var l=document.getElementById('kartenListe');if(l)l.innerHTML=nurBeste(karten,function(c){return c.n;}).map(function(c){var el=null;for(var i=0;i<E.length;i++)if(E[i][0]===c.n)el=E[i];return '<span class="karte '+(c.r==='normal'?'':c.r)+'">'+(el?el[1]:'?')+'<br>#'+c.n+'<br>'+rarLabel(c.r)+'</span>';}).join('')||'Noch keine Karten';var pl=document.getElementById('profilLaborListe');if(pl)pl.innerHTML=(nurBeste(gemische,function(g){return g.name;}).map(function(g){return '<span class="karte" style="border-color:#0ea5e9">'+g.name+'<br>'+rarLabel(g.rar)+'</span>';}).join('')+nurBeste(isotope,function(g){return g.name;}).map(function(g){return '<span class="karte" style="border-color:#ec4899">'+g.name+'<br>'+rarLabel(g.rar)+'</span>';}).join(''))||'Noch keine';updSkinList();updW();}
 function updTages(){var t=tagesEl();var el=document.getElementById('tagesInfo');if(el)el.innerHTML='<b>📅 Heute: '+eName(t)+' ('+t[1]+') #'+t[0]+'</b>';}
-function saveElo(){try{localStorage.setItem('periElo',String(elo));}catch(e){}var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===username)u[i].elo=elo;saveUsers(u);if(!username||!logged||gast)return;if(String(username).indexOf('Gast')===0)return;try{fetch(API+'?name='+encodeURIComponent(username)).then(function(r){return r.json();}).then(function(found){if(found&&found.length>0){fetch(API+'/'+found[0].id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});}else{fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:username,elo:elo})});}}).catch(function(){});}catch(e){}}
+function duellEloVerteilen(teilnehmer){
+  // teilnehmer = [{name:'Max', punkte:120}, {name:'Tim', punkte:90} ...]
+  teilnehmer.sort(function(a,b){return b.punkte-a.punkte;});
+  var bonus=[30,15,5,-10,-10,-10,-10,-10];
+  for(var i=0;i<teilnehmer.length;i++){
+    var plus=bonus[i]||-10;
+    if(teilnehmer[i].name===username){
+      elo+=plus;
+      saveElo();
+      showNotif('🏆 Duell-Elo: '+(plus>0?'+'+plus:plus)+' | Platz '+(i+1)+' von '+teilnehmer.length);
+    }else{
+      // Anderen Spielern online Elo geben
+      (function(n, p){
+        fetch(API+'?type=user&name='+encodeURIComponent(n)).then(function(r){return r.json();}).then(function(f){
+          if(f&&f.length>0){
+            var alt=f[0];
+            var neuElo=(parseInt(alt.Score)||1000)+p;
+            fetch(API+'/'+alt.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',name:n,pass:alt.pass,Score:neuElo})});
+          }
+        }).catch(function(){});
+      })(teilnehmer[i].name, plus);
+    }
+  }
+}
+function saveElo(){
+  try{localStorage.setItem('periElo',String(elo));}catch(e){}
+  var u=getUsers();for(var i=0;i<u.length;i++)if(u[i].name===username)u[i].elo=elo;saveUsers(u);
+  if(!username||!logged||gast)return;
+  if(String(username).indexOf('Gast')===0)return;
+  try{
+    fetch(API+'?type=user&name='+encodeURIComponent(username)).then(function(r){return r.json();}).then(function(found){
+      if(found&&found.length>0){
+        var alt=found[0];
+        fetch(API+'/'+alt.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',name:username,pass:alt.pass,Score:elo})});
+      }else{
+        fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',name:username,pass:'',Score:elo})});
+      }
+    }).catch(function(){});
+  }catch(e){}
+}
 function ladeRangliste(){
   var el=document.getElementById('ranglisteInhalt');
   if(el) el.textContent='Lädt...';
@@ -116,7 +155,7 @@ function zeitUm(){if(spielVorbei||aufgedeckt)return;aufgedeckt=true;fehler++;cur
 function weiter(){if(spielVorbei)return;if(autoWeiterTimer)clearTimeout(autoWeiterTimer);index++;if(index>=queue.length){spielEnde();return;}neueFrage();}
 function aufdecken(){if(aufgedeckt||spielVorbei)return;aufgedeckt=true;if(timerId)clearInterval(timerId);var m=document.getElementById('meldung');if(m)m.textContent='👀 '+eName(aktuelleFrage)+' ist #'+aktuelleFrage[0];var els=document.querySelectorAll('#grid .el:not(.leer)');for(var i=0;i<els.length;i++){if(els[i].textContent===(modus==='name'?String(aktuelleFrage[0]):aktuelleFrage[1]))els[i].classList.add('zeigeRichtig');}var wb=document.getElementById('weiterBtn');if(wb)wb.style.opacity='1';}
 function durchlaufBeenden(){if(timerId)clearInterval(timerId);spielVorbei=true;hideAll();showModus();}
-function spielEnde(){if(timerId)clearInterval(timerId);spielVorbei=true;var g=document.getElementById('grid');if(g)g.style.display='none';var e=document.getElementById('ende');if(e){e.style.display='block';e.classList.add('wackel');var gew='';if(duellMode)gew='⚔️ DUELL FERTIG! Punkte: '+punkte;else if(blitzMode)gew='⚡ BLITZ FERTIG!';else gew='🏁 Runde fertig!';e.innerHTML='<h2>'+gew+'</h2><p>Punkte: '+punkte+'<br>Fehler: '+fehler+'<br>Best Streak: '+bestStreak+'</p><button onclick="neustart()" style="background:#22c55e">Nochmal!</button><button onclick="hideAll();showModus()" style="background:#666">Zum Menü</button>';}if(punkte>0){giveM(Math.floor(punkte/10));elo+=Math.floor(punkte/20);saveElo();}saveM();ladeRangliste();}
+function spielEnde(){if(timerId)clearInterval(timerId);spielVorbei=true;var g=document.getElementById('grid');if(g)g.style.display='none';var e=document.getElementById('ende');if(e){e.style.display='block';e.classList.add('wackel');var gew='';if(duellMode)gew='⚔️ DUELL FERTIG! Punkte: '+punkte;else if(blitzMode)gew='⚡ BLITZ FERTIG!';else gew='🏁 Runde fertig!';e.innerHTML='<h2>'+gew+'</h2><p>Punkte: '+punkte+'<br>Fehler: '+fehler+'<br>Best Streak: '+bestStreak+'</p><button onclick="neustart()" style="background:#22c55e">Nochmal!</button><button onclick="hideAll();showModus()" style="background:#666">Zum Menü</button>';}if(punkte>0){giveM(Math.floor(punkte/10));if(!duellMode){ elo+=Math.floor(punkte/20); saveElo(); }saveElo();}saveM();ladeRangliste();}
 function applyLang(){try{var b1=document.getElementById('btnModusName');if(b1)b1.textContent=lang==='en'?'🏷️ Name -> Number':'🏷️ Name -> Zahl';var b2=document.getElementById('btnModusZahl');if(b2)b2.textContent=lang==='en'?'🔢 Number -> Element':'🔢 Zahl -> Element';}catch(e){}}
 var T={de:{modus:'Welchen Modus?',mission:'🎯 Tages-Missionen:',spielen:'5x Spielen',richtig:'10x Richtig',streak:'Best Streak: '},en:{modus:'Which Mode?',mission:'🎯 Daily Missions:',spielen:'Play 5x',richtig:'10x Correct',streak:'Best Streak: '}};
 function txt(k){return (lang==='en'?T.en:T.de)[k]||k;}
@@ -265,7 +304,7 @@ function einloggen(){
     if(!a||!a.length) return alert('Name nicht gefunden! Erst Account erstellen!');
     var u=a[0];
     if(u.pass!==hash(p)) return alert('Falsches Passwort!');
-    username=n; logged=true; gast=false; elo=u.Score||1000;
+    username=n; logged=true; gast=false; elo=u.Score||u.elo||1000;
     document.body.classList.add('eingeloggt');
     try{ localStorage.setItem('periUsername',n); }catch(e){}
     loadW(n); hideAll(); document.getElementById('modusBox').style.display='block';
