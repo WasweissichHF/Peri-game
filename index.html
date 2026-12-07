@@ -822,4 +822,137 @@ function marktAngebotErstellenIso(xi){
   var liste=marktAngebote.concat([neu]);
   fetch(API_MARKT+'/'+MARKT_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:liste,verkauft:[]})}).then(function(){saveW();showNotif('✅ Isotop reingestellt!');marktAngeboteLaden();});
 }
+// --- FIX: Namen tolerant vergleichen ---
+function marktNamePasst(gespeichert, geklickt){
+  gespeicherd = String(gespeichert||''); geklickt = String(geklickt||'');
+  if(gespeicherd===geklickt) return true;
+  // Wasser (H2O) passt zu Wasser
+  if(gespeicherd.indexOf(geklickt+' (')===0) return true;
+  // Wasserstoff-1 passt zu Wasserstoff-Isotop und zu Wasserstoff
+  if(geklickt.indexOf('-Isotop')>0 && gespeicherd.indexOf(geklickt.replace('-Isotop','')+'-')===0) return true;
+  if(gespeicherd.indexOf(geklickt+'-')===0) return true;
+  return false;
+}
+
+function marktAngeboteLaden(){
+  fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
+    var gefunden=null;
+    for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gefunden=d[i];
+    if(!gefunden) return alert('MARKT-Eintrag in MockAPI nicht gefunden!');
+    MARKT_ID=gefunden.id;
+    marktAngebote=gefunden.angebote||[];
+    var verkauft=gefunden.verkauft||[];
+    var meinGeld=0;
+    var neuVerkauft=[];
+    for(var i2=0;i2<verkauft.length;i2++){
+      if(verkauft[i2].seller===username) meinGeld+=verkauft[i2].preis;
+      else neuVerkauft.push(verkauft[i2]);
+    }
+    if(meinGeld>0){
+      muenzen+=meinGeld; saveW();
+      showNotif('💰 Deine Angebote wurden gekauft! +'+meinGeld+' Münzen!');
+      fetch(API_MARKT+'/'+MARKT_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:marktAngebote,verkauft:neuVerkauft})});
+    }
+    marktSuchen();
+  });
+}
+
+function marktSuchen(){
+  var q=(document.getElementById('marktSuche').value||'').toLowerCase();
+  var list=document.getElementById('marktListe');
+  if(!list) return;
+  var html='';
+  function karteHtml(name, rar, typ, anzeige){
+    var count=0, billig=999999;
+    for(var a=0;a<marktAngebote.length;a++){
+      var ang=marktAngebote[a];
+      var angTyp = ang.isGem ? 'gem' : (ang.isIso ? 'iso' : 'el');
+      if(marktNamePasst(ang.name, name) && ang.rar===rar && angTyp===typ){ count++; if(ang.preis<billig) billig=ang.preis; }
+    }
+    if(q && name.toLowerCase().indexOf(q)<0 && String(anzeige).toLowerCase().indexOf(q)<0) return '';
+    return '<div class="marktItem" onclick="marktDetailOeffnen(\''+String(name).replace(/\'/g,'')+'\',\''+rar+'\','+(typ==='gem')+','+(typ==='iso')+')"><b>'+anzeige+'</b><br>'+(count ? '📦 '+count+' Angebote ab 🪙 '+billig : '❌ Kein Angebot')+'<br><button style="background:#22c55e">🛒 Ansehen</button> <button style="background:#ef4444">💰 Anbieten</button></div>';
+  }
+  html+='<h3>⚛️ Elemente</h3>';
+  for(var i=0;i<E.length;i++){
+    var nm=eName(E[i]);
+    if(!nm || typeof nm!=='string') continue;
+    html+=karteHtml(nm,'normal','el', nm+' ('+E[i][1]+') #'+E[i][0]);
+    if(html.split('marktItem').length>40) break;
+  }
+  html+='<h3>🧪 Gemische</h3>';
+  // RICHTIGE Namen aus GEMISCHE_LISTE: "Wasser (H2O)"
+  if(typeof GEMISCHE_LISTE!=='undefined'){
+    for(var gi=0;gi<GEMISCHE_LISTE.length;gi++){
+      var gname=GEMISCHE_LISTE[gi][0]+' ('+GEMISCHE_LISTE[gi][1]+')';
+      html+=karteHtml(gname,'normal','gem','🧪 '+gname);
+      if(gi>30) break;
+    }
+  }
+  // Auch deine eigenen, falls du welche hast, die nicht in der Liste sind
+  for(var gg=0;gg<gemische.length;gg++){
+    if(html.indexOf(gemische[gg].name)<0) html+=karteHtml(gemische[gg].name,'normal','gem','🧪 '+gemische[gg].name);
+  }
+  html+='<h3>☢️ Isotope</h3>';
+  // RICHTIGE Namen aus ISOTOPE_LISTE: "Wasserstoff-1", "Kohlenstoff-14"
+  if(typeof ISOTOPE_LISTE!=='undefined'){
+    for(var ii=0;ii<ISOTOPE_LISTE.length;ii++){
+      html+=karteHtml(ISOTOPE_LISTE[ii].name,'normal','iso','☢️ '+ISOTOPE_LISTE[ii].name);
+      if(ii>40) break;
+    }
+  }
+  for(var xi=0;xi<isotope.length;xi++){
+    if(html.indexOf(isotope[xi].name)<0) html+=karteHtml(isotope[xi].name,'normal','iso','☢️ '+isotope[xi].name);
+  }
+  list.innerHTML=html;
+}
+function marktDetailOeffnen(name,rar2,isGem,isIso){
+  aktMarkt={name:name,rar:rar2,isGem:!!isGem,isIso:!!isIso};
+  var d=document.getElementById('marktDetail');
+  d.style.display='block';
+  document.getElementById('marktDetailName').textContent=name+' ('+rarLabel(rar2)+')';
+  var minMax=marktMinMax(rar2);
+  var p=marktPreis(name,rar2);
+  document.getElementById('marktDetailPreis').textContent='Graph | Min: '+minMax[0]+' / Max: '+minMax[1]+' Münzen';
+  var key=marktKey(name,rar2);
+  if(!marktHistory[key]) marktHistory[key]=[];
+  for(var i=marktHistory[key].length;i<12;i++) marktHistory[key].push(p);
+  marktZeichneChart(key);
+  var hist=marktHistory[key];
+  document.getElementById('marktDetailMinMax').textContent='Min: '+Math.min.apply(null,hist)+' | Max: '+Math.max.apply(null,hist);
+  var angeboteHtml='<h3>📦 Angebote:</h3>';
+  var gefunden=false;
+  for(var a=0;a<marktAngebote.length;a++){
+    var ang=marktAngebote[a];
+    if(marktNamePasst(ang.name,name) && ang.rar===rar2 && !!ang.isGem===!!isGem && !!ang.isIso===!!isIso){
+      gefunden=true;
+      angeboteHtml+='<div class="marktItem"><b>'+ang.seller+'</b> verkauft für 🪙 '+ang.preis+' <button onclick="marktAngebotKaufen('+ang.id+')" style="background:#22c55e">🛒 Kaufen</button></div>';
+    }
+  }
+  if(!gefunden) angeboteHtml+='<p>❌ Kein Angebot da. Stell selbst eins rein!</p>';
+  document.getElementById('marktKaufenBox').innerHTML=angeboteHtml;
+  var besitzHtml='<h3>💰 Selbst anbieten:</h3>';
+  var hastWas=false;
+  if(isGem){
+    for(var gi2=0;gi2<gemische.length;gi2++) if(marktNamePasst(gemische[gi2].name,name)){
+      hastWas=true; var rrG=gemische[gi2].rar||'normal'; var mmG=marktMinMax(rrG);
+      besitzHtml+='<div>🧪 Du hast '+gemische[gi2].name+' ('+rarLabel(rrG)+')<br><input id="marktPreisInput_gem'+gi2+'" type="number" value="'+mmG[0]+'" min="'+mmG[0]+'" max="'+mmG[1]+'"> <button onclick="marktAngebotErstellenGem('+gi2+')" style="background:#ef4444">💰 Anbieten</button></div>';
+    }
+  } else if(isIso){
+    for(var xi2=0;xi2<isotope.length;xi2++) if(marktNamePasst(isotope[xi2].name,name)){
+      hastWas=true; var rrI=isotope[xi2].rar||'normal'; var mmI=marktMinMax(rrI);
+      besitzHtml+='<div>☢️ Du hast '+isotope[xi2].name+' ('+rarLabel(rrI)+')<br><input id="marktPreisInput_iso'+xi2+'" type="number" value="'+mmI[0]+'" min="'+mmI[0]+'" max="'+mmI[1]+'"> <button onclick="marktAngebotErstellenIso('+xi2+')" style="background:#ef4444">💰 Anbieten</button></div>';
+    }
+  } else {
+    for(var ki=0;ki<karten.length;ki++){
+      var kk=karten[ki]; var kn=kk.name||kk.n; var anzeige=kn;
+      if(typeof kn==='number'){ for(var ej=0;ej<E.length;ej++) if(E[ej][0]===kn) anzeige=E[ej][2]||E[ej][1]||E[ej][0]; }
+      if(String(anzeige)===String(name)){
+        hastWas=true; var rr=kk.r||kk.rar||'normal'; var mm=marktMinMax(rr);
+        besitzHtml+='<div>⚛️ Du hast '+anzeige+' ('+rarLabel(rr)+')<br><input id="marktPreisInput_idx'+ki+'" type="number" value="'+mm[0]+'" min="'+mm[0]+'" max="'+mm[1]+'"> <button onclick="marktAngebotErstellenIndex('+ki+')" style="background:#ef4444">💰 Anbieten als '+rarLabel(rr)+'</button></div>';
+      }
+    }
+  }
+  if(!hastWas) besitzHtml+='<p>❌ Du hast das in dieser Form nicht. Hol es dir erst im Shop / Case / Labor.</p>';
+  document.getElementById('marktVerkaufenBox').innerHTML=besitzHtml;
+}
 </script></body></html>
