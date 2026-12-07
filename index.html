@@ -885,7 +885,6 @@ function marktSuchen(){
     for(var gi=0;gi<GEMISCHE_LISTE.length;gi++){
       var gname=GEMISCHE_LISTE[gi][0]+' ('+GEMISCHE_LISTE[gi][1]+')';
       html+=karteHtml(gname,'normal','gem','🧪 '+gname);
-      if(gi>30) break;
     }
   }
   // Auch deine eigenen, falls du welche hast, die nicht in der Liste sind
@@ -897,7 +896,6 @@ function marktSuchen(){
   if(typeof ISOTOPE_LISTE!=='undefined'){
     for(var ii=0;ii<ISOTOPE_LISTE.length;ii++){
       html+=karteHtml(ISOTOPE_LISTE[ii].name,'normal','iso','☢️ '+ISOTOPE_LISTE[ii].name);
-      if(ii>40) break;
     }
   }
   for(var xi=0;xi<isotope.length;xi++){
