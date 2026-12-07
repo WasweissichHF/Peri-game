@@ -187,9 +187,6 @@ function durchlaufBeenden(){
     saveM(); ladeRangliste();
   }
   hideAll();showModus();
-};
-  }
-  spielVorbei=true;hideAll();showModus();
 }
 function spielEnde(){if(timerId)clearInterval(timerId);spielVorbei=true;var g=document.getElementById('grid');if(g)g.style.display='none';var e=document.getElementById('ende');if(e){e.style.display='block';e.classList.add('wackel');var gew='';if(duellMode)gew='⚔️ DUELL FERTIG! Punkte: '+punkte;else if(blitzMode)gew='⚡ BLITZ FERTIG!';else gew='🏁 Runde fertig!';e.innerHTML='<h2>'+gew+'</h2><p>Punkte: '+punkte+'<br>Fehler: '+fehler+'<br>Best Streak: '+bestStreak+'</p><button onclick="neustart()" style="background:#22c55e">Nochmal!</button><button onclick="hideAll();showModus()" style="background:#666">Zum Menü</button>';}if(punkte>0){giveM(Math.floor(punkte/10));}
 if(duellMode){ duellErgebnisSenden(); } else if(punkte>0){ elo+=Math.floor(punkte/20); saveElo(); }saveM();ladeRangliste();}
