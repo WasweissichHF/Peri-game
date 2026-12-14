@@ -1483,4 +1483,597 @@ duellErstellen = function(){
   duellSyncGestartet=false;
   _origDuellErstellen();
 };
+// ============================================================
+// ALLES IN EINEM - MARKT + ACCOUNT + NAMEN + DUELL + ENGLISH + LABOR
+// Vor </script> kleben - überschreibt alles Alte
+// ============================================================
+
+// ---------- 0. HILFE: Modus sicher setzen (ohne alte Wrapper-Kette) ----------
+function safeSetModus(m){
+  modus=m;
+  var a=document.getElementById('btnModusName'), b=document.getElementById('btnModusZahl');
+  if(a) a.classList.toggle('aktiv', m==='name');
+  if(b) b.classList.toggle('aktiv', m==='zahl');
+}
+
+// ---------- 1. MARKT-CHART - das war der Anbieten-Absturz ----------
+function marktZeichneChart(key){
+  try{
+    var cv=document.getElementById('marktChart'); if(!cv) return;
+    var ctx=cv.getContext('2d');
+    var hist=(window.marktHistory&&marktHistory[key])||[];
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    if(!hist.length) return;
+    var min=Math.min.apply(null,hist), max=Math.max.apply(null,hist);
+    if(max===min) max=min+1;
+    ctx.strokeStyle='#22c55e'; ctx.lineWidth=3; ctx.beginPath();
+    for(var i=0;i<hist.length;i++){
+      var x=10+i*(cv.width-20)/Math.max(1,hist.length-1);
+      var y=cv.height-15-((hist[i]-min)/(max-min))*(cv.height-30);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.fillStyle='#111'; ctx.font='bold 14px Arial';
+    ctx.fillText('Min: '+min, 10, 20);
+    ctx.fillText('Max: '+max, cv.width-90, 20);
+  }catch(e){}
+}
+
+// ---------- 2. NAMEN-FILTER ----------
+/* HIER kannst du selbst noch Wörter ergänzen, einfach in die Liste schreiben:
+   z.B. 'depp','trottel','blödmann'
+   Der Filter prüft die Wörter + Kombinationen + Leet-Speak automatisch. */
+var BADWORDS = [
+  'depp','trottel','blödmann','blöd','dummkopf','dumm','idiot','idioten','loser','versager',
+  'stupid','dumb','jerk','hater','noob','hurensohn','arsch','scheisse','scheiss','kack','miststück',
+  'schlampe','nutte','wichser','bastard','bitch','penner','assi','asozial','spasti',
+  'leck','lecker','eier','sack','hoden','pimmel','schwanz','fotze','titten','porno',
+  'fuck','shit','dick','cock','pussy','sex','nazi','hitler'
+];
+function nameNormalisieren(name){
+  var n=String(name||'').toLowerCase();
+  n=n.replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/@/g,'a').replace(/\$/g,'s').replace(/ß/g,'ss');
+  return n;
+}
+function nameIstAnstoessig(name){
+  if(!name) return false;
+  var n=nameNormalisieren(name);
+  var sauber=n.replace(/[^a-z]/g,'');
+  var worte=n.split(/[^a-z]+/).filter(function(w){return w.length>0;});
+  // 1. Einzelwörter aus der Liste
+  for(var i=0;i<BADWORDS.length;i++){
+    if(sauber.indexOf(BADWORDS[i])>=0) return true;
+    for(var j=0;j<worte.length;j++) if(worte[j]===BADWORDS[i]) return true;
+  }
+  // 2. Kombinationen: z.B. leck + eier / leck + sack / leck + ... - fängt auch neue Varianten
+  var kombis=[['leck','eier'],['leck','sack'],['leck','arsch'],['leck','fuss'],['lutsch','eier'],['lutsch','sack']];
+  for(var k=0;k<kombis.length;k++){
+    if(worte.indexOf(kombis[k][0])>=0 && worte.indexOf(kombis[k][1])>=0) return true;
+    if(sauber.indexOf(kombis[k][0]+kombis[k][1])>=0) return true;
+  }
+  // 3. Generell: leck + irgendwas Anstößiges
+  if(worte.indexOf('leck')>=0){
+    for(var m=0;m<worte.length;m++) if(BADWORDS.indexOf(worte[m])>=0) return true;
+  }
+  return false;
+}
+function nameSauber(name){ if(nameIstAnstoessig(name)) return 'I_AM_AN_LOSER'; return name; }
+function istLoserName(name){ return String(name||'')==='I_AM_AN_LOSER' || nameIstAnstoessig(name); }
+
+// ---------- 3. ACCOUNT: Exakt filtern + Namen umbenennen ----------
+function registrieren(){
+  var n=document.getElementById('regName').value.trim();
+  var p=document.getElementById('regPass').value;
+  if(n.length<3) return alert(lang==='en'?'Name min. 3 chars!':'Name min. 3 Zeichen!');
+  if(p.length<4) return alert(lang==='en'?'Password min. 4 chars!':'Passwort min. 4 Zeichen!');
+  var anzeigeName=nameSauber(n);
+  if(anzeigeName!==n){ alert(lang==='en'?'That name is not allowed. You will be called I_AM_AN_LOSER.':'Der Name ist nicht erlaubt. Du heißt jetzt I_AM_AN_LOSER.'); n=anzeigeName; }
+  fetch(API_USER).then(function(r){return r.json();}).then(function(a){
+    var schon=false;
+    if(a) for(var i=0;i<a.length;i++){
+      if(String(a[i].name||'').trim().toLowerCase()===n.trim().toLowerCase() && (a[i].type==='user'||!a[i].type)){ schon=true; break; }
+    }
+    if(schon) return alert(lang==='en'?'Name already taken! Pick another!':'Name gibt es schon! Nimm einen anderen!');
+    return fetch(API_USER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',name:n,pass:hash(p),Score:1000})}).then(function(r){return r.json();}).then(function(u){
+      username=n; logged=true; gast=false; elo=1000;
+      document.body.classList.add('eingeloggt');
+      try{ localStorage.setItem('periUsername',n); }catch(e){}
+      loadW(n); hideAll(); document.getElementById('modusBox').style.display='block';
+      updProfil(); updTages(); updW(); ladeRangliste(); updMission();
+      showNotif(lang==='en'?'Account created! Welcome, ':'Account erstellt! Willkommen, '+n+'!');
+    });
+  }).catch(function(){ alert(lang==='en'?'No connection to server!':'Keine Verbindung zum Server!'); });
+}
+function einloggen(){
+  var n=document.getElementById('loginName').value.trim();
+  var p=document.getElementById('loginPass').value;
+  if(!n||!p) return alert(lang==='en'?'Enter name + password!':'Name + Passwort eingeben!');
+  var loginName=nameSauber(n);
+  fetch(API_USER).then(function(r){return r.json();}).then(function(a){
+    var u=null;
+    if(a) for(var i=0;i<a.length;i++){
+      if(String(a[i].name||'').trim().toLowerCase()===loginName.trim().toLowerCase()){ u=a[i]; break; }
+      if(String(a[i].name||'').trim().toLowerCase()===n.trim().toLowerCase()){ u=a[i]; break; }
+    }
+    if(!u) return alert(lang==='en'?'Name not found! Create an account first!':'Name nicht gefunden! Erst Account erstellen!');
+    if(u.pass!==hash(p)) return alert(lang==='en'?'Wrong password!':'Falsches Passwort!');
+    username=nameSauber(u.name);
+    if(u.name!==username){
+      fetch(API_USER+'/'+u.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',name:username,pass:u.pass,Score:u.Score||u.elo||1000})});
+    }
+    logged=true; gast=false; elo=u.Score||u.elo||1000;
+    document.body.classList.add('eingeloggt');
+    try{ localStorage.setItem('periUsername',username); }catch(e){}
+    loadW(username); hideAll(); document.getElementById('modusBox').style.display='block';
+    updProfil(); updTages(); updW(); ladeRangliste(); updMission();
+    showNotif(lang==='en'?'Welcome back, ':'Willkommen zurück, '+username+'!');
+  }).catch(function(){ alert(lang==='en'?'No connection to server!':'Keine Verbindung zum Server!'); });
+}
+
+// ---------- 4. RANGLISTE: Loser nie anzeigen ----------
+function ladeRangliste(){
+  var el=document.getElementById('ranglisteInhalt');
+  if(el) el.textContent=lang==='en'?'Loading...':'Lädt...';
+  fetch(API).then(function(r){ if(!r.ok) throw new Error('Server '+r.status); return r.json(); }).then(function(a){
+    var users=a.filter(function(x){ return (!x.type||x.type=='user'||x.type=='score') && !istLoserName(x.name); });
+    if(!users.length){ if(el) el.innerHTML=lang==='en'?'No players yet - be the first!':'Noch keine Spieler - sei der Erste!'; return; }
+    users.sort(function(x,y){ return (y.Score||y.elo||0)-(x.Score||x.elo||0); });
+    var html='';
+    for(var i=0;i<Math.min(users.length,10);i++){
+      html+='<div>'+(i+1)+'. '+nameSauber(users[i].name)+' - '+(users[i].Score||users[i].elo||0)+' Elo</div>';
+    }
+    if(el) el.innerHTML=html;
+  }).catch(function(e){ if(el) el.innerHTML='❌ Rangliste offline ('+e.message+')'; });
+}
+
+// ---------- 5. MARKT: Eintrag erstellen + Anbieten + Kaufen ----------
+function marktSenden(angebote,verkauft){
+  return fetch(API_MARKT+'/'+MARKT_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:angebote||[],verkauft:verkauft||[]})});
+}
+function marktAngeboteLaden(){
+  fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
+    var gefunden=null;
+    if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gefunden=d[i];
+    if(!gefunden){
+      return fetch(API_MARKT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:[],verkauft:[]})}).then(function(r){return r.json();}).then(function(n){ MARKT_ID=n.id; marktAngebote=[]; marktSuchen(); });
+    }
+    MARKT_ID=gefunden.id; marktAngebote=gefunden.angebote||[];
+    var verkauft=gefunden.verkauft||[];
+    var meinGeld=0, neuVerkauft=[];
+    for(var j=0;j<verkauft.length;j++){ if(verkauft[j].seller===username) meinGeld+=verkauft[j].preis; else neuVerkauft.push(verkauft[j]); }
+    if(meinGeld>0){ muenzen+=meinGeld; saveW(); showNotif(lang==='en'?'💰 Your offers were bought! +'+meinGeld+' coins!':'💰 Deine Angebote wurden gekauft! +'+meinGeld+' Münzen!'); marktSenden(marktAngebote,neuVerkauft); }
+    marktSuchen();
+  }).catch(function(){});
+}
+function marktNamePasst2(g,k){
+  g=String(g||''); k=String(k||'');
+  if(g===k) return true;
+  if(g.indexOf(k+' (')===0) return true;
+  if(g.indexOf(k+'-')===0) return true;
+  for(var i=0;i<E.length;i++){
+    var de=E[i][2], en=(typeof EN!=='undefined'&&EN[i])?EN[i]:'';
+    if((g===de||g===en)&&(k===de||k===en)) return true;
+  }
+  return false;
+}
+function marktDetailOeffnen(name,rar2,isGem,isIso){
+  aktMarkt={name:name,rar:rar2,isGem:!!isGem,isIso:!!isIso};
+  var d=document.getElementById('marktDetail'); d.style.display='block';
+  document.getElementById('marktDetailName').textContent=name+' ('+rarLabel(rar2)+')';
+  var minMax=marktMinMax(rar2); var p=marktPreis(name,rar2);
+  document.getElementById('marktDetailPreis').textContent='Graph | Min: '+minMax[0]+' / Max: '+minMax[1]+' '+(lang==='en'?'Coins':'Münzen');
+  var key=marktKey(name,rar2);
+  if(!marktHistory[key]) marktHistory[key]=[];
+  for(var i=marktHistory[key].length;i<12;i++) marktHistory[key].push(p);
+  marktZeichneChart(key);
+  var hist=marktHistory[key];
+  document.getElementById('marktDetailMinMax').textContent='Min: '+Math.min.apply(null,hist)+' | Max: '+Math.max.apply(null,hist);
+  var angeboteHtml='<h3>'+(lang==='en'?'📦 Offers:':'📦 Angebote:')+'</h3>';
+  var gefunden=false;
+  for(var a=0;a<marktAngebote.length;a++){
+    var ang=marktAngebote[a];
+    if(marktNamePasst2(ang.name,name) && ang.rar===rar2 && !!ang.isGem===!!isGem && !!ang.isIso===!!isIso){
+      gefunden=true;
+      angeboteHtml+='<div class="marktItem"><b>'+nameSauber(ang.seller)+'</b> '+(lang==='en'?'sells for 🪙 ':'verkauft für 🪙 ')+ang.preis+' <button onclick="marktAngebotKaufen('+ang.id+')" style="background:#22c55e">'+(lang==='en'?'🛒 Buy':'🛒 Kaufen')+'</button></div>';
+    }
+  }
+  if(!gefunden) angeboteHtml+='<p>'+(lang==='en'?'❌ No offer yet. List one yourself!':'❌ Kein Angebot da. Stell selbst eins rein!')+'</p>';
+  document.getElementById('marktKaufenBox').innerHTML=angeboteHtml;
+  var besitzHtml='<h3>'+(lang==='en'?'💰 Sell yourself:':'💰 Selbst anbieten:')+'</h3>';
+  var hastWas=false;
+  if(isGem){
+    for(var gi2=0;gi2<gemische.length;gi2++) if(marktNamePasst2(gemische[gi2].name,name)){
+      hastWas=true; var rrG=gemische[gi2].rar||'normal'; var mmG=marktMinMax(rrG);
+      besitzHtml+='<div>🧪 '+(lang==='en'?'You have ':'Du hast ')+gemische[gi2].name+' ('+rarLabel(rrG)+')<br><input id="marktPreisInput_gem'+gi2+'" type="number" value="'+mmG[0]+'" min="'+mmG[0]+'" max="'+mmG[1]+'"> <button onclick="marktAngebotErstellenGem('+gi2+')" style="background:#ef4444">💰 '+(lang==='en'?'Offer':'Anbieten')+'</button></div>';
+    }
+  } else if(isIso){
+    for(var xi2=0;xi2<isotope.length;xi2++) if(marktNamePasst2(isotope[xi2].name,name)){
+      hastWas=true; var rrI=isotope[xi2].rar||'normal'; var mmI=marktMinMax(rrI);
+      besitzHtml+='<div>☢️ '+(lang==='en'?'You have ':'Du hast ')+isotope[xi2].name+' ('+rarLabel(rrI)+')<br><input id="marktPreisInput_iso'+xi2+'" type="number" value="'+mmI[0]+'" min="'+mmI[0]+'" max="'+mmI[1]+'"> <button onclick="marktAngebotErstellenIso('+xi2+')" style="background:#ef4444">💰 '+(lang==='en'?'Offer':'Anbieten')+'</button></div>';
+    }
+  } else {
+    for(var ki=0;ki<karten.length;ki++){
+      var kk=karten[ki]; var anzeige='';
+      for(var ej=0;ej<E.length;ej++) if(E[ej][0]===kk.n) anzeige=eName(E[ej]);
+      if(!anzeige) anzeige=String(kk.name||kk.n);
+      if(marktNamePasst2(anzeige,name)){
+        hastWas=true; var rr=kk.r||kk.rar||'normal'; var mm=marktMinMax(rr);
+        besitzHtml+='<div>⚛️ '+(lang==='en'?'You have ':'Du hast ')+anzeige+' ('+rarLabel(rr)+')<br><input id="marktPreisInput_idx'+ki+'" type="number" value="'+mm[0]+'" min="'+mm[0]+'" max="'+mm[1]+'"> <button onclick="marktAngebotErstellenIndex('+ki+')" style="background:#ef4444">💰 '+(lang==='en'?'Offer as ':'Anbieten als ')+rarLabel(rr)+'</button></div>';
+      }
+    }
+  }
+  if(!hastWas) besitzHtml+='<p>'+(lang==='en'?'❌ You do not have this form yet. Get it first in Shop / Case / Lab.':'❌ Du hast das in dieser Form nicht. Hol es dir erst im Shop / Case / Labor.')+'</p>';
+  document.getElementById('marktVerkaufenBox').innerHTML=besitzHtml;
+  if(lang==='en') setTimeout(translatePage,30);
+}
+function marktAngebotErstellenIndex(ki){
+  if(!MARKT_ID){ marktAngeboteLaden(); return alert(lang==='en'?'Market still loading, tap again in 2 sec!':'Markt lädt noch, in 2 Sek nochmal tippen!'); }
+  var kk=karten[ki]; if(!kk) return;
+  var rr=kk.r||kk.rar||'normal'; var minMax=marktMinMax(rr);
+  var input=document.getElementById('marktPreisInput_idx'+ki);
+  var preis=parseInt((input&&input.value)||'0');
+  if(preis<minMax[0]||preis>minMax[1]) return alert((lang==='en'?'Price must be between ':'Preis muss zwischen ')+minMax[0]+' - '+minMax[1]);
+  var anzeige=''; for(var e=0;e<E.length;e++) if(E[e][0]===kk.n) anzeige=eName(E[e]);
+  if(!anzeige) anzeige=String(kk.name||kk.n);
+  var neu={id:Date.now(),seller:nameSauber(username),name:anzeige,rar:rr,preis:preis,isGem:false,isIso:false};
+  karten.splice(ki,1);
+  marktSenden(marktAngebote.concat([neu]),[]).then(function(){saveW();showNotif('✅ '+(lang==='en'?'Offer listed!':'Angebot reingestellt!'));marktAngeboteLaden();});
+}
+function marktAngebotErstellenGem(gi){
+  if(!MARKT_ID){ marktAngeboteLaden(); return alert(lang==='en'?'Market still loading!':'Markt lädt noch!'); }
+  var gg=gemische[gi]; if(!gg) return;
+  var rr=gg.rar||'normal'; var minMax=marktMinMax(rr);
+  var input=document.getElementById('marktPreisInput_gem'+gi);
+  var preis=parseInt((input&&input.value)||'0');
+  if(preis<minMax[0]||preis>minMax[1]) return alert('Preis '+minMax[0]+'-'+minMax[1]);
+  var neu={id:Date.now(),seller:nameSauber(username),name:gg.name,rar:rr,preis:preis,isGem:true,isIso:false,data:[STRIPPED]
+  gemische.splice(gi,1);
+  marktSenden(marktAngebote.concat([neu]),[]).then(function(){saveW();showNotif('✅ '+(lang==='en'?'Mixture listed!':'Gemisch reingestellt!'));marktAngeboteLaden();});
+}
+function marktAngebotErstellenIso(xi){
+  if(!MARKT_ID){ marktAngeboteLaden(); return alert(lang==='en'?'Market still loading!':'Markt lädt noch!'); }
+  var iso=isotope[xi]; if(!iso) return;
+  var rr=iso.rar||'normal'; var minMax=marktMinMax(rr);
+  var input=document.getElementById('marktPreisInput_iso'+xi);
+  var preis=parseInt((input&&input.value)||'0');
+  if(preis<minMax[0]||preis>minMax[1]) return alert('Preis '+minMax[0]+'-'+minMax[1]);
+  var neu={id:Date.now(),seller:nameSauber(username),name:iso.name,rar:rr,preis:preis,isGem:false,isIso:true,data:[STRIPPED]
+  isotope.splice(xi,1);
+  marktSenden(marktAngebote.concat([neu]),[]).then(function(){saveW();showNotif('✅ '+(lang==='en'?'Isotope listed!':'Isotop reingestellt!'));marktAngeboteLaden();});
+}
+function marktAngebotKaufen(angebotId){
+  var ang=null; for(var i=0;i<marktAngebote.length;i++) if(marktAngebote[i].id===angebotId) ang=marktAngebote[i];
+  if(!ang) return alert(lang==='en'?'Offer already gone!':'Angebot schon weg!');
+  if(nameSauber(ang.seller)===nameSauber(username)) return alert(lang==='en'?'You cannot buy your own offer!':'Dein eigenes Angebot kannst du nicht kaufen!');
+  if(muenzen<ang.preis) return alert(lang==='en'?'Not enough coins!':'Nicht genug Münzen!');
+  muenzen-=ang.preis;
+  if(ang.isGem) gemische.push({name:ang.name,formel:ang.name,rar:ang.rar});
+  else if(ang.isIso) isotope.push({name:ang.name,rar:ang.rar,el:'?',mass:0});
+  else { var el=null; for(var i2=0;i2<E.length;i2++) if(marktNamePasst2(eName(E[i2]),ang.name)) el=E[i2]; if(el) karten.push({n:el[0],r:ang.rar}); }
+  var neuListe=[]; for(var j=0;j<marktAngebote.length;j++) if(marktAngebote[j].id!==angebotId) neuListe.push(marktAngebote[j]);
+  marktSenden(neuListe,[{seller:ang.seller,name:ang.name,rar:ang.rar,preis:ang.preis}]).then(function(){
+    saveW(); var key=marktKey(ang.name,ang.rar); if(!marktHistory[key]) marktHistory[key]=[]; marktHistory[key].push(ang.preis);
+    showNotif('✅ '+(lang==='en'?'Bought for ':'Gekauft für ')+ang.preis+' '+(lang==='en'?'coins!':'Münzen!')); marktAngeboteLaden(); marktDetailOeffnen(ang.name,ang.rar,ang.isGem,ang.isIso);
+  });
+}
+
+// ---------- 6. LABOR SUCHE: Fokus bleibt ----------
+function laborZeichnen(){
+  var l=document.getElementById('laborKartenListe'); if(!l) return;
+  var f=(window.laborFilter||'').toLowerCase();
+  var inputEl=document.getElementById('laborSuche');
+  var caretPos=inputEl?inputEl.selectionStart:0;
+  var hatteFokus=document.activeElement===inputEl;
+  if(!inputEl){
+    l.innerHTML='<input id="laborSuche" placeholder="'+(lang==='en'?'🔍 Search e.g. Hydrogen, Oxygen...':'🔍 Suchen z.B. Wasserstoff, Sauerstoff...')+'" oninput="laborSuche(this.value)" value="'+(window.laborFilter||'')+'" style="margin-bottom:8px"><div id="laborListeInner"></div>';
+    inputEl=document.getElementById('laborSuche');
+  } else {
+    if(!document.getElementById('laborListeInner')){
+      l.innerHTML=''; l.appendChild(inputEl);
+      var div=document.createElement('div'); div.id='laborListeInner'; l.appendChild(div);
+    }
+    if(inputEl.value!==(window.laborFilter||'')) inputEl.value=window.laborFilter||'';
+  }
+  var inner=document.getElementById('laborListeInner'); if(!inner) return;
+  var html='';
+  if(!karten.length) html+='<p>'+(lang==='en'?'You have no cards yet!':'Du hast noch keine Karten!')+'</p>';
+  else {
+    for(var idx=0;idx<karten.length;idx++){
+      var k=karten[idx],el=null; for(var j=0;j<E.length;j++) if(E[j][0]===k.n) el=E[j];
+      var nm=eName(el);
+      if(f&&nm.toLowerCase().indexOf(f)<0&&String(k.n).indexOf(f)<0) continue;
+      html+='<div class="tradeCheck" onclick="laborKlick('+idx+')" style="cursor:pointer"><span style="font-size:22px">'+(laborAuswahl.indexOf(idx)>=0?'☑️':'⬜')+'</span> '+nm+' #'+k.n+' ('+rarLabel(k.r)+')</div>';
+    }
+  }
+  inner.innerHTML=html;
+  if(hadteFokus && inputEl){ inputEl.focus(); try{ inputEl.setSelectionRange(caretPos,caretPos); }catch(e){} }
+}
+function laborSuche(v){ window.laborFilter=v; laborZeichnen(); }
+
+// ---------- 7. ENGLISH: Alles übersetzen, SCRIPT nicht anfassen ----------
+var T_EN = {
+  'Welchen Modus?':'Which mode?','Tages-Missionen:':'Daily Missions:','🎯 Tages-Missionen:':'🎯 Daily Missions:',
+  '5x Spielen':'Play 5x','10x Richtig':'10x Correct','Best Streak: ':'Best Streak: ',
+  'MODI':'MODES','MINI-MODI':'MINI GAMES','MARKT - Karten handeln!':'MARKET - Trade cards!',
+  'LABOR - Gemische + Isotope':'LAB - Mixtures + Isotopes','DUELL LOBBY - bis 8 Spieler!':'DUEL LOBBY - up to 8 players!',
+  'BLITZ - 30s!':'BLITZ - 30s!','TAGES-CHALLENGE!':'DAILY CHALLENGE!','MEMORY!':'MEMORY!','DUELL LOBBY!':'DUEL LOBBY!',
+  'Geister-Modus':'Ghost Mode','Abmelden':'Log out','🚪 Abmelden':'🚪 Log out','Profil':'Profile',
+  'Karten':'Cards','Gemische / Isotope':'Mixtures / Isotopes','Skins':'Skins','Avatare':'Avatars',
+  '🏪 SHOP':'🏪 SHOP','Heute: 3 Skins':'Today: 3 Skins','Items':'Items','Case & Pack':'Case & Pack','Sternen-Shop':'Star Shop',
+  '📈 MARKT':'📈 MARKET','Angebote:':'Offers:','📦 Angebote:':'📦 Offers:',
+  '💰 Selbst anbieten:':'💰 Sell yourself:','Selbst anbieten:':'Sell yourself:','💰 Anbieten':'💰 Offer','Anbieten':'Offer',
+  'Ansehen':'View','🛒 Ansehen':'🛒 View','🛒 Kaufen':'🛒 Buy','Kaufen':'Buy',
+  'Kein Angebot da. Stell selbst eins rein!':'No offer yet. List one yourself!','Kein Angebot':'No offer',
+  'Elemente':'Elements','⚛️ Elemente':'⚛️ Elements','Gemische':'Mixtures','🧪 Gemische':'🧪 Mixtures',
+  'Isotope':'Isotopes','☢️ Isotope':'☢️ Isotopes','Schließen':'Close','Zurück':'Back','⬅️ Zurück':'⬅️ Back',
+  '🧪 LABOR - Stoffgemische + Isotope':'🧪 LAB - Mixtures + Isotopes',
+  'Deine Karten fürs Labor:':'Your cards for the lab:','Kombinieren!':'Combine!','⚗️ Kombinieren!':'⚗️ Combine!',
+  'Deine Gemische & Isotope:':'Your mixtures & isotopes:',
+  '⚔️ DUELL LOBBY':'⚔️ DUEL LOBBY','Lobby erstellen - Code bekommen':'Create lobby - get code',
+  '➕ Lobby erstellen - Code bekommen':'➕ Create lobby - get code','Lobby beitreten':'Join lobby','🚪 Lobby beitreten':'🚪 Join lobby',
+  '⚙️ Einstellungen':'⚙️ Settings','Avatar:':'Avatar:','Vibration:':'Vibration:','Sound:':'Sound:','Dark Mode:':'Dark Mode:',
+  '🌙 Dark umschalten':'🌙 Toggle dark','🔊 Ton testen':'🔊 Test sound',
+  'Vibration: AN':'Vibration: ON','Vibration: AUS':'Vibration: OFF','Sound: AN':'Sound: ON','Sound: AUS':'Sound: OFF',
+  'Lädt...':'Loading...','Richtig!':'Correct!','Falsch!':'Wrong!','Weiter':'Next','Nächste Frage':'Next question',
+  'Neues Spiel':'New game','⏹️ Beenden':'⏹️ End','👀 Aufdecken!':'👀 Reveal!',
+  'START - 3,2,1, LOS! (nur Host)':'START - 3,2,1, GO! (host only)','▶️ START - 3,2,1, LOS! (nur Host)':'▶️ START - 3,2,1, GO! (host only)',
+  'Du bist:':'You are:','Spieler':'Players','🏷️ Name -> Zahl':'🏷️ Name -> Number','🔢 Zahl -> Element':'🔢 Number -> Element',
+  '🔍 Karte suchen z.B. Gold, Wasser, Wasserstoff, H2O, Isotop...':'🔍 Search card e.g. Gold, Water, Hydrogen, H2O, Isotope...',
+  '🔍 Suchen z.B. Wasserstoff, Sauerstoff...':'🔍 Search e.g. Hydrogen, Oxygen...',
+  'Suchen':'Search','Code eingeben z.B. AB12':'Enter code e.g. AB12','Deutsch':'German','English':'English'
+};
+function translatePage(){
+  try{
+    var keys=Object.keys(T_EN).sort(function(a,b){return b.length-a.length;});
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
+      var p=node.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
+      var tag=p.tagName;
+      if(tag==='SCRIPT'||tag==='STYLE'||tag==='CANVAS'||tag==='NOSCRIPT'||tag==='TEXTAREA'||tag==='INPUT') return NodeFilter.FILTER_REJECT;
+      if(!node.nodeValue||!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }}, false);
+    var node; while(node=walker.nextNode()){
+      if(node._orig===undefined) node._orig=node.nodeValue;
+      var neu=node._orig;
+      for(var k=0;k<keys.length;k++) if(neu.indexOf(keys[k])>=0) neu=neu.split(keys[k]).join(T_EN[keys[k]]);
+      node.nodeValue=neu;
+    }
+    var inputs=document.querySelectorAll('input[placeholder]');
+    for(var j=0;j<inputs.length;j++){
+      if(inputs[j]._origPh===undefined) inputs[j]._origPh=inputs[j].placeholder;
+      var ph=inputs[j]._origPh;
+      for(var k2=0;k2<keys.length;k2++) if(ph.indexOf(keys[k2])>=0) ph=ph.split(keys[k2]).join(T_EN[keys[k2]]);
+      inputs[j].placeholder=ph;
+    }
+  }catch(e){}
+}
+function restorePage(){
+  try{
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
+      var p=node.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
+      var tag=p.tagName; if(tag==='SCRIPT'||tag==='STYLE'||tag==='CANVAS') return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }}, false);
+    var node; while(node=walker.nextNode()){ if(node._orig!==undefined) node.nodeValue=node._orig; }
+    var inputs=document.querySelectorAll('input[placeholder]');
+    for(var j=0;j<inputs.length;j++) if(inputs[j]._origPh!==undefined) inputs[j].placeholder=inputs[j]._origPh;
+  }catch(e){}
+}
+var _oldSetLang=setLang;
+setLang=function(l){
+  _oldSetLang(l);
+  if(l==='en') setTimeout(translatePage,80);
+  else restorePage();
+  try{ if(document.getElementById('marktBox')&&document.getElementById('marktBox').style.display!=='none') marktSuchen(); }catch(e){}
+  try{ if(document.getElementById('laborBox')&&document.getElementById('laborBox').style.display!=='none') laborZeichnen(); }catch(e){}
+  setTimeout(translatePage,200);
+};
+
+// ---------- 8. DUELL: Modus ohne Flackern + gleichzeitig + Loser kann nicht gewinnen ----------
+var duellSyncGestartet=false, duellSyncTimer=null, duellModusLockBis=0, duellPollTimer=null, duellMeineId='', duellGestartetAt=0;
+var _letzteDuellListeHtml='';
+setModus=function(m){
+  // In Duell-Lobby darf nur Host den Modus ändern
+  if(window.duellCode && window.duellLobby && !window.duellHost && window.duellLobby.modus && m!==window.duellLobby.modus){
+    showNotif(lang==='en'?'⛔ Host chooses the mode!':'⛔ Host wählt den Modus!');
+    safeSetModus(window.duellLobby.modus);
+    return;
+  }
+  safeSetModus(m);
+};
+function duellZeigeSpieler(){
+  if(!duellLobby) return;
+  var list=document.getElementById('duellSpielerListe'); if(!list) return;
+  var modusHtml='';
+  if(duellHost){
+    modusHtml='<div style="margin:8px 0"><b>'+(lang==='en'?'Host chooses mode:':'Host wählt Modus:')+'</b><br>'
+      +'<button onclick="duellModusSetzen(\'name\')" style="background:'+(duellLobby.modus==='name'?'#22c55e':'#666')+'">🏷️ '+(lang==='en'?'Name -> Number':'Name -> Zahl')+'</button> '
+      +'<button onclick="duellModusSetzen(\'zahl\')" style="background:'+(duellLobby.modus==='zahl'?'#22c55e':'#666')+'">🔢 '+(lang==='en'?'Number -> Element':'Zahl -> Element')+'</button></div>';
+  } else {
+    modusHtml='<div><b>'+(lang==='en'?'Mode chosen by host: ':'Modus vom Host: ')+'</b>'+(duellLobby.modus==='zahl'?(lang==='en'?'Number -> Element':'Zahl -> Element'):(lang==='en'?'Name -> Number':'Name -> Zahl'))+'</div>';
+  }
+  var spielerSauber=(duellLobby.spieler||[]).map(function(s){return nameSauber(s);});
+  var neuHtml=modusHtml+'<h3>'+(lang==='en'?'Players':'Spieler')+' ('+spielerSauber.length+'/8):</h3>'+spielerSauber.map(function(s){return '<div>👤 '+s+(s===nameSauber(duellLobby.host)?' 👑 Host':'')+'</div>';}).join('');
+  if(neuHtml!==_letzteDuellListeHtml){ _letzteDuellListeHtml=neuHtml; list.innerHTML=neuHtml; }
+  if(lang==='en') setTimeout(translatePage,30);
+}
+function duellModusSetzen(m){
+  if(!duellHost) return;
+  duellLobby.modus=m; modus=m; duellModusLockBis=Date.now()+2000;
+  safeSetModus(m);
+  _letzteDuellListeHtml=''; duellZeigeSpieler();
+  // NUR Host-Eintrag updaten - sonst flackert es zwischen allen Einträgen
+  fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+    var hostEintrag=null;
+    for(var i=0;i<a.length;i++) if(a[i].name===duellLobby.host) hostEintrag=a[i];
+    if(!hostEintrag) hostEintrag=a[0];
+    if(!hostEintrag) return;
+    fetch(API_DUELL+'/'+hostEintrag.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:hostEintrag.code,name:hostEintrag.name,host:hostEintrag.host,punkte:0,seed:hostEintrag.seed||0,fertig:0,started:hostEintrag.started||0,startAt:hostEintrag.startAt||0,spieler:hostEintrag.spieler||hostEintrag.name,modus:m})});
+  });
+  var alte=document.querySelectorAll('div[style*="position:fixed"]');
+  for(var k=0;k<alte.length;k++) if(alte[k].textContent.indexOf('Modus für alle')>=0) alte[k].remove();
+  showNotif('✅ '+(lang==='en'?'Mode for everyone: ':'Modus für alle: ')+(m==='name'?'Name -> Zahl':'Zahl -> Element'));
+}
+function duellErstellen(){
+  duellSyncGestartet=false; _letzteDuellListeHtml='';
+  duellCode=''; var zeichen='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+  for(var i=0;i<4;i++) duellCode+=zeichen[Math.floor(Math.random()*zeichen.length)];
+  duellHost=true;
+  fetch(API_DUELL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:duellCode,name:nameSauber(username),host:nameSauber(username),punkte:0,seed:0,fertig:0,started:0,startAt:0,spieler:nameSauber(username),modus:'name'})}).then(function(r){return r.json();}).then(function(n){
+    duellMeineId=n.id; duellLobby={code:duellCode,spieler:[nameSauber(username)],host:nameSauber(username),modus:'name'};
+    document.getElementById('duellStatus').innerHTML='✅ '+(lang==='en'?'Lobby created! <b>Code: ':'Lobby erstellt! <b>Code: ')+duellCode+'</b><br>'+(lang==='en'?'Tell your friends the code!':'Sag den Code deinen Freunden!');
+    duellZeigeSpieler(); document.getElementById('duellStartBtn').style.display='block'; showNotif(lang==='en'?'Lobby created! Code: ':'Lobby erstellt! Code: '+duellCode);
+    duellPollen();
+  });
+}
+function duellBeitreten(){
+  var code=(document.getElementById('duellCodeInput').value||'').toUpperCase().trim();
+  if(!code) return alert(lang==='en'?'Enter code!':'Code eingeben!');
+  duellCode=code; duellHost=false; duellSyncGestartet=false;
+  fetch(API_DUELL+'?code='+code).then(function(r){return r.json();}).then(function(a){
+    if(!a||!a.length){ document.getElementById('duellStatus').textContent='❌ '+(lang==='en'?'Lobby not found!':'Lobby nicht gefunden!'); return; }
+    var hostEintrag=null; for(var i=0;i<a.length;i++) if(a[i].host && a[i].host===a[i].name) hostEintrag=a[i];
+    if(!hostEintrag) hostEintrag=a[0];
+    return fetch(API_DUELL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code,name:nameSauber(username),host:nameSauber(hostEintrag.host||''),punkte:0,seed:0,fertig:0,started:0,startAt:0,spieler:nameSauber(username),modus:hostEintrag.modus||'name'})}).then(function(r){return r.json();}).then(function(n){
+      duellMeineId=n.id; duellLobby={code:code,spieler:[],host:nameSauber(hostEintrag.host||''),modus:hostEintrag.modus||'name'};
+      modus=duellLobby.modus; safeSetModus(modus);
+      document.getElementById('duellStatus').textContent='✅ '+(lang==='en'?'Joined! Lobby ':'Beigetreten! Lobby ')+code;
+      duellZeigeSpieler(); duellPollen();
+    });
+  });
+}
+function duellPollen(){
+  if(duellPollTimer) clearInterval(duellPollTimer);
+  duellPollTimer=setInterval(function(){
+    if(!duellCode) return;
+    if(Date.now()<duellModusLockBis) return;
+    fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+      if(!a||!a.length) return;
+      var spieler=[]; var modusNeu=null; var started=0, startAt=0;
+      for(var i=0;i<a.length;i++){
+        var nm=a[i].spieler||a[i].name; if(nm&&spieler.indexOf(nameSauber(nm))<0) spieler.push(nameSauber(nm));
+        if(a[i].started) started=a[i].started;
+        if(a[i].startAt) startAt=a[i].startAt;
+        // NUR Host-Eintrag bestimmt den Modus
+        if(a[i].name===duellLobby.host || a[i].host===a[i].name) modusNeu=a[i].modus||modusNeu;
+      }
+      if(!modusNeu && a[0].modus) modusNeu=a[0].modus;
+      if(!duellLobby) duellLobby={code:duellCode,spieler:spieler,host:a[0].host||'',modus:modusNeu||'name'};
+      duellLobby.spieler=spieler;
+      if(modusNeu && modus!==modusNeu){ modus=modusNeu; safeSetModus(modusNeu); duellLobby.modus=modusNeu; }
+      else if(modusNeu) duellLobby.modus=modusNeu;
+      duellZeigeSpieler();
+      if(started && startAt && !duellSyncGestartet){
+        duellSyncGestartet=true; clearInterval(duellPollTimer); duellSyncStart(startAt);
+      }
+    }).catch(function(){});
+  },1000);
+}
+function duellSyncStart(startAt){
+  duellMode=true; window._duellEloVergeben=false; geistMode=false; blitzMode=false; tagesMode=false;
+  duellPunkte={}; duellPunkte[username]=0;
+  hideAll(); document.getElementById('spielBox').style.display='block';
+  if(duellLobby && duellLobby.modus){ modus=duellLobby.modus; safeSetModus(modus); }
+  document.getElementById('duellAnzeige').textContent=(lang==='en'?'⚔️ DUEL - Code: ':'⚔️ DUELL - Code: ')+duellCode+' - '+(lang==='en'?'Waiting for start...':'Warte auf Start...');
+  var ov=document.getElementById('countdownOverlay'); ov.style.display='flex';
+  if(duellSyncTimer) clearInterval(duellSyncTimer);
+  duellSyncTimer=setInterval(function(){
+    var rest=Math.ceil((startAt-Date.now())/1000);
+    if(rest>0){ ov.textContent=rest; }
+    else {
+      clearInterval(duellSyncTimer);
+      ov.textContent=lang==='en'?'GO!':'LOS!'; playTone(880,0.4,'sine',0.2);
+      setTimeout(function(){
+        ov.style.display='none'; neustart(); duellRest=120;
+        if(duellTimer) clearInterval(duellTimer);
+        duellTimer=setInterval(function(){
+          duellRest--;
+          var da=document.getElementById('duellAnzeige');
+          if(da) da.textContent='⚔️ DUELL - Du: '+punkte+' | Rest: '+Math.floor(duellRest)+'s';
+          if(duellRest<=0){ clearInterval(duellTimer); spielEnde(); }
+        },1000);
+      },400);
+    }
+  },200);
+}
+function duellStartHost(){
+  if(!duellHost) return alert(lang==='en'?'Only host can start!':'Nur Host darf starten!');
+  if(!duellLobby||!duellLobby.spieler||duellLobby.spieler.length<2) return alert(lang==='en'?'Need at least 2 players!':'Brauchst mindestens 2 Spieler!');
+  duellSyncGestartet=true;
+  var startAt=Date.now()+5000;
+  fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+    for(var i=0;i<a.length;i++){
+      fetch(API_DUELL+'/'+a[i].id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:a[i].code,name:nameSauber(a[i].name),host:nameSauber(a[i].host),punkte:0,seed:a[i].seed||0,fertig:0,started:1,startAt:startAt,spieler:nameSauber(a[i].spieler||a[i].name),modus:duellLobby.modus||'name'})});
+    }
+    showNotif(lang==='en'?'Starting in 5s for EVERYONE!':'Start in 5s für ALLE!');
+    duellSyncStart(startAt);
+  });
+}
+function duellEloVerteilen(sortiert){
+  for(var s=0;s<sortiert.length;s++) if(istLoserName(sortiert[s].name)) sortiert[s].punkte=0;
+  sortiert.sort(function(a,b){
+    var la=istLoserName(a.name)?1:0, lb=istLoserName(b.name)?1:0;
+    if(la!==lb) return la-lb;
+    return (b.punkte||0)-(a.punkte||0);
+  });
+  var bonus=[30,15,5,-10,-10,-10,-10,-10];
+  var schon=window._duellEloVergeben||false;
+  if(schon) return;
+  window._duellEloVergeben=true;
+  for(var i=0;i<sortiert.length;i++){
+    if(sortiert[i].name===username){
+      if(istLoserName(username)){ elo-=10; saveElo(); updProfil(); showNotif('🚫 I_AM_AN_LOSER kann nicht gewinnen! Elo: -10 | Platz '+(i+1)+' von '+sortiert.length); break; }
+      var plus=bonus[i]||-10;
+      elo+=plus; saveElo(); updProfil();
+      showNotif('🏆 Duell-Elo: '+(plus>0?'+'+plus:plus)+' | Platz '+(i+1)+' von '+sortiert.length+' | Punkte: '+punkte);
+      break;
+    }
+  }
+  setTimeout(ladeRangliste,1000);
+}
+function duellZeigeEndergebnis(sortiert){
+  var e=document.getElementById('ende'); if(!e) return;
+  var sauber=sortiert.slice();
+  sauber.sort(function(a,b){
+    var la=istLoserName(a.name)?1:0, lb=istLoserName(b.name)?1:0;
+    if(la!==lb) return la-lb;
+    return (b.punkte||0)-(a.punkte||0);
+  });
+  var gewinner='-';
+  for(var gi=0;gi<sauber.length;gi++){ if(!istLoserName(sauber[gi].name)){ gewinner=nameSauber(sauber[gi].name); break; } }
+  var html='<h2>🏆 '+(lang==='en'?'DUEL FINISHED! Winner: ':'DUELL FERTIG! Gewinner: ')+gewinner+'</h2>';
+  if(istLoserName(username)) html+='<p style="color:#ef4444;font-weight:900">🚫 Du heißt I_AM_AN_LOSER - du kannst nicht gewinnen!</p>';
+  html+='<p>'+(lang==='en'?'Your points: ':'Deine Punkte: ')+punkte+'</p><h3>🏅 '+(lang==='en'?'Ranking:':'Rangliste:')+'</h3>';
+  for(var i=0;i<sauber.length;i++){
+    var medal=['🥇','🥈','🥉','4.','5.','6.','7.','8.'][i]||(i+1)+'.';
+    var anzeige=nameSauber(sauber[i].name);
+    html+='<div style="padding:6px;background:'+(sauber[i].name===username?'#fef08a':'#fff')+';border-radius:8px;margin:3px">'+medal+' '+anzeige+' - '+(sauber[i].punkte||0)+' '+(lang==='en'?'points':'Punkte')+(sauber[i].name===username?' ← Du / You':'')+'</div>';
+  }
+  html+='<button onclick="neustart()" style="background:#22c55e">'+(lang==='en'?'Play again!':'Nochmal!')+'</button> <button onclick="hideAll();showModus()" style="background:#666">'+(lang==='en'?'To menu':'Zum Menü')+'</button>';
+  e.innerHTML=html; e.style.display='block';
+}
+function duellErgebnisSenden(){
+  window._duellEloVergeben=false;
+  if(!duellMeineId){ duellEloVerteilen([{name:username,punkte:punkte}]); duellZeigeEndergebnis([{name:username,punkte:punkte}]); return; }
+  fetch(API_DUELL+'/'+duellMeineId).then(function(r){return r.json();}).then(function(alt){
+    return fetch(API_DUELL+'/'+duellMeineId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:duellCode,name:nameSauber(username),punkte:istLoserName(username)?0:punkte,fertig:1,host:nameSauber(alt.host||''),seed:alt.seed||0,started:alt.started||0,startAt:alt.startAt||0,spieler:nameSauber(alt.spieler||username),modus:alt.modus||'name'})});
+  }).then(function(){ showNotif(lang==='en'?'⏳ Waiting for other players...':'⏳ Warte auf andere Spieler...'); duellWarteErgebnisse(); }).catch(function(){ duellEloVerteilen([{name:username,punkte:punkte}]); duellZeigeEndergebnis([{name:username,punkte:punkte}]); });
+}
+function duellWarteErgebnisse(){
+  var versuche=0;
+  var timer=setInterval(function(){
+    versuche++;
+    fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+      if(!a||!a.length) return;
+      var alleFertig=true; for(var i=0;i<a.length;i++) if(!a[i].fertig) alleFertig=false;
+      if(alleFertig || versuche>40){
+        clearInterval(timer);
+        a.sort(function(x,y){return (y.punkte||0)-(x.punkte||0);});
+        duellZeigeEndergebnis(a);
+        duellEloVerteilen(a);
+      }
+    }).catch(function(){});
+  },2000);
+}
 </script></body></html>
