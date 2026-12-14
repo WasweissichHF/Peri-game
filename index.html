@@ -2887,4 +2887,238 @@ hideAll = function(){
   _origHideAllEN();
   if(window.lang==='en') setTimeout(translatePageSafe, 60);
 };
+// ===== FIX: Rubbellos nur im Shop + richtig Englisch + echtes Gemisch + echter Wisch-Sound =====
+
+// 1. Rubbellos-Button AUS dem Hauptmenü raus, NUR im Shop lassen
+(function(){
+  var m=document.getElementById('btnLottoModus');
+  if(m) m.remove();
+  var s=document.getElementById('btnLottoShop');
+  // Falls im Shop 2x da, alle bis auf einen löschen
+  var shop=document.getElementById('shopBox');
+  if(shop){
+    var alle=shop.querySelectorAll('#btnLottoShop');
+    for(var i=1;i<alle.length;i++) alle[i].remove();
+  }
+})();
+// Und verhindern, dass er wieder ins Menü kommt
+var _origLottoButtonFix2 = lottoButtonFix;
+lottoButtonFix = function(){
+  var m=document.getElementById('btnLottoModus'); if(m) m.remove();
+  var shop=document.getElementById('shopBox'); if(!shop) return;
+  var alle=shop.querySelectorAll('#btnLottoShop');
+  for(var i=1;i<alle.length;i++) alle[i].remove();
+  var btn=shop.querySelector('#btnLottoShop');
+  if(!btn){
+    btn=document.createElement('button');
+    btn.id='btnLottoShop';
+    btn.textContent=lang==='en' ? '🎫 SCRATCH CARD - 50 Coins' : '🎫 RUBBELLOS - 50 Münzen';
+    btn.style.background='#ec4899';
+    btn.onclick=function(){ zeigeLotto(); };
+    shop.appendChild(btn);
+  } else {
+    btn.textContent=lang==='en' ? '🎫 SCRATCH CARD - 50 Coins' : '🎫 RUBBELLOS - 50 Münzen';
+  }
+  // Vor Zurück schieben, nicht dahinter
+  var btns=shop.querySelectorAll('button'); var zurueck=null;
+  for(var j=0;j<btns.length;j++){
+    if((btns[j].textContent||'').indexOf('Zurück')>=0 || (btns[j].textContent||'').indexOf('Back')>=0){ zurueck=btns[j]; break; }
+  }
+  if(zurueck && btn.nextSibling!==zurueck) shop.insertBefore(btn, zurueck);
+};
+
+// 2. Echter Wisch-Sound: weich, leise, folgt dem Finger - kein Knistern mehr
+var _letzterWisch=0;
+function sndWisch2(geschwindigkeit){
+  if(!soundAn) return;
+  try{
+    var jetzt=Date.now();
+    if(jetzt-_letzterWisch<90) return; // nicht zu oft, sonst knistert es
+    _letzterWisch=jetzt;
+    soundUnlock();
+    if(!_audioCtx2) _audioCtx2=new (window.AudioContext||window.webkitAudioContext)();
+    // Weiches Rauschen: Tiefpass statt Hochpass, viel leiser
+    var len=Math.floor(_audioCtx2.sampleRate*0.15);
+    var buf=_audioCtx2.createBuffer(1, len, _audioCtx2.sampleRate);
+    var d=buf.getChannelData(0);
+    var last=0;
+    for(var i=0;i<len;i++){
+      // Gefiltertes Rauschen = weich, wie Papier, nicht wie Störgeräusch
+      var white=Math.random()*2-1;
+      last=(last+0.02*white)/1.02;
+      d[i]=last*3.5;
+    }
+    var src=_audioCtx2.createBufferSource(); src.buffer=buf;
+    var filt=_audioCtx2.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=900+Math.random()*400;
+    var g=_audioCtx2.createGain();
+    var laut=Math.min(0.12, 0.04+(geschwindigkeit||0)*0.002);
+    g.gain.setValueAtTime(laut, _audioCtx2.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, _audioCtx2.currentTime+0.15);
+    src.connect(filt); filt.connect(g); g.connect(_audioCtx2.destination);
+    src.start();
+  }catch(e){}
+}
+// Alten harten Sound ersetzen
+snd = function(name){
+  if(name==='rubbel'){ sndWisch2(30); return; }
+  // Alle anderen Sounds bleiben wie sie sind
+  if(typeof _origSnd==='function') _origSnd(name);
+};
+
+// 3. Gewinn VORHER ziehen, mit echtem Namen: Welches Gemisch / Karte / Isotop / Skin?
+function lottoZufallsGewinn2(){
+  var r=Math.random()*100;
+  if(r<30) return {text:L('🪙 20 Münzen','🪙 20 Coins'), typ:'muenzen', wert:20};
+  if(r<50) return {text:L('🪙 50 Münzen','🪙 50 Coins'), typ:'muenzen', wert:50};
+  if(r<65) return {text:L('🪙 150 Münzen','🪙 150 Coins'), typ:'muenzen', wert:150};
+  if(r<75) return {text:L('⭐ 5 Sterne','⭐ 5 Stars'), typ:'sterne', wert:5};
+  if(r<83){
+    // Karte: direkt ein echtes Element ziehen
+    var el=E[Math.floor(Math.random()*E.length)];
+    var nm=eName(el);
+    return {text:L('🃏 Karte: ','🃏 Card: ')+nm, typ:'karte', wert:1, detail:el[0]};
+  }
+  if(r<90){
+    // Gemisch: direkt ein echtes Gemisch ziehen + Name merken
+    var gg=GEMISCHE_LISTE[Math.floor(Math.random()*GEMISCHE_LISTE.length)];
+    var gname=gg[0]+' ('+gg[1]+')';
+    return {text:L('🧪 Gemisch: ','🧪 Mixture: ')+gname, typ:'gemisch', wert:1, detail:gname, detailFormel:gg[1], detailEmoji:gg[3]};
+  }
+  if(r<95){
+    var ii=ISOTOPE_LISTE[Math.floor(Math.random()*ISOTOPE_LISTE.length)];
+    return {text:L('☢️ Isotop: ','☢️ Isotope: ')+ii.name, typ:'isotop', wert:1, detail:ii.name, detailEl:ii.el, detailMass:ii.mass};
+  }
+  if(r<98){
+    var sk=SKINS[Math.floor(Math.random()*SKINS.length)];
+    return {text:L('🎨 Skin: ','🎨 Skin: ')+sk[0], typ:'skin', wert:1, detail:sk[0]};
+  }
+  return {text:L('💰 JACKPOT 1000 Münzen!','💰 JACKPOT 1000 Coins!'), typ:'muenzen', wert:1000};
+}
+
+// 4. Rubbellos-Popup komplett auf Englisch, wenn EN an ist
+function zeigeLotto(){
+  var alt=document.getElementById('lottoOverlay'); if(alt) alt.remove();
+  lottoAbgeholt=false; lottoGewinn=lottoZufallsGewinn2();
+  var div=document.createElement('div');
+  div.id='lottoOverlay';
+  div.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px';
+  div.innerHTML='<div style="background:#fff;color:#111;padding:18px;border-radius:18px;max-width:360px;width:100%;text-align:center">'
+    +'<h2>'+L('🎫 RUBBELLOS','🎫 SCRATCH CARD')+'</h2><p>'+L('50 Münzen | Mit dem Finger wischen, nicht tippen!','50 Coins | Swipe with your finger, do not tap!')+'</p>'
+    +'<div style="position:relative;width:100%;height:150px;border-radius:12px;border:3px solid #f59e0b;overflow:hidden;background:#fef08a">'
+    +'<canvas id="lottoPreisCanvas" width="300" height="150" style="position:absolute;top:0;left:0;width:100%;height:100%"></canvas>'
+    +'<canvas id="lottoCanvas" width="300" height="150" style="position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none"></canvas>'
+    +'</div>'
+    +'<p id="lottoText" style="font-weight:800">'+L('👆 Wisch mit dem Finger drüber!','👆 Swipe with your finger!')+'</p>'
+    +'<p id="lottoProzent">0% '+L('freigerubbelt','scratched off')+'</p>'
+    +'<button id="lottoKaufenBtn" style="background:#22c55e">'+L('🎫 Los kaufen - 50 Münzen','🎫 Buy ticket - 50 Coins')+'</button> '
+    +'<button onclick="lottoSchliessen()" style="background:#666">'+L('Schließen','Close')+'</button></div>';
+  document.body.appendChild(div);
+  document.getElementById('lottoKaufenBtn').onclick=function(){ lottoKaufen(); };
+  lottoMaleCover();
+}
+function lottoMaleCover(){
+  var pc=document.getElementById('lottoPreisCanvas'); if(pc){
+    var pctx=pc.getContext('2d');
+    pctx.clearRect(0,0,pc.width,pc.height);
+    pctx.fillStyle='#fef08a'; pctx.fillRect(0,0,pc.width,pc.height);
+    pctx.fillStyle='#111'; pctx.font='bold 19px Arial'; pctx.textAlign='center';
+    pctx.fillText(lottoGewinn.text, pc.width/2, pc.height/2+8);
+    pctx.font='bold 13px Arial'; pctx.fillText(L('Rubbel mich frei!','Scratch me!'), pc.width/2, pc.height/2+32);
+  }
+  var cv=document.getElementById('lottoCanvas'); if(!cv) return;
+  var ctx=cv.getContext('2d');
+  ctx.globalCompositeOperation='source-over';
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#c0c0c0'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#888'; ctx.font='bold 20px Arial'; ctx.textAlign='center';
+  ctx.fillText(L('🎫 RUBBELN 🎫','🎫 SCRATCH 🎫'), cv.width/2, cv.height/2+8);
+  lottoRubbelAktivieren();
+}
+function lottoRubbelAktivieren(){
+  var cv=document.getElementById('lottoCanvas'); if(!cv) return;
+  var ctx=cv.getContext('2d');
+  var malt=false; var letzter=null; var letzteZeit=0;
+  function pos(ev){
+    var r=cv.getBoundingClientRect();
+    var p=ev.touches?ev.touches[0]:ev;
+    return {x:(p.clientX-r.left)*(cv.width/r.width), y:(p.clientY-r.top)*(cv.height/r.height)};
+  }
+  function rubbel(ev){
+    if(!malt) return;
+    ev.preventDefault();
+    var p=pos(ev);
+    var jetzt=Date.now();
+    var geschw=0;
+    if(letzter){ geschw=Math.sqrt(Math.pow(p.x-letzter.x,2)+Math.pow(p.y-letzter.y,2))/(Math.max(1, jetzt-letzteZeit))*100; }
+    letzteZeit=jetzt;
+    ctx.globalCompositeOperation='destination-out';
+    ctx.lineWidth=44; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.strokeStyle='rgba(0,0,0,1)';
+    if(letzter){ ctx.beginPath(); ctx.moveTo(letzter.x, letzter.y); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(p.x,p.y,22,0,Math.PI*2); ctx.fill(); }
+    letzter=p;
+    ctx.globalCompositeOperation='source-over';
+    sndWisch2(geschw);
+    lottoProzentBerechnen();
+  }
+  cv.addEventListener('pointerdown', function(ev){ malt=true; letzter=null; rubbel(ev); });
+  cv.addEventListener('pointermove', rubbel);
+  cv.addEventListener('pointerup', function(){ malt=false; letzter=null; });
+  cv.addEventListener('pointercancel', function(){ malt=false; letzter=null; });
+  cv.addEventListener('touchstart', function(ev){ malt=true; letzter=null; rubbel(ev); }, {passive:false});
+  cv.addEventListener('touchmove', rubbel, {passive:false});
+  cv.addEventListener('touchend', function(){ malt=false; letzter=null; });
+}
+function lottoProzentBerechnen(){
+  var cv=document.getElementById('lottoCanvas'); if(!cv) return;
+  try{
+    var ctx=cv.getContext('2d');
+    var dat=ctx.getImageData(0,0,cv.width,cv.height).data;
+    var frei=0, gesamt=0;
+    for(var i=3;i<dat.length;i+=16){ gesamt++; if(dat[i]===0) frei++; }
+    var prozent=Math.min(100, Math.round(frei/gesamt*100));
+    var el=document.getElementById('lottoProzent');
+    if(el) el.textContent=prozent+'% '+L('freigerubbelt','scratched off');
+    if(prozent>=60 && !lottoAbgeholt){
+      lottoAbgeholt=true;
+      var t=document.getElementById('lottoText');
+      if(t) t.textContent=L('🎉 GEWINN: ','🎉 WIN: ')+lottoGewinn.text+L(' — Tippe auf Einsammeln!',' — Tap Collect!');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      snd('lotto');
+      var btn=document.getElementById('lottoKaufenBtn');
+      if(btn){ btn.textContent=L('🎉 Einsammeln!','🎉 Collect!'); btn.style.background='#22c55e'; btn.onclick=function(){ lottoEinsammeln(); }; }
+    }
+  }catch(e){}
+}
+function lottoKaufen(){
+  if(muenzen<50) return alert(L('Nicht genug Münzen! Du brauchst 50.','Not enough coins! You need 50.'));
+  showNotif(L('🎫 Los ist bereit! Rubbel es frei!','🎫 Ticket is ready! Scratch it!'));
+  snd('kaufen');
+  var btn=document.getElementById('lottoKaufenBtn');
+  if(btn){ btn.textContent=L('👆 Jetzt rubbeln!','👆 Scratch now!'); btn.onclick=function(){ showNotif(L('Rubbel mit dem Finger über das graue Feld!','Scratch with your finger over the grey field!')); }; }
+}
+function lottoEinsammeln(){
+  var g=lottoGewinn; if(!g) return;
+  // Genau das einsammeln, was auf dem Los stand - nicht neu würfeln!
+  if(g.typ==='muenzen'){ muenzen+=g.wert; }
+  else if(g.typ==='sterne'){ sterne+=g.wert; }
+  else if(g.typ==='karte'){ if(g.detail){ karten.push({n:g.detail, r:'normal'}); } }
+  else if(g.typ==='gemisch'){ gemische.push({name:g.detail, formel:g.detailFormel||g.detail, rar:'normal', emoji:g.detailEmoji||'🧪'}); }
+  else if(g.typ==='isotop'){ isotope.push({name:g.detail, rar:'normal', el:g.detailEl||'?', mass:g.detailMass||0}); }
+  else if(g.typ==='skin'){ if(skins.indexOf(g.detail)<0) skins.push(g.detail); }
+  muenzen=Math.max(0, muenzen-50);
+  saveW(); updW(); updProfil();
+  showNotif(L('🎉 Gewinn eingesammelt: ','🎉 Win collected: ')+g.text);
+  snd('win');
+  setTimeout(lottoSchliessen, 700);
+}
+function lottoSchliessen(){
+  var el=document.getElementById('lottoOverlay'); if(el) el.remove();
+  try{ showModus(); }catch(e){
+    hideAll(); var mb=document.getElementById('modusBox'); if(mb) mb.style.display='block';
+  }
+  // Nach dem Schließen: Menü-Button darf NICHT wieder auftauchen
+  var m=document.getElementById('btnLottoModus'); if(m) m.remove();
+  lottoButtonFix();
+}
 </script></body></html>
