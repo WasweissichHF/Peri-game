@@ -1483,6 +1483,91 @@ duellErstellen = function(){
   duellSyncGestartet=false;
   _origDuellErstellen();
 };
+// ===== FIX: Profilee + Isotopess - nie wieder Doppel-Buchstabe =====
+
+// 1. Kaputte Texte sofort reparieren, egal wo sie stehen
+function repariereDoppelBuchstaben(){
+  try{
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while(node=walker.nextNode()){
+      var t=node.nodeValue;
+      if(!t) continue;
+      var neu=t;
+      neu=neu.split('Profilee').join('Profile');
+      neu=neu.split('Profileee').join('Profile');
+      neu=neu.split('Isotopess').join('Isotopes');
+      neu=neu.split('Isotopesss').join('Isotopes');
+      neu=neu.split('Mixtures / Isotopess').join('Mixtures / Isotopes');
+      if(neu!==t) node.nodeValue=neu;
+      // Original auch reparieren, damit es nicht wieder kommt
+      if(node._origEN!==undefined){
+        node._origEN=node._origEN.split('Profilee').join('Profile').split('Isotopess').join('Isotopes');
+      }
+      if(node._origEN2!==undefined){
+        node._origEN2=node._origEN2.split('Profilee').join('Profile').split('Isotopess').join('Isotopes');
+      }
+    }
+    // Die 2 Buttons direkt per ID setzen, nicht über den Übersetzer
+    var p=document.getElementById('btnProfil');
+    if(p) p.textContent=lang==='en' ? '👤 Profile' : '👤 Profil';
+  }catch(e){}
+}
+
+// 2. Übersetzer: NUR noch ganzer Text, nie Teilwort!
+// Vorher: split('Profil') in 'Profile' -> Profilee
+// Jetzt: Nur wenn der ganze Text GENAU 'Profil' ist, wird er zu 'Profile'
+var _alteTranslate = translatePageSafe;
+translatePageSafe = function(){
+  try{
+    if(typeof T_EN_ALL==='undefined'){ _alteTranslate(); return; }
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
+      var p=node.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
+      var tag=p.tagName;
+      if(tag==='SCRIPT'||tag==='STYLE'||tag==='CANVAS'||tag==='NOSCRIPT'||tag==='TEXTAREA'||tag==='INPUT'||tag==='SELECT') return NodeFilter.FILTER_REJECT;
+      if(!node.nodeValue||!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }}, false);
+    var node;
+    while(node=walker.nextNode()){
+      if(node._origEN2===undefined) node._origEN2=node.nodeValue;
+      var orig=node._origEN2;
+      if(window.lang!=='en'){ node.nodeValue=orig; continue; }
+      var trim=orig.trim();
+      // NUR exakter Treffer!
+      if(T_EN_ALL[trim]){
+        node.nodeValue=orig.replace(trim, T_EN_ALL[trim]);
+      } else if(trim==='👤 Profil'){
+        node.nodeValue='👤 Profile';
+      } else if(trim==='Profil'){
+        node.nodeValue='Profile';
+      } else if(trim.indexOf('LAB -')>=0 && trim.indexOf('Isotope')>=0){
+        // LAB-Button extra sicher, ohne Teilwort-Fehler
+        node.nodeValue='🧪 LAB - Mixtures + Isotopes';
+      } else if(trim.indexOf('Gemische / Isotope')>=0){
+        node.nodeValue='Mixtures / Isotopes';
+      } else {
+        // Sonst: gar nichts machen, statt Teilwort zu ersetzen
+        node.nodeValue=orig;
+      }
+    }
+  }catch(e){}
+  repariereDoppelBuchstaben();
+};
+
+// 3. Bei jedem Sprach-Wechsel sofort reparieren
+var _origSetLangFix = setLang;
+setLang = function(l){
+  _origSetLangFix(l);
+  repariereDoppelBuchstaben();
+  // LAB-Button + Profil-Button nochmal direkt setzen, weil die am öftesten kaputt gehen
+  var p=document.getElementById('btnProfil');
+  if(p) p.textContent=l==='en' ? '👤 Profile' : '👤 Profil';
+  setTimeout(repariereDoppelBuchstaben, 100);
+  setTimeout(repariereDoppelBuchstaben, 400);
+};
+// Beim Laden auch 1x reparieren, falls es schon kaputt gespeichert ist
+setTimeout(repariereDoppelBuchstaben, 500);
 // ============================================================
 // ALLES IN EINEM - MARKT + ACCOUNT + NAMEN + DUELL + ENGLISH + LABOR
 // Vor SCRIPT-Ende kleben
