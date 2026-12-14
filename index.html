@@ -1638,6 +1638,23 @@ function ersetzeMitWortgrenze(text, dict){
   var neu=text;
   for(var i=0;i<keys.length;i++){
     var de=keys[i], en=dict[de];
+    if(de===en) continue;
+    var idx=neu.indexOf(de);
+    while(idx>=0){
+      var vor=idx>0 ? neu[idx-1] : ' ';
+      var nach=idx+de.length<neu.length ? neu[idx+de.length] : ' ';
+      var vorOk = !/[A-Za-zÄÖÜäöü]/.test(vor);
+      var nachOk = !/[A-Za-zÄÖÜäöü]/.test(nach);
+      if(vorOk && nachOk){
+        neu=neu.slice(0,idx)+en+neu.slice(idx+de.length);
+        idx=neu.indexOf(de, idx+en.length);
+      } else {
+        idx=neu.indexOf(de, idx+1);
+      }
+    }
+  }
+  return neu;
+}
 function translateFix2(){
   try{
     var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
@@ -1665,27 +1682,6 @@ function translateFix2(){
     var p2=document.getElementById('btnProfil'); if(p2) p2.textContent=lang==='en' ? '👤 Profile' : '👤 Profil';
   }catch(e){}
 }
-      var nach=idx+de.length<neu.length ? neu[idx+de.length] : ' ';
-      // Nur ersetzen, wenn davor UND danach KEIN Buchstabe steht
-      // "Profil" in "Profile" -> nach='e' = Buchstabe -> NICHT ersetzen -> kein Profilee mehr
-      // "Münzen" in "100 Münzen |" -> nach=' ' -> ersetzen -> Sterne/Münzen gehen wieder
-      var vorOk = !/[A-Za-zÄÖÜäöü]/.test(vor);
-      var nachOk = !/[A-Za-zÄÖÜäöü]/.test(nach);
-      if(vorOk && nachOk){
-        neu=neu.slice(0,idx)+en+neu.slice(idx+de.length);
-        idx=neu.indexOf(de, idx+en.length);
-      } else {
-        idx=neu.indexOf(de, idx+1);
-      }
-    }
-  }
-  return neu;
-}
-function translateFix2(){
-  try{
-    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
-      var p=node.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER
-
 // ============================================================
 // ALLES IN EINEM - MARKT + ACCOUNT + NAMEN + DUELL + ENGLISH + LABOR
 // Vor SCRIPT-Ende kleben
