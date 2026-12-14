@@ -2076,4 +2076,186 @@ function duellWarteErgebnisse(){
     }).catch(function(){});
   },2000);
 }
+// ===== ACCOUNT: Umbenennen + Löschen + I_AM_AN_LOSER Popup + EN =====
+function L(de, en){ return (window.lang==='en' ? en : de); }
+
+var T_EN_ACCOUNT = {
+  'Umbenennen':'Rename','Account umbenennen':'Rename account','Account löschen':'Delete account',
+  'Profil':'Profile','Einstellungen':'Settings',
+  'Sie haben einen anstößigen Namen gewählt und heißen deswegen I_AM_AN_LOSER. Wollen Sie sich umbenennen?':'You chose an offensive name, so you are called I_AM_AN_LOSER. Do you want to rename yourself?',
+  'Wollen Sie sich umbenennen?':'Do you want to rename yourself?',
+  'Ja':'Yes','Nein':'No',
+  'Neuer Name:':'New name:','Neuen Namen eingeben:':'Enter new name:',
+  'Name geändert!':'Name changed!','Name ist schon vergeben!':'Name already taken!',
+  'Der Name ist nicht erlaubt.':'That name is not allowed.',
+  'Account wirklich löschen? Alles geht verloren: Münzen, Karten, Elo!':'Really delete account? Everything will be lost: coins, cards, Elo!',
+  'Account gelöscht!':'Account deleted!',
+  'Abbrechen':'Cancel','Löschen':'Delete','Speichern':'Save'
+};
+function translateAccount(){
+  try{
+    if(window.T_EN){
+      for(var k in T_EN_ACCOUNT) T_EN[k]=T_EN_ACCOUNT[k];
+    }
+    if(typeof translatePage==='function') translatePage();
+  }catch(e){}
+}
+
+// --- Loser-Popup ---
+function zeigeLoserPopup(){
+  if(String(username||'')!=='I_AM_AN_LOSER') return;
+  if(document.getElementById('loserPopup')) return;
+  if(window._loserPopupNein) return; // Nein wurde schon gedrückt in dieser Session
+  var div=document.createElement('div');
+  div.id='loserPopup';
+  div.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
+  div.innerHTML='<div style="background:#fff;color:#111;padding:20px;border-radius:16px;max-width:360px;text-align:center">'
+    +'<h2 style="margin:0 0 10px">🚫 I_AM_AN_LOSER</h2>'
+    +'<p style="font-weight:700">'+L('Sie haben einen anstößigen Namen gewählt und heißen deswegen I_AM_AN_LOSER. Wollen Sie sich umbenennen?','You chose an offensive name, so you are called I_AM_AN_LOSER. Do you want to rename yourself?')+'</p>'
+    +'<button onclick="loserUmbenennenJa()" style="background:#22c55e;margin:4px">'+L('Ja','Yes')+'</button> '
+    +'<button onclick="loserUmbenennenNein()" style="background:#666;margin:4px">'+L('Nein','No')+'</button>'
+    +'</div>';
+  document.body.appendChild(div);
+}
+function loserUmbenennenNein(){
+  var el=document.getElementById('loserPopup'); if(el) el.remove();
+  window._loserPopupNein=true; // In dieser Session nicht mehr nerven
+}
+function loserUmbenennenJa(){
+  var el=document.getElementById('loserPopup'); if(el) el.remove();
+  accountUmbenennen(true);
+}
+
+// --- Umbenennen ---
+function accountUmbenennen(istLoser){
+  var neu=prompt(L('Neuen Namen eingeben:','Enter new name:'), '');
+  if(!neu) return;
+  neu=neu.trim();
+  if(neu.length<3) return alert(L('Name min. 3 Zeichen!','Name min. 3 chars!'));
+  // Neuer Name darf wieder nicht anstößig sein
+  if(typeof nameIstAnstoessig==='function' && nameIstAnstoessig(neu)){
+    return alert(L('Der Name ist nicht erlaubt. Du bleibst I_AM_AN_LOSER.','That name is not allowed. You stay I_AM_AN_LOSER.'));
+  }
+  if(typeof nameSauber==='function') neu=nameSauber(neu);
+  fetch(API_USER).then(function(r){return r.json();}).then(function(a){
+    var schon=false;
+    if(a) for(var i=0;i<a.length;i++){
+      if(String(a[i].name||'').trim().toLowerCase()===neu.toLowerCase() && String(a[i].name||'')!==username){ schon=true; break; }
+    }
+    if(schon) return alert(L('Name ist schon vergeben!','Name already taken!'));
+    // In MockAPI umbenennen
+    return fetch(API_USER+'?name='+encodeURIComponent(username)).then(function(r){return r.json();}).then(function(gefundene){
+      var alter=gefundene&&gefundene[0]?gefundene[0]:null;
+      var altName=username;
+      username=neu;
+      try{ localStorage.setItem('periUsername',neu); }catch(e){}
+      // Altes lokales Save auf neuen Namen kopieren
+      try{
+        var altKey='periW_'+altName; var neuKey='periW_'+neu;
+        var dat=localStorage.getItem(altKey);
+        if(dat) localStorage.setItem(neuKey,dat);
+      }catch(e){}
+      if(alter){
+        return fetch(API_USER+'/'+alter.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',name:neu,pass:alter.pass,Score:alter.Score||alter.elo||1000})});
+      }
+    }).then(function(){
+      window._loserPopupNein=false;
+      if(typeof updProfil==='function') updProfil();
+      if(typeof updW==='function') updW();
+      if(typeof ladeRangliste==='function') ladeRangliste();
+      showNotif('✅ '+L('Name geändert! Du heißt jetzt ','Name changed! You are now ')+neu);
+      // Falls wir aus dem Loser-Popup kamen, kein Popup mehr
+      var el=document.getElementById('loserPopup'); if(el) el.remove();
+    });
+  }).catch(function(){ alert(L('Keine Verbindung zum Server!','No connection to server!')); });
+}
+
+// --- Account löschen ---
+function accountLoeschen(){
+  if(!confirm(L('Account wirklich löschen? Alles geht verloren: Münzen, Karten, Elo!','Really delete account? Everything will be lost: coins, cards, Elo!'))) return;
+  if(!confirm(L('Wirklich? Das kann nicht rückgängig gemacht werden!','Really? This cannot be undone!'))) return;
+  fetch(API_USER+'?name='+encodeURIComponent(username)).then(function(r){return r.json();}).then(function(a){
+    var promises=[];
+    if(a) for(var i=0;i<a.length;i++) promises.push(fetch(API_USER+'/'+a[i].id,{method:'DELETE'}));
+    return Promise.all(promises);
+  }).then(function(){
+    try{
+      localStorage.removeItem('periUsername');
+      localStorage.removeItem('periW_'+username);
+      localStorage.removeItem('periElo');
+    }catch(e){}
+    username=''; logged=false; gast=false;
+    window._loserPopupNein=false;
+    hideAll();
+    var ab=document.getElementById('accountBox'); if(ab) ab.style.display='block';
+    showNotif('🗑️ '+L('Account gelöscht!','Account deleted!'));
+  }).catch(function(){
+    // Auch wenn Server nicht geht, lokal ausloggen
+    username=''; logged=false;
+    hideAll();
+    var ab2=document.getElementById('accountBox'); if(ab2) ab2.style.display='block';
+  });
+}
+
+// --- Buttons automatisch in Profil + Einstellungen einbauen ---
+function accountButtonsEinbauen(){
+  // ProfilBox
+  var profil=document.getElementById('profilBox');
+  if(profil && !document.getElementById('btnUmbenennenProfil')){
+    var b1=document.createElement('button');
+    b1.id='btnUmbenennenProfil'; b1.textContent=L('✏️ Umbenennen','✏️ Rename'); b1.style.background='#0ea5e9';
+    b1.onclick=function(){ accountUmbenennen(false); };
+    var b2=document.createElement('button');
+    b2.id='btnLoeschenProfil'; b2.textContent=L('🗑️ Account löschen','🗑️ Delete account'); b2.style.background='#ef4444';
+    b2.onclick=function(){ accountLoeschen(); };
+    profil.appendChild(b1); profil.appendChild(b2);
+  }
+  // SettingsBox
+  var set=document.getElementById('settingsBox');
+  if(set && !document.getElementById('btnUmbenennenSettings')){
+    var b3=document.createElement('button');
+    b3.id='btnUmbenennenSettings'; b3.textContent=L('✏️ Umbenennen','✏️ Rename'); b3.style.background='#0ea5e9';
+    b3.onclick=function(){ accountUmbenennen(false); };
+    var b4=document.createElement('button');
+    b4.id='btnLoeschenSettings'; b4.textContent=L('🗑️ Account löschen','🗑️ Delete account'); b4.style.background='#ef4444';
+    b4.onclick=function(){ accountLoeschen(); };
+    set.appendChild(b3); set.appendChild(b4);
+  }
+  // Texte für die neuen Buttons übersetzen, wenn EN an ist
+  if(window.lang==='en') translateAccount();
+}
+
+// --- Hooks: Popup nach Login + Buttons bei jedem Screen-Wechsel ---
+var _origShowModus2 = showModus;
+showModus = function(){
+  _origShowModus2();
+  accountButtonsEinbauen();
+  if(String(username||'')==='I_AM_AN_LOSER'){
+    setTimeout(zeigeLoserPopup, 600);
+  }
+};
+var _origZeigeProfil2 = zeigeProfil;
+zeigeProfil = function(){
+  _origZeigeProfil2();
+  accountButtonsEinbauen();
+  if(String(username||'')==='I_AM_AN_LOSER'){
+    setTimeout(zeigeLoserPopup, 400);
+  }
+};
+// Beim Laden: wenn schon eingeloggt und Loser, Popup zeigen
+setTimeout(function(){
+  accountButtonsEinbauen();
+  if(String(username||'')==='I_AM_AN_LOSER') zeigeLoserPopup();
+}, 800);
+// EN: neue Texte mit übersetzen, wenn Sprache gewechselt wird
+var _origSetLang2 = setLang;
+setLang = function(l){
+  _origSetLang2(l);
+  // Button-Texte neu setzen, weil sie per JS erzeugt wurden
+  var b1=document.getElementById('btnUmbenennenProfil'); if(b1) b1.textContent=L('✏️ Umbenennen','✏️ Rename');
+  var b2=document.getElementById('btnLoeschenProfil'); if(b2) b2.textContent=L('🗑️ Account löschen','🗑️ Delete account');
+  var b3=document.getElementById('btnUmbenennenSettings'); if(b3) b3.textContent=L('✏️ Umbenennen','✏️ Rename');
+  var b4=document.getElementById('btnLoeschenSettings'); if(b4) b4.textContent=L('🗑️ Account löschen','🗑️ Delete account');
+  setTimeout(translateAccount, 100);
+};
 </script></body></html>
