@@ -2258,4 +2258,304 @@ setLang = function(l){
   var b4=document.getElementById('btnLoeschenSettings'); if(b4) b4.textContent=L('🗑️ Account löschen','🗑️ Delete account');
   setTimeout(translateAccount, 100);
 };
+// ===== FIX: Alles pro Account + Sounds + Spam-Packs + Rubbellos =====
+
+// ---------- 1. Wallet wirklich komplett pro Account ----------
+function walletReset2(){
+  muenzen=0; sterne=0; tokens=0; schutz=0; revive=0;
+  karten=[]; gemische=[]; isotope=[];
+  skins=['normal']; skin='normal';
+  avatar='🦊'; goldName=false; rainbowName=false;
+  missions={gespielt:0,richtig:0};
+  bestStreak=0; curStreak=0;
+  marktPreise={}; marktHistory={};
+  try{
+    localStorage.setItem('periAvatar','🦊');
+    localStorage.setItem('periGoldName','0');
+    localStorage.setItem('periRainbowName','0');
+  }catch(e){}
+}
+var _origSaveW2 = saveW;
+function saveW(){
+  if(!username) return;
+  try{
+    localStorage.setItem(wk(username), JSON.stringify({
+      m:muenzen, s:sterne, t:tokens, sch:schutz, rv:revive,
+      sk:skins, k:karten, g:gemische, iso:isotope,
+      mp:marktPreise, mh:marktHistory,
+      av:avatar, gn:goldName?1:0, rn:rainbowName?1:0, sk2:skin
+    }));
+    try{ localStorage.setItem('periAvatar', avatar); }catch(e){}
+    try{ localStorage.setItem('periGoldName', goldName?'1':'0'); }catch(e){}
+    try{ localStorage.setItem('periRainbowName', rainbowName?'1':'0'); }catch(e){}
+  }catch(e){}
+}
+function loadW(u){
+  walletReset2();
+  try{
+    var w=JSON.parse(localStorage.getItem(wk(u))||'null');
+    if(w){
+      muenzen=w.m||0; sterne=w.s||0; tokens=w.t||0; schutz=w.sch||0; revive=w.rv||0;
+      skins=w.sk||['normal']; skin=w.sk2||'normal';
+      karten=(w.k||[]).map(function(k){ return typeof k==='number' ? {n:k,r:'normal'} : k; });
+      gemische=w.g||[]; isotope=w.iso||[];
+      marktPreise=w.mp||{}; marktHistory=w.mh||{};
+      avatar=w.av||'🦊'; goldName=!!w.gn; rainbowName=!!w.rn;
+      try{ localStorage.setItem('periAvatar', avatar); }catch(e){}
+      try{ localStorage.setItem('periGoldName', goldName?'1':'0'); }catch(e){}
+      try{ localStorage.setItem('periRainbowName', rainbowName?'1':'0'); }catch(e){}
+    }
+  }catch(e){}
+}
+
+// ---------- 2. SOUND: Jeder Button / jede Funktion eigener Sound ----------
+var _audioCtx2=null;
+function soundUnlock(){
+  try{
+    if(!_audioCtx2) _audioCtx2=new (window.AudioContext||window.webkitAudioContext)();
+    if(_audioCtx2.state==='suspended') _audioCtx2.resume();
+    if(window.audioCtx && window.audioCtx.state==='suspended') window.audioCtx.resume();
+  }catch(e){}
+}
+function playTone2(freq, dauer, typ, laut, wann){
+  if(!soundAn) return;
+  soundUnlock();
+  try{
+    if(!_audioCtx2) _audioCtx2=new (window.AudioContext||window.webkitAudioContext)();
+    var t=_audioCtx2.currentTime+(wann||0);
+    var o=_audioCtx2.createOscillator(), g=_audioCtx2.createGain();
+    o.type=typ||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(laut||0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+(dauer||0.15));
+    o.connect(g); g.connect(_audioCtx2.destination);
+    o.start(t); o.stop(t+(dauer||0.15));
+  }catch(e){}
+}
+// Jeder Sound hat eigene Melodie
+function snd(name){
+  if(!soundAn) return;
+  soundUnlock();
+  if(name==='klick'){ playTone2(1800,0.06,'sine',0.08); }
+  else if(name==='kaufen'){ playTone2(880,0.12,'triangle',0.15); setTimeout(function(){ playTone2(1320,0.18,'triangle',0.15); },80); }
+  else if(name==='verkaufen'){ playTone2(660,0.1,'square',0.1); setTimeout(function(){ playTone2(990,0.15,'square',0.1); },80); }
+  else if(name==='richtig'){ playTone2(523,0.12,'sine',0.15); setTimeout(function(){ playTone2(659,0.12,'sine',0.15); },90); setTimeout(function(){ playTone2(784,0.2,'sine',0.15); },180); }
+  else if(name==='falsch'){ playTone2(200,0.25,'sawtooth',0.12); }
+  else if(name==='pack'){ playTone2(300,0.3,'sawtooth',0.08); setTimeout(function(){ playTone2(600,0.2,'sawtooth',0.08); },150); setTimeout(function(){ playTone2(900,0.3,'triangle',0.12); },300); }
+  else if(name==='case'){ playTone2(400,0.1,'square',0.08); setTimeout(function(){ playTone2(600,0.1,'square',0.08); },100); setTimeout(function(){ playTone2(800,0.1,'square',0.08); },200); setTimeout(function(){ playTone2(1200,0.3,'triangle',0.12); },300); }
+  else if(name==='win'){ playTone2(523,0.15,'sine',0.15); setTimeout(function(){ playTone2(659,0.15,'sine',0.15); },120); setTimeout(function(){ playTone2(784,0.15,'sine',0.15); },240); setTimeout(function(){ playTone2(1046,0.3,'sine',0.15); },360); }
+  else if(name==='lose'){ playTone2(400,0.2,'sine',0.12); setTimeout(function(){ playTone2(300,0.3,'sine',0.12); },180); }
+  else if(name==='labor'){ playTone2(500,0.15,'triangle',0.12); setTimeout(function(){ playTone2(750,0.2,'triangle',0.12); },120); }
+  else if(name==='duell'){ playTone2(440,0.15,'square',0.1); setTimeout(function(){ playTone2(880,0.25,'square',0.1); },140); }
+  else if(name==='rubbel'){ playTone2(1200+Math.random()*800,0.04,'sine',0.05); }
+  else if(name==='lotto'){ playTone2(880,0.15,'triangle',0.15); setTimeout(function(){ playTone2(1100,0.15,'triangle',0.15); },120); setTimeout(function(){ playTone2(1320,0.3,'triangle',0.15); },240); }
+  else if(name==='umbenennen'){ playTone2(700,0.12,'sine',0.12); setTimeout(function(){ playTone2(900,0.15,'sine',0.12); },100); }
+  else if(name==='loeschen'){ playTone2(300,0.2,'sawtooth',0.1); setTimeout(function(){ playTone2(150,0.3,'sawtooth',0.1); },150); }
+  else { playTone2(1000,0.08,'sine',0.08); }
+}
+// Beim ersten Tippen Sound aufwecken + jedem Button einen Sound geben
+document.addEventListener('pointerdown', function(){ soundUnlock(); }, {passive:true});
+document.addEventListener('click', function(ev){
+  var btn=ev.target.closest ? ev.target.closest('button') : null;
+  if(!btn) return;
+  var txt=(btn.textContent||'').toLowerCase();
+  if(txt.indexOf('kaufen')>=0||txt.indexOf('buy')>=0) snd('kaufen');
+  else if(txt.indexOf('anbieten')>=0||txt.indexOf('offer')>=0) snd('verkaufen');
+  else if(txt.indexOf('pack')>=0||txt.indexOf('case')>=0) snd('pack');
+  else if(txt.indexOf('kombinieren')>=0||txt.indexOf('labor')>=0) snd('labor');
+  else if(txt.indexOf('duell')>=0||txt.indexOf('duel')>=0) snd('duell');
+  else if(txt.indexOf('löschen')>=0||txt.indexOf('delete')>=0) snd('loeschen');
+  else if(txt.indexOf('umbenennen')>=0||txt.indexOf('rename')>=0) snd('umbenennen');
+  else snd('klick');
+}, true);
+// Alte Sound-Funktionen reparieren, damit sie auch wirklich was abspielen
+function ensureAudio(){ soundUnlock(); return _audioCtx2; }
+function playTone(f,dur,type,vol,when){ playTone2(f,dur,type,vol,when); }
+function clickSound(){ snd('klick'); }
+function winSound(){ snd('win'); }
+function playBuySound(){ snd('kaufen'); }
+function playRipSound(){ snd('pack'); }
+
+// ---------- 3. ADMIN: Spambare Packs ----------
+function adminPackSpam(){
+  if(!confirm('10 Packs hintereinander öffnen? (Spam-Modus)')) return;
+  snd('pack');
+  var n=0;
+  var timer=setInterval(function(){
+    n++;
+    // Pack-Sperre umgehen: direkt Karten geben, ohne auf Animation zu warten
+    packSperre=false;
+    var altes=document.getElementById('packKarten');
+    if(altes) altes.innerHTML='';
+    packSperre=false;
+    // 3 Karten wie bei packOeffnen, aber ohne Sperre
+    for(var i=0;i<3;i++){
+      var c=typeof giveCard==='function' ? giveCard() : null;
+      if(c) karten.push(c);
+    }
+    saveW(); updW(); updProfil();
+    showNotif('📦 Pack '+n+'/10 geöffnet! (Spam)');
+    snd('pack');
+    if(n>=10){ clearInterval(timer); showNotif('🎉 10 Packs gespammt! 30 Karten!'); snd('win'); }
+  },400);
+}
+function adminButtonsEinbauen(){
+  var admin=document.getElementById('adminBox');
+  if(admin && !document.getElementById('btnAdminSpam')){
+    var b=document.createElement('button');
+    b.id='btnAdminSpam'; b.textContent='📦 Packs SPAMMEN x10';
+    b.style.background='#f97316'; b.style.color='#fff';
+    b.onclick=function(){ adminPackSpam(); };
+    admin.appendChild(b);
+    var b2=document.createElement('button');
+    b2.id='btnAdminSoundTest'; b2.textContent='🔊 Alle Sounds testen';
+    b2.style.background='#0ea5e9';
+    b2.onclick=function(){
+      var liste=['klick','kaufen','verkaufen','richtig','falsch','pack','case','win','lose','labor','duell','rubbel','lotto','umbenennen','loeschen'];
+      var k=0; var t2=setInterval(function(){ snd(liste[k]); k++; if(k>=liste.length) clearInterval(t2); },350);
+    };
+    admin.appendChild(b2);
+  }
+  // Lotto-Button auch im Shop / Menü einbauen
+  var shop=document.getElementById('shopBox');
+  if(shop && !document.getElementById('btnLottoShop')){
+    var bl=document.createElement('button');
+    bl.id='btnLottoShop'; bl.textContent='🎫 RUBBELLOS - 50 Münzen';
+    bl.style.background='#ec4899';
+    bl.onclick=function(){ zeigeLotto(); };
+    shop.appendChild(bl);
+  }
+}
+setTimeout(adminButtonsEinbauen, 800);
+var _origShowModus3=showModus;
+showModus=function(){ _origShowModus3(); adminButtonsEinbauen(); };
+
+// ---------- 4. RUBBELLOS / SCRATCH-LOTTO ----------
+var lottoPreis=50, lottoGewinn=null, lottoAbgeholt=false;
+function lottoZufallsGewinn(){
+  var r=Math.random()*100;
+  if(r<30) return {text:'🪙 20 Münzen', typ:'muenzen', wert:20};
+  if(r<50) return {text:'🪙 50 Münzen', typ:'muenzen', wert:50};
+  if(r<65) return {text:'🪙 150 Münzen', typ:'muenzen', wert:150};
+  if(r<75) return {text:'⭐ 5 Sterne', typ:'sterne', wert:5};
+  if(r<83) return {text:'🃏 1 Karte', typ:'karte', wert:1};
+  if(r<90) return {text:'🧪 1 Gemisch', typ:'gemisch', wert:1};
+  if(r<95) return {text:'☢️ 1 Isotop', typ:'isotop', wert:1};
+  if(r<98) return {text:'🎨 Skin!', typ:'skin', wert:1};
+  return {text:'💰 JACKPOT 1000 Münzen!', typ:'muenzen', wert:1000};
+}
+function zeigeLotto(){
+  hideAll();
+  var box=document.getElementById('shopBox');
+  // Wir bauen ein eigenes Overlay, damit es überall geht
+  var alt=document.getElementById('lottoOverlay');
+  if(alt) alt.remove();
+  lottoAbgeholt=false; lottoGewinn=lottoZufallsGewinn();
+  var div=document.createElement('div');
+  div.id='lottoOverlay';
+  div.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.85);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px';
+  div.innerHTML='<div style="background:#fff;color:#111;padding:18px;border-radius:18px;max-width:360px;width:100%;text-align:center">'
+    +'<h2>🎫 RUBBELLOS</h2><p>50 Münzen | Rubbel mit dem Finger frei!</p>'
+    +'<canvas id="lottoCanvas" width="300" height="150" style="width:100%;border-radius:12px;border:3px solid #f59e0b;touch-action:none"></canvas>'
+    +'<p id="lottoText" style="font-weight:800">👆 Rubbel alles frei!</p>'
+    +'<p id="lottoProzent">0% freigerubbelt</p>'
+    +'<button id="lottoKaufenBtn" style="background:#22c55e">🎫 Los kaufen - 50 Münzen</button> '
+    +'<button onclick="lottoSchliessen()" style="background:#666">Schließen</button></div>';
+  document.body.appendChild(div);
+  document.getElementById('lottoKaufenBtn').onclick=function(){ lottoKaufen(); };
+  lottoMaleCover();
+}
+function lottoMaleCover(){
+  var cv=document.getElementById('lottoCanvas'); if(!cv) return;
+  var ctx=cv.getContext('2d');
+  // Gewinn drunter schreiben
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#fef08a'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#111'; ctx.font='bold 20px Arial'; ctx.textAlign='center';
+  ctx.fillText(lottoGewinn.text, cv.width/2, cv.height/2+8);
+  ctx.font='bold 13px Arial'; ctx.fillText('Rubbel mich frei!', cv.width/2, cv.height/2+32);
+  // Silberne Rubbelschicht drüber
+  ctx.fillStyle='#c0c0c0'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#888'; ctx.font='bold 22px Arial';
+  ctx.fillText('🎫 RUBBELN 🎫', cv.width/2, cv.height/2+8);
+  lottoRubbelAktivieren();
+}
+function lottoRubbelAktivieren(){
+  var cv=document.getElementById('lottoCanvas'); if(!cv) return;
+  var ctx=cv.getContext('2d');
+  var malt=false;
+  function pos(ev){
+    var r=cv.getBoundingClientRect();
+    var p=ev.touches?ev.touches[0]:ev;
+    return {x:(p.clientX-r.left)*(cv.width/r.width), y:(p.clientY-r.top)*(cv.height/r.height)};
+  }
+  function rubbel(ev){
+    if(!malt) return;
+    ev.preventDefault();
+    var p=pos(ev);
+    ctx.globalCompositeOperation='destination-out';
+    ctx.beginPath(); ctx.arc(p.x,p.y,22,0,Math.PI*2); ctx.fill();
+    ctx.globalCompositeOperation='source-over';
+    snd('rubbel');
+    lottoProzentBerechnen();
+  }
+  cv.addEventListener('pointerdown', function(ev){ malt=true; rubbel(ev); });
+  cv.addEventListener('pointermove', rubbel);
+  cv.addEventListener('pointerup', function(){ malt=false; });
+  cv.addEventListener('touchstart', function(ev){ malt=true; rubbel(ev); }, {passive:false});
+  cv.addEventListener('touchmove', rubbel, {passive:false});
+  cv.addEventListener('touchend', function(){ malt=false; });
+}
+function lottoProzentBerechnen(){
+  var cv=document.getElementById('lottoCanvas'); if(!cv) return;
+  try{
+    var ctx=cv.getContext('2d');
+    var dat=ctx.getImageData(0,0,cv.width,cv.height).data;
+    var frei=0, gesamt=dat.length/4;
+    for(var i=3;i<dat.length;i+=4*4){ if(dat[i]===0) frei++; }
+    // Grobe Schätzung: wir zählen nur jeden 4. Pixel
+    var prozent=Math.min(100, Math.round(frei/(gesamt/4)*100));
+    var el=document.getElementById('lottoProzent');
+    if(el) el.textContent=prozent+'% freigerubbelt';
+    if(prozent>=60 && !lottoAbgeholt){
+      lottoAbgeholt=true;
+      var t=document.getElementById('lottoText');
+      if(t) t.textContent='🎉 GEWINN: '+lottoGewinn.text+' — Tippe auf Einsammeln!';
+      // Rest sofort freirubbeln
+      ctx.clearRect(0,0,cv.width,cv.height);
+      ctx.fillStyle='#fef08a'; ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.fillStyle='#111'; ctx.font='bold 20px Arial'; ctx.textAlign='center';
+      ctx.fillText(lottoGewinn.text, cv.width/2, cv.height/2+8);
+      snd('lotto');
+      // Einsammeln-Button zeigen
+      var btn=document.getElementById('lottoKaufenBtn');
+      if(btn){ btn.textContent='🎉 Einsammeln!'; btn.style.background='#22c55e'; btn.onclick=function(){ lottoEinsammeln(); }; }
+    }
+  }catch(e){}
+}
+function lottoKaufen(){
+  if(muenzen<50) return alert('Nicht genug Münzen! Du brauchst 50.');
+  // Los ist schon gekauft / Gewinn liegt schon drunter, jetzt nur noch rubbeln
+  showNotif('🎫 Los ist bereit! Rubbel es frei!');
+  snd('kaufen');
+  var btn=document.getElementById('lottoKaufenBtn');
+  if(btn){ btn.textContent='👆 Jetzt rubbeln!'; btn.onclick=function(){ showNotif('Rubbel mit dem Finger über das graue Feld!'); }; }
+}
+function lottoEinsammeln(){
+  var g=lottoGewinn; if(!g) return;
+  if(g.typ==='muenzen'){ muenzen+=g.wert; }
+  else if(g.typ==='sterne'){ sterne+=g.wert; }
+  else if(g.typ==='karte'){ var c=typeof giveCard==='function'?giveCard():null; if(c) karten.push(c); }
+  else if(g.typ==='gemisch'){ if(typeof GEMISCHE_LISTE!=='undefined' && GEMISCHE_LISTE.length){ var gg=GEMISCHE_LISTE[Math.floor(Math.random()*GEMISCHE_LISTE.length)]; gemische.push({name:gg[0]+' ('+gg[1]+')',formel:gg[1],rar:'normal',emoji:gg[3]}); } }
+  else if(g.typ==='isotop'){ if(typeof ISOTOPE_LISTE!=='undefined' && ISOTOPE_LISTE.length){ var ii=ISOTOPE_LISTE[Math.floor(Math.random()*ISOTOPE_LISTE.length)]; isotope.push({name:ii.name,rar:'normal',el:ii.el,mass:ii.mass}); } }
+  else if(g.typ==='skin'){ if(typeof SKINS!=='undefined' && SKINS.length){ var sk=SKINS[Math.floor(Math.random()*SKINS.length)]; if(skins.indexOf(sk[0])<0) skins.push(sk[0]); } }
+  // Rubbeln kostet erst beim Einsammeln die 50, damit man nicht umsonst zahlt
+  muenzen=Math.max(0, muenzen-50);
+  saveW(); updW(); updProfil();
+  showNotif('🎉 Gewinn eingesammelt: '+g.text);
+  snd('win');
+  setTimeout(lottoSchliessen, 800);
+}
+function lottoSchliessen(){
+  var el=document.getElementById('lottoOverlay'); if(el) el.remove();
+}
 </script></body></html>
