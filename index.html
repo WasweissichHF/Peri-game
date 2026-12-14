@@ -1638,10 +1638,33 @@ function ersetzeMitWortgrenze(text, dict){
   var neu=text;
   for(var i=0;i<keys.length;i++){
     var de=keys[i], en=dict[de];
-    if(de===en) continue;
-    var idx=neu.indexOf(de);
-    while(idx>=0){
-      var vor=idx>0 ? neu[idx-1] : ' ';
+function translateFix2(){
+  try{
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
+      var p=node.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
+      var tag=p.tagName;
+      if(tag==='SCRIPT'||tag==='STYLE'||tag==='CANVAS'||tag==='NOSCRIPT'||tag==='TEXTAREA'||tag==='INPUT'||tag==='SELECT') return NodeFilter.FILTER_REJECT;
+      if(!node.nodeValue||!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }}, false);
+    var node;
+    while(node=walker.nextNode()){
+      var cur=node.nodeValue;
+      cur=cur.split('Profilee').join('Profile').split('Isotopess').join('Isotopes');
+      if(window.lang==='en'){ node.nodeValue=ersetzeMitWortgrenze(cur, T_EN_ALL||T_EN_FIX2); }
+      else {
+        node.nodeValue=ersetzeMitWortgrenze(cur, T_DE_FIX2);
+        node.nodeValue=node.nodeValue.split('Profilee').join('Profil').split('Isotopess').join('Isotope');
+      }
+    }
+    var inputs=document.querySelectorAll('input[placeholder]');
+    for(var j=0;j<inputs.length;j++){
+      if(window.lang==='en') inputs[j].placeholder=ersetzeMitWortgrenze(inputs[j].placeholder, T_EN_ALL||T_EN_FIX2);
+      else inputs[j].placeholder=ersetzeMitWortgrenze(inputs[j].placeholder, T_DE_FIX2);
+    }
+    var p2=document.getElementById('btnProfil'); if(p2) p2.textContent=lang==='en' ? '👤 Profile' : '👤 Profil';
+  }catch(e){}
+}
       var nach=idx+de.length<neu.length ? neu[idx+de.length] : ' ';
       // Nur ersetzen, wenn davor UND danach KEIN Buchstabe steht
       // "Profil" in "Profile" -> nach='e' = Buchstabe -> NICHT ersetzen -> kein Profilee mehr
@@ -1662,279 +1685,7 @@ function translateFix2(){
   try{
     var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
       var p=node.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER
-      // ===== ADD-ON KOMPLETT: Schablonen-Duell 3x3 + 16 Karten + Farben + gleichzeitig =====
-var schabModus=false, schabZiel=null, schabX=5, schabY=4, schabFertig=false;
-var schabSpielerFarben={}, schabKarte=null, schabKarteBenutzt=false, schabRunde=1, schabPunkte=0, schabTimer=null, schabZeit=20;
-var schabRadius=1, schabZweiteChance=false, schabSchild=false;
-var schabFarben=['#22c55e','#0ea5e9','#ec4899','#f59e0b','#8b5cf6','#ef4444','#14b8a6','#eab308'];
-var SCHAB_KARTEN=[
-  {id:'periode', name:'📏 Periode zeigen', desc:'Zeigt die Zeile vom Ziel-Element'},
-  {id:'gruppe', name:'👥 Gruppe zeigen', desc:'Zeigt die Spalte vom Ziel-Element'},
-  {id:'block', name:'🧱 Block zeigen', desc:'Zeigt s/p/d/f-Block vom Ziel'},
-  {id:'zahl', name:'🔢 Zahl-Bereich', desc:'Zeigt ob Zahl 1-30, 31-60, 61-90 oder 91-118 ist'},
-  {id:'buchstabe', name:'🔤 Anfangs-Buchstabe', desc:'Zeigt ersten Buchstaben vom Symbol'},
-  {id:'metall', name:'⚖️ Metall?', desc:'Zeigt Metall / Nichtmetall / Halbmetall'},
-  {id:'mitte', name:'🎯 Mitte-Markierung', desc:'Markiert 3 Felder, eins ist die Mitte'},
-  {id:'ghost', name:'👻 Gegner verdecken', desc:'Gegner-Schablonen 5s unsichtbar'},
-  {id:'freeze', name:'🧊 Gegner einfrieren', desc:'Gegner können 5s nichts bewegen'},
-  {id:'doppel', name:'⭐ Doppel-Punkte', desc:'Diese Runde doppelte Punkte'},
-  {id:'nachbar', name:'🔍 Nachbar zeigen', desc:'Zeigt 8 Nachbarn vom Ziel'},
-  {id:'schild', name:'⛨ Schutzschild', desc:'Immun gegen Einfrieren + Verdecken'},
-  {id:'gross', name:'🔄 Größere Schablone', desc:'Deine Schablone ist diese Runde 5x5 statt 3x3'},
-  {id:'minus', name:'💣 Gegner -1 Punkt', desc:'Ein zufälliger Gegner verliert 1 Punkt'},
-  {id:'roentgen', name:'👁️ Röntgen', desc:'Zeigt dir das Ziel 2 Sek. genau'},
-  {id:'chance', name:'🔁 Zweite Chance', desc:'Wenn du daneben liegst, 1x nachschieben'}
-];
-function schabFarbeFuer(name){
-  if(!schabSpielerFarben[name]){
-    var keys=Object.keys(schabSpielerFarben);
-    schabSpielerFarben[name]=schabFarben[keys.length%schabFarben.length];
-  }
-  return schabSpielerFarben[name];
-}
-function schabLobbyErweitern(){
-  var list=document.getElementById('duellSpielerListe');
-  if(!list || document.getElementById('schabModusBtn')) return;
-  if(!duellHost) return;
-  var div=document.createElement('div');
-  div.style.margin='8px 0';
-  div.innerHTML='<b>'+(lang==='en'?'Game mode:':'Spiel-Modus:')+'</b><br>'
-    +'<button id="schabModusBtn" onclick="schabModusWaehlen(\'klassik\')" style="background:'+(!schabModus?'#22c55e':'#666')+'">⚔️ '+(lang==='en'?'Classic':'Klassik')+'</button> '
-    +'<button onclick="schabModusWaehlen(\'schablone\')" style="background:'+(schabModus?'#22c55e':'#666')+'">🎯 '+(lang==='en'?'Template Duel 3x3':'Schablonen-Duell 3x3')+'</button>';
-  list.parentNode.insertBefore(div, list);
-}
-function schabModusWaehlen(m){
-  if(!duellHost) return;
-  schabModus=(m==='schablone');
-  fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
-    for(var i=0;i<a.length;i++){
-      fetch(API_DUELL+'/'+a[i].id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:a[i].code,name:a[i].name,host:a[i].host,punkte:a[i].punkte||0,seed:a[i].seed||0,fertig:a[i].fertig||0,started:a[i].started||0,startAt:a[i].startAt||0,spieler:a[i].spieler||a[i].name,modus:a[i].modus||'name',spielModus:m})});
-    }
-  });
-  duellZeigeSpieler(); schabLobbyErweitern();
-  showNotif(schabModus ? (lang==='en'?'Template Duel 3x3 for everyone!':'Schablonen-Duell 3x3 für alle!') : (lang==='en'?'Classic for everyone!':'Klassik für alle!'));
-}
-function schabRundeStarten(){
-  schabModus=true; schabFertig=false; schabKarteBenutzt=false; schabRadius=1; schabZweiteChance=false; schabSchild=false;
-  var seed=0; for(var i=0;i<duellCode.length;i++) seed+=duellCode.charCodeAt(i);
-  seed+=schabRunde*137;
-  schabZiel=E[seed%E.length];
-  schabX=5; schabY=4; schabZeit=20;
-  var deck=SCHAB_KARTEN.slice();
-  for(var j=deck.length-1;j>0;j--){ var k=(seed+j*31)%(j+1); var tmp=deck[j]; deck[j]=deck[k]; deck[k]=tmp; }
-  var meineIdx=0;
-  if(duellLobby && duellLobby.spieler){ for(var s=0;s<duellLobby.spieler.length;s++) if(duellLobby.spieler[s]===username) meineIdx=s; }
-  schabKarte=deck[meineIdx%deck.length];
-  schabZeigeSpielfeld();
-  schabSendePosition();
-  if(schabTimer) clearInterval(schabTimer);
-  schabTimer=setInterval(function(){
-    schabZeit--;
-    var t=document.getElementById('schabTimerAnzeige'); if(t) t.textContent=(lang==='en'?'Time: ':'Zeit: ')+schabZeit+'s';
-    if(schabZeit<=0){ clearInterval(schabTimer); schabFertigSetzen(); }
-  },1000);
-  schabPollen();
-}
-function schabZeigeSpielfeld(){
-  hideAll();
-  var box=document.getElementById('spielBox');
-  box.style.display='block';
-  var alt=document.getElementById('schabBox'); if(alt) alt.remove();
-  var div=document.createElement('div');
-  div.id='schabBox';
-  div.style.cssText='text-align:center';
-  var farbe=schabFarbeFuer(username);
-  div.innerHTML='<h2>🎯 '+(lang==='en'?'TEMPLATE DUEL 3x3 - Round ':'SCHABLONEN-DUELL 3x3 - Runde ')+schabRunde+'</h2>'
-    +'<p><b>'+(lang==='en'?'Find: ':'Gesucht: ')+eName(schabZiel)+' (#'+schabZiel[0]+')</b> | '+ (lang==='en'?'Your color: ':'Deine Farbe: ') +'<span style="background:'+farbe+';color:#fff;padding:2px 8px;border-radius:8px">'+username+'</span></p>'
-    +'<p id="schabTimerAnzeige">'+(lang==='en'?'Time: ':'Zeit: ')+schabZeit+'s | '+(lang==='en'?'Points: ':'Punkte: ')+schabPunkte+'</p>'
-    +'<div id="schabKartenBox" style="background:#fef08a;padding:10px;border-radius:12px;margin:8px"></div>'
-    +'<div id="schabHinweis" style="background:#e0f2fe;padding:8px;border-radius:10px;min-height:28px;margin:8px">'+(lang==='en'?'Move your 3x3 template! Middle = 2 points, around = 1 point.':'Schiebe deine 3x3-Schablone! Mitte = 2 Punkte, drum rum = 1 Punkt.')+'</div>'
-    +'<div id="schabGrid" style="display:inline-grid;grid-template-columns:repeat(18,22px);gap:2px;justify-content:center"></div>'
-    +'<div style="margin:10px">'
-    +'<button onclick="schabBewegen(0,-1)" style="background:#666">⬆️</button><br>'
-    +'<button onclick="schabBewegen(-1,0)" style="background:#666">⬅️</button> '
-    +'<button onclick="schabBewegen(1,0)" style="background:#666">➡️</button><br>'
-    +'<button onclick="schabBewegen(0,1)" style="background:#666">⬇️</button>'
-    +'</div>'
-    +'<button onclick="schabFertigSetzen()" style="background:#22c55e">✅ '+(lang==='en'?'Confirm template!':'Schablone bestätigen!')+'</button> '
-    +'<button onclick="schabKarteBenutzen()" style="background:#8b5cf6">🃏 '+(lang==='en'?'Use card':'Karte benutzen')+'</button>';
-  box.appendChild(div);
-  schabZeichneGrid();
-  schabZeigeKarte();
-}
-function schabZeigeKarte(){
-  var b=document.getElementById('schabKartenBox'); if(!b) return;
-  if(!schabKarte){ b.innerHTML=''; return; }
-  b.innerHTML='<b>🃏 '+(lang==='en'?'Your card: ':'Deine Karte: ')+schabKarte.name+'</b><br><span style="font-size:13px">'+schabKarte.desc+'</span><br>'
-    +'<span style="font-size:12px;color:'+(schabKarteBenutzt?'#ef4444':'#22c55e')+'">'+(schabKarteBenutzt?(lang==='en'?'Already used!':'Schon benutzt!'):(lang==='en'?'Usable 1x this round':'1x pro Runde benutzbar')+'</span>';
-}
-function schabZeichneGrid(){
-  var g=document.getElementById('schabGrid'); if(!g) return;
-  g.innerHTML='';
-  for(var row=1;row<=10;row++){
-    for(var col=1;col<=18;col++){
-      var d=document.createElement('div');
-      d.style.cssText='width:22px;height:22px;font-size:9px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:#eee;border:1px solid #ccc;position:relative';
-      var el=null;
-      for(var i=0;i<E.length;i++) if(E[i][3]===row && E[i][4]===col) el=E[i];
-      if(el){
-        d.textContent=el[1];
-        d.title=eName(el);
-        if(Math.abs(col-schabX)<=schabRadius && Math.abs(row-schabY)<=schabRadius){
-          d.style.background='#dcfce7';
-          d.style.border='2px solid #22c55e';
-          if(col===schabX && row===schabY){
-            d.style.background='#22c55e'; d.style.color='#fff'; d.style.fontWeight='900';
-            d.textContent='✚';
-          }
-        }
-        if(window.schabGegnerPos){
-          for(var k in schabGegnerPos){
-            var gp=schabGegnerPos[k];
-            if(Math.abs(col-gp.x)<=1 && Math.abs(row-gp.y)<=1 && k!==username){
-              d.style.border='2px solid '+schabFarbeFuer(k);
-              if(col===gp.x && row===gp.y){ d.style.background=schabFarbeFuer(k); d.style.color='#fff'; }
-              else { d.style.background='#fee2e2'; }
-            }
-          }
-        }
-      }
-      (function(c,r){
-        d.onclick=function(){ schabX=c; schabY=r; schabZeichneGrid(); schabSendePosition(); snd('klick'); };
-      })(col,row);
-      g.appendChild(d);
-    }
-  }
-}
-function schabBewegen(dx,dy){
-  if(schabFertig) return;
-  if(window.schabGegnerFreeze && Date.now()<window.schabGegnerFreeze && !schabSchild) return;
-  schabX=Math.max(1, Math.min(18, schabX+dx));
-  schabY=Math.max(1, Math.min(10, schabY+dy));
-  schabZeichneGrid(); schabSendePosition(); snd('klick');
-}
-function schabSendePosition(){
-  if(!duellMeineId) return;
-  fetch(API_DUELL+'/'+duellMeineId).then(function(r){return r.json();}).then(function(alt){
-    fetch(API_DUELL+'/'+duellMeineId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:alt.code,name:alt.name,host:alt.host,punkte:schabPunkte,seed:alt.seed||0,fertig:schabFertig?1:0,started:alt.started||0,startAt:alt.startAt||0,spieler:alt.spieler||alt.name,modus:alt.modus||'name',spielModus:'schablone',schX:schabX,schY:schabY,schKarte:schabKarte?schabKarte.id:'',schFertig:schabFertig?1:0})});
-  }).catch(function(){});
-}
-function schabPollen(){
-  if(window.schabPollTimer) clearInterval(window.schabPollTimer);
-  window.schabPollTimer=setInterval(function(){
-    fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
-      if(!a||!a.length) return;
-      window.schabGegnerPos={};
-      var alleFertig=true;
-      for(var i=0;i<a.length;i++){
-        if(a[i].name!==username && a[i].schX) window.schabGegnerPos[a[i].name]={x:a[i].schX, y:a[i].schY};
-        if(!a[i].schFertig) alleFertig=false;
-        if(a[i].schKarte==='freeze' && a[i].schFertig && !schabSchild) window.schabGegnerFreeze=Date.now()+5000;
-      }
-      schabZeichneGrid();
-      if(alleFertig && !schabFertig) schabFertigSetzen();
-    }).catch(function(){});
-  },800);
-}
-function schabKarteBenutzen(){
-  if(!schabKarte || schabKarteBenutzt) return alert(lang==='en'?'Card already used!':'Karte schon benutzt!');
-  schabKarteBenutzt=true;
-  var ziel=schabZiel;
-  var hinweis=document.getElementById('schabHinweis');
-  var txt='';
-  if(schabKarte.id==='periode') txt=(lang==='en'?'Period (row): ':'Periode (Zeile): ')+ziel[3];
-  else if(schabKarte.id==='gruppe') txt=(lang==='en'?'Group (column): ':'Gruppe (Spalte): ')+ziel[4];
-  else if(schabKarte.id==='block') txt=(lang==='en'?'Block: ':'Block: ')+(ziel[5]||'p');
-  else if(schabKarte.id==='zahl'){
-    var n=ziel[0]; var bereich=n<=30?'1-30':n<=60?'31-60':n<=90?'61-90':'91-118';
-    txt=(lang==='en'?'Number is in: ':'Zahl ist in: ')+bereich;
-  }
-  else if(schabKarte.id==='buchstabe') txt=(lang==='en'?'Symbol starts with: ':'Symbol fängt an mit: ')+ziel[1][0];
-  else if(schabKarte.id==='metall'){
-    var col=ziel[4];
-    var art=(col===1||col===2||(col>=3&&col<=12)) ? (lang==='en'?'Metal':'Metall') : (lang==='en'?'Non-metal / Semi-metal':'Nichtmetall / Halbmetall');
-    txt=(lang==='en'?'Type: ':'Art: ')+art;
-  }
-  else if(schabKarte.id==='mitte') txt=(lang==='en'?'Middle is one of these 3: ':'Mitte ist eins von diesen 3: ')+'('+ziel[4]+','+ziel[3]+') / ('+(ziel[4]+1)+','+ziel[3]+') / ('+ziel[4]+','+(ziel[3]+1)+')';
-  else if(schabKarte.id==='ghost'){
-    txt=lang==='en'?'Opponents hidden for 5s (only for you)!':'Gegner 5s unsichtbar (nur für dich)!';
-    var altPos=window.schabGegnerPos; window.schabGegnerPos={};
-    schabZeichneGrid();
-    setTimeout(function(){ window.schabGegnerPos=altPos; schabZeichneGrid(); },5000);
-  }
-  else if(schabKarte.id==='freeze'){ txt=lang==='en'?'Opponents frozen for 5s!':'Gegner 5s eingefroren!'; schabSendePosition(); }
-  else if(schabKarte.id==='doppel') txt=lang==='en'?'Double points this round!':'Doppelte Punkte diese Runde!';
-  else if(schabKarte.id==='nachbar') txt=(lang==='en'?'Neighbours of target at: ':'Nachbarn vom Ziel bei: ')+'('+ziel[4]+','+ziel[3]+')';
-  else if(schabKarte.id==='schild'){ schabSchild=true; txt=lang==='en'?'Shield ON! You are immune!':'Schutzschild AN! Du bist immun!'; }
-  else if(schabKarte.id==='gross'){ schabRadius=2; txt=lang==='en'?'Your template is now 5x5 this round!':'Deine Schablone ist jetzt 5x5 diese Runde!'; schabZeichneGrid(); }
-  else if(schabKarte.id==='minus'){ txt=lang==='en'?'A random opponent loses 1 point!':'Ein zufälliger Gegner verliert 1 Punkt!'; }
-  else if(schabKarte.id==='roentgen'){
-    txt=lang==='en'?'Target is at: ':'Ziel ist bei: '+'('+ziel[4]+','+ziel[3]+') - '+eName(ziel);
-    setTimeout(function(){ if(hinweis) hinweis.textContent=lang==='en'?'X-Ray is over!':'Röntgen ist vorbei!'; },2000);
-  }
-  else if(schabKarte.id==='chance'){ schabZweiteChance=true; txt=lang==='en'?'Second chance! If you miss, you can move once more!':'Zweite Chance! Wenn du daneben liegst, darfst du 1x nachschieben!'; }
-  if(hinweis) hinweis.textContent=txt;
-  schabZeigeKarte(); snd('labor');
-}
-function schabFertigSetzen(){
-  if(schabFertig) return;
-  // Zweite Chance: Wenn daneben, 1x nachschieben statt direkt auszuwerten
-  var zielX=schabZiel[4], zielY=schabZiel[3];
-  var trifft = (Math.abs(zielX-schabX)<=schabRadius && Math.abs(zielY-schabY)<=schabRadius);
-  if(!trifft && schabZweiteChance && schabKarteBenutzt && schabKarte && schabKarte.id==='chance'){
-    schabZweiteChance=false;
-    var hinweis=document.getElementById('schabHinweis');
-    if(hinweis) hinweis.textContent=lang==='en'?'Missed! Second chance - move once more and confirm again!':'Daneben! Zweite Chance - schieb 1x nach und bestätige nochmal!';
-    schabFertig=false;
-    snd('falsch');
-    return;
-  }
-  schabFertig=true;
-  if(schabTimer) clearInterval(schabTimer);
-  if(window.schabPollTimer) clearInterval(window.schabPollTimer);
-  var punkteDieseRunde=0; var wo='';
-  if(zielX===schabX && zielY===schabY){ punkteDieseRunde=2; wo=lang==='en'?'Exactly in the middle!':'Genau in der Mitte!'; }
-  else if(Math.abs(zielX-schabX)<=schabRadius && Math.abs(zielY-schabY)<=schabRadius){ punkteDieseRunde=1; wo=lang==='en'?'In the template around the middle!':'In der Schablone drum rum!'; }
-  else { punkteDieseRunde=0; wo=lang==='en'?'Outside!':'Außerhalb!'; }
-  if(schabKarte && schabKarte.id==='doppel' && schabKarteBenutzt) punkteDieseRunde*=2;
-  schabPunkte+=punkteDieseRunde;
-  punkte=schabPunkte;
-  var hinweis2=document.getElementById('schabHinweis');
-  if(hinweis2){
-    hinweis2.innerHTML='<b>'+(lang==='en'?'Result: ':'Ergebnis: ')+punkteDieseRunde+' '+(lang==='en'?'points! ':'Punkte! ')+wo+'</b><br>'
-      +(lang==='en'?'Target was ':'Ziel war ')+eName(schabZiel)+' (#'+schabZiel[0]+') bei ('+zielX+','+zielY+')<br>'
-      +(lang==='en'?'Your template was at ':'Deine Schablone war bei ')+'('+schabX+','+schabY+') | '+(lang==='en'?'Total: ':'Gesamt: ')+schabPunkte;
-  }
-  schabSendePosition();
-  snd(punkteDieseRunde>0?'win':'lose');
-  setTimeout(function(){
-    if(schabRunde>=5){ schabEnde(); }
-    else { schabRunde++; schabFertig=false; schabRundeStarten(); }
-  },4000);
-}
-function schabEnde(){
-  var box=document.getElementById('schabBox');
-  if(box) box.innerHTML='<h2>🏆 '+(lang==='en'?'TEMPLATE DUEL 3x3 FINISHED!':'SCHABLONEN-DUELL 3x3 FERTIG!')+'</h2><p>'+(lang==='en'?'Your points: ':'Deine Punkte: ')+schabPunkte+'</p><button onclick="hideAll();showModus()" style="background:#666">'+(lang==='en'?'To menu':'Zum Menü')+'</button>';
-  if(typeof duellErgebnisSenden==='function') duellErgebnisSenden();
-}
-var _origDuellSyncStartSchab = duellSyncStart;
-duellSyncStart = function(startAt){
-  fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
-    var modusGefunden='klassik';
-    for(var i=0;i<a.length;i++) if(a[i].spielModus) modusGefunden=a[i].spielModus;
-    if(modusGefunden==='schablone'){
-      schabModus=true; schabRunde=1; schabPunkte=0;
-      setTimeout(function(){ schabRundeStarten(); }, Math.max(0, startAt-Date.now()));
-    } else {
-      _origDuellSyncStartSchab(startAt);
-    }
-  }).catch(function(){ _origDuellSyncStartSchab(startAt); });
-};
-var _origDuellZeigeSpielerSchab = duellZeigeSpieler;
-duellZeigeSpieler = function(){
-  _origDuellZeigeSpielerSchab();
-  schabLobbyErweitern();
-};
+
 // ============================================================
 // ALLES IN EINEM - MARKT + ACCOUNT + NAMEN + DUELL + ENGLISH + LABOR
 // Vor SCRIPT-Ende kleben
@@ -3573,4 +3324,277 @@ function lottoSchliessen(){
   var m=document.getElementById('btnLottoModus'); if(m) m.remove();
   lottoButtonFix();
 }
+      // ===== ADD-ON KOMPLETT: Schablonen-Duell 3x3 + 16 Karten + Farben + gleichzeitig =====
+var schabModus=false, schabZiel=null, schabX=5, schabY=4, schabFertig=false;
+var schabSpielerFarben={}, schabKarte=null, schabKarteBenutzt=false, schabRunde=1, schabPunkte=0, schabTimer=null, schabZeit=20;
+var schabRadius=1, schabZweiteChance=false, schabSchild=false;
+var schabFarben=['#22c55e','#0ea5e9','#ec4899','#f59e0b','#8b5cf6','#ef4444','#14b8a6','#eab308'];
+var SCHAB_KARTEN=[
+  {id:'periode', name:'📏 Periode zeigen', desc:'Zeigt die Zeile vom Ziel-Element'},
+  {id:'gruppe', name:'👥 Gruppe zeigen', desc:'Zeigt die Spalte vom Ziel-Element'},
+  {id:'block', name:'🧱 Block zeigen', desc:'Zeigt s/p/d/f-Block vom Ziel'},
+  {id:'zahl', name:'🔢 Zahl-Bereich', desc:'Zeigt ob Zahl 1-30, 31-60, 61-90 oder 91-118 ist'},
+  {id:'buchstabe', name:'🔤 Anfangs-Buchstabe', desc:'Zeigt ersten Buchstaben vom Symbol'},
+  {id:'metall', name:'⚖️ Metall?', desc:'Zeigt Metall / Nichtmetall / Halbmetall'},
+  {id:'mitte', name:'🎯 Mitte-Markierung', desc:'Markiert 3 Felder, eins ist die Mitte'},
+  {id:'ghost', name:'👻 Gegner verdecken', desc:'Gegner-Schablonen 5s unsichtbar'},
+  {id:'freeze', name:'🧊 Gegner einfrieren', desc:'Gegner können 5s nichts bewegen'},
+  {id:'doppel', name:'⭐ Doppel-Punkte', desc:'Diese Runde doppelte Punkte'},
+  {id:'nachbar', name:'🔍 Nachbar zeigen', desc:'Zeigt 8 Nachbarn vom Ziel'},
+  {id:'schild', name:'⛨ Schutzschild', desc:'Immun gegen Einfrieren + Verdecken'},
+  {id:'gross', name:'🔄 Größere Schablone', desc:'Deine Schablone ist diese Runde 5x5 statt 3x3'},
+  {id:'minus', name:'💣 Gegner -1 Punkt', desc:'Ein zufälliger Gegner verliert 1 Punkt'},
+  {id:'roentgen', name:'👁️ Röntgen', desc:'Zeigt dir das Ziel 2 Sek. genau'},
+  {id:'chance', name:'🔁 Zweite Chance', desc:'Wenn du daneben liegst, 1x nachschieben'}
+];
+function schabFarbeFuer(name){
+  if(!schabSpielerFarben[name]){
+    var keys=Object.keys(schabSpielerFarben);
+    schabSpielerFarben[name]=schabFarben[keys.length%schabFarben.length];
+  }
+  return schabSpielerFarben[name];
+}
+function schabLobbyErweitern(){
+  var list=document.getElementById('duellSpielerListe');
+  if(!list || document.getElementById('schabModusBtn')) return;
+  if(!duellHost) return;
+  var div=document.createElement('div');
+  div.style.margin='8px 0';
+  div.innerHTML='<b>'+(lang==='en'?'Game mode:':'Spiel-Modus:')+'</b><br>'
+    +'<button id="schabModusBtn" onclick="schabModusWaehlen(\'klassik\')" style="background:'+(!schabModus?'#22c55e':'#666')+'">⚔️ '+(lang==='en'?'Classic':'Klassik')+'</button> '
+    +'<button onclick="schabModusWaehlen(\'schablone\')" style="background:'+(schabModus?'#22c55e':'#666')+'">🎯 '+(lang==='en'?'Template Duel 3x3':'Schablonen-Duell 3x3')+'</button>';
+  list.parentNode.insertBefore(div, list);
+}
+function schabModusWaehlen(m){
+  if(!duellHost) return;
+  schabModus=(m==='schablone');
+  fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+    for(var i=0;i<a.length;i++){
+      fetch(API_DUELL+'/'+a[i].id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:a[i].code,name:a[i].name,host:a[i].host,punkte:a[i].punkte||0,seed:a[i].seed||0,fertig:a[i].fertig||0,started:a[i].started||0,startAt:a[i].startAt||0,spieler:a[i].spieler||a[i].name,modus:a[i].modus||'name',spielModus:m})});
+    }
+  });
+  duellZeigeSpieler(); schabLobbyErweitern();
+  showNotif(schabModus ? (lang==='en'?'Template Duel 3x3 for everyone!':'Schablonen-Duell 3x3 für alle!') : (lang==='en'?'Classic for everyone!':'Klassik für alle!'));
+}
+function schabRundeStarten(){
+  schabModus=true; schabFertig=false; schabKarteBenutzt=false; schabRadius=1; schabZweiteChance=false; schabSchild=false;
+  var seed=0; for(var i=0;i<duellCode.length;i++) seed+=duellCode.charCodeAt(i);
+  seed+=schabRunde*137;
+  schabZiel=E[seed%E.length];
+  schabX=5; schabY=4; schabZeit=20;
+  var deck=SCHAB_KARTEN.slice();
+  for(var j=deck.length-1;j>0;j--){ var k=(seed+j*31)%(j+1); var tmp=deck[j]; deck[j]=deck[k]; deck[k]=tmp; }
+  var meineIdx=0;
+  if(duellLobby && duellLobby.spieler){ for(var s=0;s<duellLobby.spieler.length;s++) if(duellLobby.spieler[s]===username) meineIdx=s; }
+  schabKarte=deck[meineIdx%deck.length];
+  schabZeigeSpielfeld();
+  schabSendePosition();
+  if(schabTimer) clearInterval(schabTimer);
+  schabTimer=setInterval(function(){
+    schabZeit--;
+    var t=document.getElementById('schabTimerAnzeige'); if(t) t.textContent=(lang==='en'?'Time: ':'Zeit: ')+schabZeit+'s';
+    if(schabZeit<=0){ clearInterval(schabTimer); schabFertigSetzen(); }
+  },1000);
+  schabPollen();
+}
+function schabZeigeSpielfeld(){
+  hideAll();
+  var box=document.getElementById('spielBox');
+  box.style.display='block';
+  var alt=document.getElementById('schabBox'); if(alt) alt.remove();
+  var div=document.createElement('div');
+  div.id='schabBox';
+  div.style.cssText='text-align:center';
+  var farbe=schabFarbeFuer(username);
+  div.innerHTML='<h2>🎯 '+(lang==='en'?'TEMPLATE DUEL 3x3 - Round ':'SCHABLONEN-DUELL 3x3 - Runde ')+schabRunde+'</h2>'
+    +'<p><b>'+(lang==='en'?'Find: ':'Gesucht: ')+eName(schabZiel)+' (#'+schabZiel[0]+')</b> | '+ (lang==='en'?'Your color: ':'Deine Farbe: ') +'<span style="background:'+farbe+';color:#fff;padding:2px 8px;border-radius:8px">'+username+'</span></p>'
+    +'<p id="schabTimerAnzeige">'+(lang==='en'?'Time: ':'Zeit: ')+schabZeit+'s | '+(lang==='en'?'Points: ':'Punkte: ')+schabPunkte+'</p>'
+    +'<div id="schabKartenBox" style="background:#fef08a;padding:10px;border-radius:12px;margin:8px"></div>'
+    +'<div id="schabHinweis" style="background:#e0f2fe;padding:8px;border-radius:10px;min-height:28px;margin:8px">'+(lang==='en'?'Move your 3x3 template! Middle = 2 points, around = 1 point.':'Schiebe deine 3x3-Schablone! Mitte = 2 Punkte, drum rum = 1 Punkt.')+'</div>'
+    +'<div id="schabGrid" style="display:inline-grid;grid-template-columns:repeat(18,22px);gap:2px;justify-content:center"></div>'
+    +'<div style="margin:10px">'
+    +'<button onclick="schabBewegen(0,-1)" style="background:#666">⬆️</button><br>'
+    +'<button onclick="schabBewegen(-1,0)" style="background:#666">⬅️</button> '
+    +'<button onclick="schabBewegen(1,0)" style="background:#666">➡️</button><br>'
+    +'<button onclick="schabBewegen(0,1)" style="background:#666">⬇️</button>'
+    +'</div>'
+    +'<button onclick="schabFertigSetzen()" style="background:#22c55e">✅ '+(lang==='en'?'Confirm template!':'Schablone bestätigen!')+'</button> '
+    +'<button onclick="schabKarteBenutzen()" style="background:#8b5cf6">🃏 '+(lang==='en'?'Use card':'Karte benutzen')+'</button>';
+  box.appendChild(div);
+  schabZeichneGrid();
+  schabZeigeKarte();
+}
+function schabZeigeKarte(){
+  var b=document.getElementById('schabKartenBox'); if(!b) return;
+  if(!schabKarte){ b.innerHTML=''; return; }
+  b.innerHTML='<b>🃏 '+(lang==='en'?'Your card: ':'Deine Karte: ')+schabKarte.name+'</b><br><span style="font-size:13px">'+schabKarte.desc+'</span><br>'
+    +'<span style="font-size:12px;color:'+(schabKarteBenutzt?'#ef4444':'#22c55e')+'">'+(schabKarteBenutzt?(lang==='en'?'Already used!':'Schon benutzt!'):(lang==='en'?'Usable 1x this round':'1x pro Runde benutzbar')+'</span>';
+}
+function schabZeichneGrid(){
+  var g=document.getElementById('schabGrid'); if(!g) return;
+  g.innerHTML='';
+  for(var row=1;row<=10;row++){
+    for(var col=1;col<=18;col++){
+      var d=document.createElement('div');
+      d.style.cssText='width:22px;height:22px;font-size:9px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:#eee;border:1px solid #ccc;position:relative';
+      var el=null;
+      for(var i=0;i<E.length;i++) if(E[i][3]===row && E[i][4]===col) el=E[i];
+      if(el){
+        d.textContent=el[1];
+        d.title=eName(el);
+        if(Math.abs(col-schabX)<=schabRadius && Math.abs(row-schabY)<=schabRadius){
+          d.style.background='#dcfce7';
+          d.style.border='2px solid #22c55e';
+          if(col===schabX && row===schabY){
+            d.style.background='#22c55e'; d.style.color='#fff'; d.style.fontWeight='900';
+            d.textContent='✚';
+          }
+        }
+        if(window.schabGegnerPos){
+          for(var k in schabGegnerPos){
+            var gp=schabGegnerPos[k];
+            if(Math.abs(col-gp.x)<=1 && Math.abs(row-gp.y)<=1 && k!==username){
+              d.style.border='2px solid '+schabFarbeFuer(k);
+              if(col===gp.x && row===gp.y){ d.style.background=schabFarbeFuer(k); d.style.color='#fff'; }
+              else { d.style.background='#fee2e2'; }
+            }
+          }
+        }
+      }
+      (function(c,r){
+        d.onclick=function(){ schabX=c; schabY=r; schabZeichneGrid(); schabSendePosition(); snd('klick'); };
+      })(col,row);
+      g.appendChild(d);
+    }
+  }
+}
+function schabBewegen(dx,dy){
+  if(schabFertig) return;
+  if(window.schabGegnerFreeze && Date.now()<window.schabGegnerFreeze && !schabSchild) return;
+  schabX=Math.max(1, Math.min(18, schabX+dx));
+  schabY=Math.max(1, Math.min(10, schabY+dy));
+  schabZeichneGrid(); schabSendePosition(); snd('klick');
+}
+function schabSendePosition(){
+  if(!duellMeineId) return;
+  fetch(API_DUELL+'/'+duellMeineId).then(function(r){return r.json();}).then(function(alt){
+    fetch(API_DUELL+'/'+duellMeineId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:alt.code,name:alt.name,host:alt.host,punkte:schabPunkte,seed:alt.seed||0,fertig:schabFertig?1:0,started:alt.started||0,startAt:alt.startAt||0,spieler:alt.spieler||alt.name,modus:alt.modus||'name',spielModus:'schablone',schX:schabX,schY:schabY,schKarte:schabKarte?schabKarte.id:'',schFertig:schabFertig?1:0})});
+  }).catch(function(){});
+}
+function schabPollen(){
+  if(window.schabPollTimer) clearInterval(window.schabPollTimer);
+  window.schabPollTimer=setInterval(function(){
+    fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+      if(!a||!a.length) return;
+      window.schabGegnerPos={};
+      var alleFertig=true;
+      for(var i=0;i<a.length;i++){
+        if(a[i].name!==username && a[i].schX) window.schabGegnerPos[a[i].name]={x:a[i].schX, y:a[i].schY};
+        if(!a[i].schFertig) alleFertig=false;
+        if(a[i].schKarte==='freeze' && a[i].schFertig && !schabSchild) window.schabGegnerFreeze=Date.now()+5000;
+      }
+      schabZeichneGrid();
+      if(alleFertig && !schabFertig) schabFertigSetzen();
+    }).catch(function(){});
+  },800);
+}
+function schabKarteBenutzen(){
+  if(!schabKarte || schabKarteBenutzt) return alert(lang==='en'?'Card already used!':'Karte schon benutzt!');
+  schabKarteBenutzt=true;
+  var ziel=schabZiel;
+  var hinweis=document.getElementById('schabHinweis');
+  var txt='';
+  if(schabKarte.id==='periode') txt=(lang==='en'?'Period (row): ':'Periode (Zeile): ')+ziel[3];
+  else if(schabKarte.id==='gruppe') txt=(lang==='en'?'Group (column): ':'Gruppe (Spalte): ')+ziel[4];
+  else if(schabKarte.id==='block') txt=(lang==='en'?'Block: ':'Block: ')+(ziel[5]||'p');
+  else if(schabKarte.id==='zahl'){
+    var n=ziel[0]; var bereich=n<=30?'1-30':n<=60?'31-60':n<=90?'61-90':'91-118';
+    txt=(lang==='en'?'Number is in: ':'Zahl ist in: ')+bereich;
+  }
+  else if(schabKarte.id==='buchstabe') txt=(lang==='en'?'Symbol starts with: ':'Symbol fängt an mit: ')+ziel[1][0];
+  else if(schabKarte.id==='metall'){
+    var col=ziel[4];
+    var art=(col===1||col===2||(col>=3&&col<=12)) ? (lang==='en'?'Metal':'Metall') : (lang==='en'?'Non-metal / Semi-metal':'Nichtmetall / Halbmetall');
+    txt=(lang==='en'?'Type: ':'Art: ')+art;
+  }
+  else if(schabKarte.id==='mitte') txt=(lang==='en'?'Middle is one of these 3: ':'Mitte ist eins von diesen 3: ')+'('+ziel[4]+','+ziel[3]+') / ('+(ziel[4]+1)+','+ziel[3]+') / ('+ziel[4]+','+(ziel[3]+1)+')';
+  else if(schabKarte.id==='ghost'){
+    txt=lang==='en'?'Opponents hidden for 5s (only for you)!':'Gegner 5s unsichtbar (nur für dich)!';
+    var altPos=window.schabGegnerPos; window.schabGegnerPos={};
+    schabZeichneGrid();
+    setTimeout(function(){ window.schabGegnerPos=altPos; schabZeichneGrid(); },5000);
+  }
+  else if(schabKarte.id==='freeze'){ txt=lang==='en'?'Opponents frozen for 5s!':'Gegner 5s eingefroren!'; schabSendePosition(); }
+  else if(schabKarte.id==='doppel') txt=lang==='en'?'Double points this round!':'Doppelte Punkte diese Runde!';
+  else if(schabKarte.id==='nachbar') txt=(lang==='en'?'Neighbours of target at: ':'Nachbarn vom Ziel bei: ')+'('+ziel[4]+','+ziel[3]+')';
+  else if(schabKarte.id==='schild'){ schabSchild=true; txt=lang==='en'?'Shield ON! You are immune!':'Schutzschild AN! Du bist immun!'; }
+  else if(schabKarte.id==='gross'){ schabRadius=2; txt=lang==='en'?'Your template is now 5x5 this round!':'Deine Schablone ist jetzt 5x5 diese Runde!'; schabZeichneGrid(); }
+  else if(schabKarte.id==='minus'){ txt=lang==='en'?'A random opponent loses 1 point!':'Ein zufälliger Gegner verliert 1 Punkt!'; }
+  else if(schabKarte.id==='roentgen'){
+    txt=lang==='en'?'Target is at: ':'Ziel ist bei: '+'('+ziel[4]+','+ziel[3]+') - '+eName(ziel);
+    setTimeout(function(){ if(hinweis) hinweis.textContent=lang==='en'?'X-Ray is over!':'Röntgen ist vorbei!'; },2000);
+  }
+  else if(schabKarte.id==='chance'){ schabZweiteChance=true; txt=lang==='en'?'Second chance! If you miss, you can move once more!':'Zweite Chance! Wenn du daneben liegst, darfst du 1x nachschieben!'; }
+  if(hinweis) hinweis.textContent=txt;
+  schabZeigeKarte(); snd('labor');
+}
+function schabFertigSetzen(){
+  if(schabFertig) return;
+  // Zweite Chance: Wenn daneben, 1x nachschieben statt direkt auszuwerten
+  var zielX=schabZiel[4], zielY=schabZiel[3];
+  var trifft = (Math.abs(zielX-schabX)<=schabRadius && Math.abs(zielY-schabY)<=schabRadius);
+  if(!trifft && schabZweiteChance && schabKarteBenutzt && schabKarte && schabKarte.id==='chance'){
+    schabZweiteChance=false;
+    var hinweis=document.getElementById('schabHinweis');
+    if(hinweis) hinweis.textContent=lang==='en'?'Missed! Second chance - move once more and confirm again!':'Daneben! Zweite Chance - schieb 1x nach und bestätige nochmal!';
+    schabFertig=false;
+    snd('falsch');
+    return;
+  }
+  schabFertig=true;
+  if(schabTimer) clearInterval(schabTimer);
+  if(window.schabPollTimer) clearInterval(window.schabPollTimer);
+  var punkteDieseRunde=0; var wo='';
+  if(zielX===schabX && zielY===schabY){ punkteDieseRunde=2; wo=lang==='en'?'Exactly in the middle!':'Genau in der Mitte!'; }
+  else if(Math.abs(zielX-schabX)<=schabRadius && Math.abs(zielY-schabY)<=schabRadius){ punkteDieseRunde=1; wo=lang==='en'?'In the template around the middle!':'In der Schablone drum rum!'; }
+  else { punkteDieseRunde=0; wo=lang==='en'?'Outside!':'Außerhalb!'; }
+  if(schabKarte && schabKarte.id==='doppel' && schabKarteBenutzt) punkteDieseRunde*=2;
+  schabPunkte+=punkteDieseRunde;
+  punkte=schabPunkte;
+  var hinweis2=document.getElementById('schabHinweis');
+  if(hinweis2){
+    hinweis2.innerHTML='<b>'+(lang==='en'?'Result: ':'Ergebnis: ')+punkteDieseRunde+' '+(lang==='en'?'points! ':'Punkte! ')+wo+'</b><br>'
+      +(lang==='en'?'Target was ':'Ziel war ')+eName(schabZiel)+' (#'+schabZiel[0]+') bei ('+zielX+','+zielY+')<br>'
+      +(lang==='en'?'Your template was at ':'Deine Schablone war bei ')+'('+schabX+','+schabY+') | '+(lang==='en'?'Total: ':'Gesamt: ')+schabPunkte;
+  }
+  schabSendePosition();
+  snd(punkteDieseRunde>0?'win':'lose');
+  setTimeout(function(){
+    if(schabRunde>=5){ schabEnde(); }
+    else { schabRunde++; schabFertig=false; schabRundeStarten(); }
+  },4000);
+}
+function schabEnde(){
+  var box=document.getElementById('schabBox');
+  if(box) box.innerHTML='<h2>🏆 '+(lang==='en'?'TEMPLATE DUEL 3x3 FINISHED!':'SCHABLONEN-DUELL 3x3 FERTIG!')+'</h2><p>'+(lang==='en'?'Your points: ':'Deine Punkte: ')+schabPunkte+'</p><button onclick="hideAll();showModus()" style="background:#666">'+(lang==='en'?'To menu':'Zum Menü')+'</button>';
+  if(typeof duellErgebnisSenden==='function') duellErgebnisSenden();
+}
+var _origDuellSyncStartSchab = duellSyncStart;
+duellSyncStart = function(startAt){
+  fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+    var modusGefunden='klassik';
+    for(var i=0;i<a.length;i++) if(a[i].spielModus) modusGefunden=a[i].spielModus;
+    if(modusGefunden==='schablone'){
+      schabModus=true; schabRunde=1; schabPunkte=0;
+      setTimeout(function(){ schabRundeStarten(); }, Math.max(0, startAt-Date.now()));
+    } else {
+      _origDuellSyncStartSchab(startAt);
+    }
+  }).catch(function(){ _origDuellSyncStartSchab(startAt); });
+};
+var _origDuellZeigeSpielerSchab = duellZeigeSpieler;
+duellZeigeSpieler = function(){
+  _origDuellZeigeSpielerSchab();
+  schabLobbyErweitern();
+};
 </script></body></html>
