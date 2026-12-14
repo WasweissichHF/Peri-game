@@ -3320,9 +3320,7 @@ function lottoSchliessen(){
   var m=document.getElementById('btnLottoModus'); if(m) m.remove();
   lottoButtonFix();
 }
-// ===== SCHABLONEN-DUELL 3x3 - REPARIERT =====
-if(!window._schabRepariert){
-window._schabRepariert=true;
+// ===== SCHABLONEN-DUELL 3x3 - REPARIERT - GANZER CODE =====
 var schabModus=false, schabZiel=null, schabX=5, schabY=4, schabFertig=false;
 var schabSpielerFarben={}, schabKarte=null, schabKarteBenutzt=false, schabRunde=1, schabPunkte=0, schabTimer=null, schabZeit=20;
 var schabRadius=1, schabZweiteChance=false, schabSchild=false;
@@ -3572,26 +3570,22 @@ function schabEnde(){
   if(box) box.innerHTML='<h2>🏆 '+(lang==='en'?'TEMPLATE DUEL 3x3 FINISHED!':'SCHABLONEN-DUELL 3x3 FERTIG!')+'</h2><p>'+(lang==='en'?'Your points: ':'Deine Punkte: ')+schabPunkte+'</p><button onclick="hideAll();showModus()" style="background:#666">'+(lang==='en'?'To menu':'Zum Menü')+'</button>';
   if(typeof duellErgebnisSenden==='function') duellErgebnisSenden();
 }
-if(!window._schabOverrideDa){
-  window._schabOverrideDa=true;
-  var _origDuellSyncStartSchab = duellSyncStart;
-  duellSyncStart = function(startAt){
-    fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
-      var modusGefunden='klassik';
-      for(var i=0;i<a.length;i++) if(a[i].spielModus) modusGefunden=a[i].spielModus;
-      if(modusGefunden==='schablone'){
-        schabModus=true; schabRunde=1; schabPunkte=0;
-        setTimeout(function(){ schabRundeStarten(); }, Math.max(0, startAt-Date.now()));
-      } else {
-        _origDuellSyncStartSchab(startAt);
-      }
-    }).catch(function(){ _origDuellSyncStartSchab(startAt); });
-  };
-  var _origDuellZeigeSpielerSchab = duellZeigeSpieler;
-  duellZeigeSpieler = function(){
-    _origDuellZeigeSpielerSchab();
-    schabLobbyErweitern();
-  };
-}
-}
+var _origDuellSyncStartSchab = duellSyncStart;
+duellSyncStart = function(startAt){
+  fetch(API_DUELL+'?code='+duellCode).then(function(r){return r.json();}).then(function(a){
+    var modusGefunden='klassik';
+    for(var i=0;i<a.length;i++) if(a[i].spielModus) modusGefunden=a[i].spielModus;
+    if(modusGefunden==='schablone'){
+      schabModus=true; schabRunde=1; schabPunkte=0;
+      setTimeout(function(){ schabRundeStarten(); }, Math.max(0, startAt-Date.now()));
+    } else {
+      _origDuellSyncStartSchab(startAt);
+    }
+  }).catch(function(){ _origDuellSyncStartSchab(startAt); });
+};
+var _origDuellZeigeSpielerSchab = duellZeigeSpieler;
+duellZeigeSpieler = function(){
+  _origDuellZeigeSpielerSchab();
+  schabLobbyErweitern();
+};
 </script></body></html>
