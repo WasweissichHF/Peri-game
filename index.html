@@ -1727,7 +1727,7 @@ function marktAngebotErstellenGem(gi){
   var input=document.getElementById('marktPreisInput_gem'+gi);
   var preis=parseInt((input&&input.value)||'0');
   if(preis<minMax[0]||preis>minMax[1]) return alert('Preis '+minMax[0]+'-'+minMax[1]);
-  var neu={id:Date.now(),seller:nameSauber(username),name:gg.name,rar:rr,preis:preis,isGem:true,isIso:false,data:[STRIPPED]
+ var neu={id:Date.now(),seller:nameSauber(username),name:gg.name,rar:rr,preis:preis,isGem:true,isIso:false,data:gg};
   gemische.splice(gi,1);
   marktSenden(marktAngebote.concat([neu]),[]).then(function(){saveW();showNotif('✅ '+(lang==='en'?'Mixture listed!':'Gemisch reingestellt!'));marktAngeboteLaden();});
 }
@@ -1738,7 +1738,7 @@ function marktAngebotErstellenIso(xi){
   var input=document.getElementById('marktPreisInput_iso'+xi);
   var preis=parseInt((input&&input.value)||'0');
   if(preis<minMax[0]||preis>minMax[1]) return alert('Preis '+minMax[0]+'-'+minMax[1]);
-  var neu={id:Date.now(),seller:nameSauber(username),name:iso.name,rar:rr,preis:preis,isGem:false,isIso:true,data:[STRIPPED]
+  var neu={id:Date.now(),seller:nameSauber(username),name:iso.name,rar:rr,preis:preis,isGem:false,isIso:true,data:iso};
   isotope.splice(xi,1);
   marktSenden(marktAngebote.concat([neu]),[]).then(function(){saveW();showNotif('✅ '+(lang==='en'?'Isotope listed!':'Isotop reingestellt!'));marktAngeboteLaden();});
 }
