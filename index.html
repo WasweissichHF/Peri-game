@@ -1568,6 +1568,100 @@ setLang = function(l){
 };
 // Beim Laden auch 1x reparieren, falls es schon kaputt gespeichert ist
 setTimeout(repariereDoppelBuchstaben, 500);
+// ===== FIX: English komplett - Wortgrenzen + Deutsch zurück + Rubbellos nur im Shop =====
+
+// 1. Rubbellos NIE wieder ins Main-Menü - bei jedem Menü-Wechsel löschen
+function lottoModusWeg(){
+  var m=document.getElementById('btnLottoModus');
+  if(m) m.remove();
+  // Falls Shop 2x da ist, Duplikate löschen
+  var shop=document.getElementById('shopBox');
+  if(shop){
+    var alle=shop.querySelectorAll('#btnLottoShop');
+    for(var i=1;i<alle.length;i++) alle[i].remove();
+    var btn=shop.querySelector('#btnLottoShop');
+    if(btn){
+      btn.textContent=lang==='en' ? '🎫 SCRATCH CARD - 50 Coins' : '🎫 RUBBELLOS - 50 Münzen';
+      // Vor Zurück schieben
+      var btns=shop.querySelectorAll('button'); var zurueck=null;
+      for(var j=0;j<btns.length;j++){
+        if((btns[j].textContent||'').indexOf('Zurück')>=0 || (btns[j].textContent||'').indexOf('Back')>=0){ zurueck=btns[j]; break; }
+      }
+      if(zurueck && btn.nextSibling!==zurueck) shop.insertBefore(btn, zurueck);
+    }
+  }
+}
+// Bei jedem showModus + alle 1 Sekunde prüfen, damit er nie wieder auftaucht
+var _origShowModusLotto = showModus;
+showModus = function(){
+  _origShowModusLotto();
+  lottoModusWeg();
+};
+setInterval(lottoModusWeg, 1000);
+// Alte Funktion, die ihn immer wieder einbaut, tot machen
+lottoButtonFix = function(){ lottoModusWeg(); };
+
+// 2. Übersetzer NEU: Wortgrenzen + beide Richtungen
+// Wortgrenze heißt: "Profil" in "Profile" wird NICHT ersetzt, weil danach ein Buchstabe kommt.
+// Aber "Münzen" in "100 Münzen | 5 Sterne" WIRD ersetzt, weil danach ein Leerzeichen / | kommt.
+var T_EN_FIX2 = {
+  'Welchen Modus?':'Which Mode?',
+  'Münzen':'Coins','Münze':'Coin','Sterne':'Stars','Stern':'Star',
+  'Schutz':'Protection','Skins':'Skins','Skin':'Skin',
+  'Profil':'Profile','Profilee':'Profile',
+  'Isotope':'Isotopes','Isotopess':'Isotopes','Isotop':'Isotope',
+  'Gemische':'Mixtures','Gemisch':'Mixture',
+  'Karten':'Cards','Karte':'Card',
+  'Heute nicht da':'Not here today','Nur Case':'Case only','AKTIV':'ACTIVE',
+  'Heute:':'Today:','DOPPELTE XP STUNDE:':'DOUBLE XP HOUR:',
+  'Dein Avatar:':'Your Avatar:','Vibration: AN':'Vibration: ON','Vibration: AUS':'Vibration: OFF',
+  'Sound: AN':'Sound: ON','Sound: AUS':'Sound: OFF','Ton testen':'Test sound','Dark umschalten':'Toggle Dark',
+  'Schnee':'Snow','Honig':'Honey','Schoko':'Chocolate','Zitrone':'Lemon','Erdbeere':'Strawberry',
+  'Biene':'Bee','Mond':'Moon','Sonne':'Sun','Löwe':'Lion','Zucker':'Sugar','Meer':'Sea',
+  'Mitternacht':'Midnight','Kleeblatt':'Clover','Drache':'Dragon','Schmetterling':'Butterfly',
+  'Nordlicht':'Northern Lights','Blitzsturm':'Lightning Storm','Feuerwerk':'Fireworks',
+  'Hurrikan':'Hurricane','Regenbogenfall':'Rainbow Fall','Blütensturm':'Blossom Storm',
+  'Platin':'Platinum','Giftgrün':'Poison Green'
+};
+if(typeof T_EN_ALL!=='undefined'){ for(var kk in T_EN_FIX2) T_EN_ALL[kk]=T_EN_FIX2[kk]; }
+// Rückwärts-Wörterbuch für Deutsch: English -> Deutsch
+var T_DE_FIX2 = {};
+if(typeof T_EN_ALL!=='undefined'){ for(var k2 in T_EN_ALL){ T_DE_FIX2[T_EN_ALL[k2]]=k2; } }
+T_DE_FIX2['Which Mode?']='Welchen Modus?';
+T_DE_FIX2['Profile']='Profil';
+T_DE_FIX2['Profilee']='Profil';
+T_DE_FIX2['Isotopes']='Isotope';
+T_DE_FIX2['Isotopess']='Isotope';
+
+function ersetzeMitWortgrenze(text, dict){
+  var keys=Object.keys(dict).sort(function(a,b){return b.length-a.length;});
+  var neu=text;
+  for(var i=0;i<keys.length;i++){
+    var de=keys[i], en=dict[de];
+    if(de===en) continue;
+    var idx=neu.indexOf(de);
+    while(idx>=0){
+      var vor=idx>0 ? neu[idx-1] : ' ';
+      var nach=idx+de.length<neu.length ? neu[idx+de.length] : ' ';
+      // Nur ersetzen, wenn davor UND danach KEIN Buchstabe steht
+      // "Profil" in "Profile" -> nach='e' = Buchstabe -> NICHT ersetzen -> kein Profilee mehr
+      // "Münzen" in "100 Münzen |" -> nach=' ' -> ersetzen -> Sterne/Münzen gehen wieder
+      var vorOk = !/[A-Za-zÄÖÜäöü]/.test(vor);
+      var nachOk = !/[A-Za-zÄÖÜäöü]/.test(nach);
+      if(vorOk && nachOk){
+        neu=neu.slice(0,idx)+en+neu.slice(idx+de.length);
+        idx=neu.indexOf(de, idx+en.length);
+      } else {
+        idx=neu.indexOf(de, idx+1);
+      }
+    }
+  }
+  return neu;
+}
+function translateFix2(){
+  try{
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(node){
+      var p=node.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER
 // ============================================================
 // ALLES IN EINEM - MARKT + ACCOUNT + NAMEN + DUELL + ENGLISH + LABOR
 // Vor SCRIPT-Ende kleben
