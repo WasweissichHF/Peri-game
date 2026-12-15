@@ -4215,4 +4215,54 @@ setInterval(function(){
   var istHost=(typeof duellHost!=='undefined'&&duellHost);
   if(!istHost) btn.style.display='none';
 },500);
+// ===== PATCH 8 FINAL: MockAPI einfach - deine URL, kurze Feldnamen =====
+var SCHAB_API="https://6b2192d88adfc6ddf4fce36a.mockapi.io/lobby";
+var SCHAB_API_ID="1";
+function schabMockSchreiben(){
+  try{
+    if(typeof duellHost==='undefined' || !duellHost) return;
+    if(typeof duellCode==='undefined' || !duellCode) return;
+    var spielerTxt=''; try{ if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.spieler) spielerTxt=duellLobby.spieler.join(','); }catch(e){}
+    var meinName='?'; try{ meinName=schabMeinName(); }catch(e){}
+    var body={code:duellCode, host:meinName, spieler:spielerTxt, modus:schabModusAuswahl, started:(typeof schabSpielLaeuft!=='undefined'&&schabSpielLaeuft?true:false), ziel:(typeof schabZielEl!=='undefined'&&schabZielEl?schabZielEl[0]:1)};
+    fetch(SCHAB_API+'/'+SCHAB_API_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){ if(!r.ok){ return fetch(SCHAB_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); } }).catch(function(){});
+  }catch(e){}
+}
+function schabMockLesen(){
+  try{
+    if(typeof duellHost!=='undefined' && duellHost) return;
+    fetch(SCHAB_API+'/'+SCHAB_API_ID).then(function(r){return r.json();}).then(function(d){
+      if(!d || !d.code) return;
+      if(typeof duellCode!=='undefined' && duellCode && d.code!==duellCode) return;
+      var apiModus=d.modus||null;
+      if(apiModus && (apiModus==='schablone'||apiModus==='klassik') && apiModus!==schabModusAuswahl){
+        schabModusAuswahl=apiModus;
+        showNotif('Host hat Modus geändert: '+(apiModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'));
+        var box=document.getElementById('duellBox'); if(box){ var bs=box.querySelectorAll('button'); for(var i=0;i<bs.length;i++){ var t=bs[i].textContent||''; if(t.indexOf('Klassik')>=0||t.indexOf('Schablonen')>=0){ bs[i].textContent=(apiModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'); break; } } }
+        var s1=document.getElementById('schabSelectModus'); if(s1) s1.value=apiModus;
+      }
+      if(d.started && apiModus==='schablone' && !schabSpielLaeuft){
+        var zn=d.ziel||1; try{ schabZielEl=E[zn-1]; }catch(e){}
+        schabSpielLaeuft=false; schabStarteSpiel(); try{ schabZielEl=E[zn-1]; }catch(e){} schabBaueBrett();
+      }
+      // Host-Wechsel: Wenn ich in d.host stehe, bin ich Host
+      try{ if(d.host && d.host===schabMeinName() && !(typeof duellHost!=='undefined'&&duellHost)){ duellHost=true; showNotif('Du bist jetzt Host!'); } }catch(e){}
+    }).catch(function(){});
+  }catch(e){}
+}
+// Host schreibt alle 2 Sek, Gast liest alle 2 Sek - nur über MockAPI, nichts anderes
+setInterval(function(){ schabMockLesen(); },2000);
+setInterval(function(){ schabMockSchreiben(); },2000);
+// Wenn Host den echten Knopf drückt, sofort schreiben - nicht 2 Sek warten
+setInterval(function(){
+  try{
+    var istHost=(typeof duellHost!=='undefined'&&duellHost); if(!istHost) return;
+    var box=document.getElementById('duellBox'); if(!box) return;
+    var bs=box.querySelectorAll('button'); var knopfText='';
+    for(var i=0;i<bs.length;i++){ var t=bs[i].textContent||''; if(t.indexOf('Klassik')>=0||t.indexOf('Schablonen')>=0){ knopfText=t; break; } }
+    if(!knopfText) return;
+    var echt=(knopfText.indexOf('Schablonen')>=0?'schablone':'klassik');
+    if(echt!==schabModusAuswahl){ schabModusAuswahl=echt; schabMockSchreiben(); }
+  }catch(e){}
+},1000);
 </script></body></html>
