@@ -3320,4 +3320,31 @@ function lottoSchliessen(){
   var m=document.getElementById('btnLottoModus'); if(m) m.remove();
   lottoButtonFix();
 }
+// ===== SCHRITT 1: SCHABLONEN-MODUS AUSWAHL - nur Auswahl, noch kein Spiel =====
+var schabModusAuswahl='klassik';
+function schabModusWaehlen(m){
+  schabModusAuswahl=m;
+  schabModusButtonsAktualisieren();
+  showNotif(m==='schablone'?'Schablonen-Duell 3x3 gewaehlt!':'Klassik gewaehlt!');
+}
+function schabModusButtonsAktualisieren(){
+  var b1=document.getElementById('schabBtnKlassik');
+  var b2=document.getElementById('schabBtnSchablone');
+  if(b1) b1.style.background = schabModusAuswahl==='klassik' ? '#22c55e' : '#666';
+  if(b2) b2.style.background = schabModusAuswahl==='schablone' ? '#22c55e' : '#666';
+}
+function schabModusButtonsEinbauen(){
+  var box=document.getElementById('duellBox');
+  if(!box) return;
+  if(document.getElementById('schabBtnKlassik')) return;
+  var div=document.createElement('div');
+  div.id='schabModusWahl';
+  div.innerHTML='<p style="font-weight:800;margin:10px 0 5px">Modus (Host waehlt):</p><button id="schabBtnKlassik" onclick="schabModusWaehlen(\'klassik\')" style="background:#22c55e">⚔️ Klassik</button> <button id="schabBtnSchablone" onclick="schabModusWaehlen(\'schablone\')" style="background:#666">🎯 Schablonen-Duell 3x3</button>';
+  box.appendChild(div);
+  schabModusButtonsAktualisieren();
+}
+setInterval(function(){
+  var box=document.getElementById('duellBox');
+  if(box && box.style.display!=='none') schabModusButtonsEinbauen();
+},1000);
 </script></body></html>
