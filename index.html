@@ -3356,14 +3356,54 @@ function schabLobbyAnsichtAktualisieren(){
     if(codeInput) codeInput.style.display='block';
     return;
   }
-  // Lobby da: Erstellen/Beitreten + Code-Feld weg, Modus-Box da
+// ===== SCHRITT 1e: SPIELER-LISTE FIX =====
+var schabModusAuswahl='klassik';
+var schabRichtungAuswahl='name';
+function schabModusGeaendert(){
+  var s1=document.getElementById('schabSelectModus');
+  var s2=document.getElementById('schabSelectRichtung');
+  if(s1) schabModusAuswahl=s1.value;
+  if(s2) schabRichtungAuswahl=s2.value;
+  showNotif('Modus: '+(schabModusAuswahl==='schablone'?'Schablonen-Duell 3x3':'Klassik')+' | '+(schabRichtungAuswahl==='zahl'?'Zahl -> Name':'Name -> Zahl'));
+}
+function schabHatLobby(){
+  if(typeof duellCode!=='undefined' && duellCode) return true;
+  if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.code) return true;
+  var st=document.getElementById('duellStatus');
+  if(st && st.textContent.indexOf('Lobby erstellt')>=0) return true;
+  return false;
+}
+function schabLobbyAnsichtAktualisieren(){
+  var box=document.getElementById('duellBox');
+  if(!box) return;
+  var hatLobby=schabHatLobby();
+  var unsereBox=document.getElementById('schabModusWahl');
+  var erstellenBtn=box.querySelector('button[onclick*="duellErstellen"]');
+  var beitretenBtn=box.querySelector('button[onclick*="duellBeitreten"]');
+  var codeInput=document.getElementById('duellCodeInput');
+  var alteBtns=box.querySelectorAll('button[onclick*="duellModusSetzen"]');
+  // Spieler-Liste darf NIE versteckt werden - immer wieder anzeigen
+  var spielerBox=document.getElementById('duellSpieler');
+  if(!spielerBox) spielerBox=document.getElementById('duellSpielerListe');
+  if(!spielerBox) spielerBox=document.getElementById('duellZeigeSpieler');
+  if(spielerBox) spielerBox.style.display='block';
+  if(!hatLobby){
+    if(unsereBox) unsereBox.style.display='none';
+    if(erstellenBtn) erstellenBtn.style.display='block';
+    if(beitretenBtn) beitretenBtn.style.display='block';
+    if(codeInput) codeInput.style.display='block';
+    return;
+  }
   if(erstellenBtn) erstellenBtn.style.display='none';
   if(beitretenBtn) beitretenBtn.style.display='none';
   if(codeInput) codeInput.style.display='none';
   for(var i=0;i<alteBtns.length;i++) alteBtns[i].style.display='none';
+  // NUR das kleine Label verstecken, nicht den grossen Kasten drumrum
   var kinder=box.querySelectorAll('p,div,h3,span');
   for(var j=0;j<kinder.length;j++){
-    if(kinder[j].textContent.indexOf('Host wählt Modus')>=0 && kinder[j].id!=='schabModusWahl') kinder[j].style.display='none';
+    var el=kinder[j];
+    if(el.id==='schabModusWahl') continue;
+    if(el.children.length===0 && el.textContent.trim()==='Host wählt Modus:') el.style.display='none';
   }
   if(unsereBox){ unsereBox.style.display='block'; return; }
   var div=document.createElement('div');
