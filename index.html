@@ -3320,7 +3320,7 @@ function lottoSchliessen(){
   var m=document.getElementById('btnLottoModus'); if(m) m.remove();
   lottoButtonFix();
 }
-// ===== SCHRITT 1c: UMSCHALTAUSWAHL FIX - alt aus, nicht neu bauen, vor START =====
+// ===== SCHRITT 1d: NUR ZEIGEN WAS GEBRAUCHT WIRD =====
 var schabModusAuswahl='klassik';
 var schabRichtungAuswahl='name';
 function schabModusGeaendert(){
@@ -3330,21 +3330,42 @@ function schabModusGeaendert(){
   if(s2) schabRichtungAuswahl=s2.value;
   showNotif('Modus: '+(schabModusAuswahl==='schablone'?'Schablonen-Duell 3x3':'Klassik')+' | '+(schabRichtungAuswahl==='zahl'?'Zahl -> Name':'Name -> Zahl'));
 }
-function schabAlteModusAusblenden(){
+function schabHatLobby(){
+  if(typeof duellCode!=='undefined' && duellCode) return true;
+  if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.code) return true;
+  var st=document.getElementById('duellStatus');
+  if(st && st.textContent.indexOf('Lobby erstellt')>=0) return true;
+  return false;
+}
+function schabLobbyAnsichtAktualisieren(){
   var box=document.getElementById('duellBox');
   if(!box) return;
-  var btns=box.querySelectorAll('button[onclick*="duellModusSetzen"]');
-  for(var i=0;i<btns.length;i++) btns[i].style.display='none';
+  var hatLobby=schabHatLobby();
+  var unsereBox=document.getElementById('schabModusWahl');
+  // Erstellen / Beitreten Knöpfe + Code-Feld finden
+  var erstellenBtn=box.querySelector('button[onclick*="duellErstellen"]');
+  var beitretenBtn=box.querySelector('button[onclick*="duellBeitreten"]');
+  var codeInput=document.getElementById('duellCodeInput');
+  // Alte Modus-Knöpfe
+  var alteBtns=box.querySelectorAll('button[onclick*="duellModusSetzen"]');
+  if(!hatLobby){
+    // Noch keine Lobby: Unsere Modus-Box weg, Erstellen/Beitreten da
+    if(unsereBox) unsereBox.style.display='none';
+    if(erstellenBtn) erstellenBtn.style.display='block';
+    if(beitretenBtn) beitretenBtn.style.display='block';
+    if(codeInput) codeInput.style.display='block';
+    return;
+  }
+  // Lobby da: Erstellen/Beitreten + Code-Feld weg, Modus-Box da
+  if(erstellenBtn) erstellenBtn.style.display='none';
+  if(beitretenBtn) beitretenBtn.style.display='none';
+  if(codeInput) codeInput.style.display='none';
+  for(var i=0;i<alteBtns.length;i++) alteBtns[i].style.display='none';
   var kinder=box.querySelectorAll('p,div,h3,span');
   for(var j=0;j<kinder.length;j++){
     if(kinder[j].textContent.indexOf('Host wählt Modus')>=0 && kinder[j].id!=='schabModusWahl') kinder[j].style.display='none';
   }
-}
-function schabModusButtonsEinbauen(){
-  var box=document.getElementById('duellBox');
-  if(!box) return;
-  schabAlteModusAusblenden();
-  if(document.getElementById('schabModusWahl')) return;
+  if(unsereBox){ unsereBox.style.display='block'; return; }
   var div=document.createElement('div');
   div.id='schabModusWahl';
   div.style.cssText='border:2px solid #fff;border-radius:14px;overflow:hidden;margin:10px 0;text-align:center;background:#111;color:#fff';
@@ -3360,6 +3381,6 @@ function schabModusButtonsEinbauen(){
 }
 setInterval(function(){
   var box=document.getElementById('duellBox');
-  if(box && box.style.display!=='none') schabModusButtonsEinbauen();
+  if(box && box.style.display!=='none') schabLobbyAnsichtAktualisieren();
 },1000);
 </script></body></html>
