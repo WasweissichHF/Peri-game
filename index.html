@@ -3532,4 +3532,56 @@ try{
     if(_origDuellStartSpiel) _origDuellStartSpiel();
   };
 }catch(e){}
+// ===== PATCH: Lobby löschen Knopf =====
+function schabLobbyLoeschen(){
+  if(!confirm('Lobby wirklich löschen? Alle Spieler werden rausgeworfen.')) return;
+  var code=typeof duellCode!=='undefined'?duellCode:null;
+  var hostId=null;
+  try{ if(typeof duellLobby!=='undefined' && duellLobby) hostId=duellLobby.id; }catch(e){}
+  // Online löschen, wenn wir Host sind - damit die Lobby auch für die anderen weg ist
+  try{
+    if(hostId && typeof API_DUELL!=='undefined' && API_DUELL){
+      fetch(API_DUELL+'/'+hostId,{method:'DELETE'}).catch(function(){});
+    }
+  }catch(e){}
+  try{ if(code) localStorage.removeItem('periDuellSchab_'+code); }catch(e){}
+  // Lokal alles zurücksetzen
+  try{ duellCode=''; }catch(e){}
+  try{ duellLobby=null; }catch(e){}
+  try{ duellHost=false; }catch(e){}
+  try{ duellStarted=false; }catch(e){}
+  try{ schabModusAuswahl='klassik'; schabRichtungAuswahl='name'; schabLetzterLobbyStatus=null; }catch(e){}
+  var unsereBox=document.getElementById('schabModusWahl'); if(unsereBox) unsereBox.style.display='none';
+  var loeschBtn=document.getElementById('schabLobbyLoeschenBtn'); if(loeschBtn) loeschBtn.style.display='none';
+  var box=document.getElementById('duellBox');
+  if(box){
+    var erstellenBtn=box.querySelector('button[onclick*="duellErstellen"]'); var beitretenBtn=box.querySelector('button[onclick*="duellBeitreten"]'); var codeInput=document.getElementById('duellCodeInput');
+    if(erstellenBtn) erstellenBtn.style.display='block';
+    if(beitretenBtn) beitretenBtn.style.display='block';
+    if(codeInput){ codeInput.style.display='block'; codeInput.value=''; }
+  }
+  var st=document.getElementById('duellStatus'); if(st) st.textContent='Lobby gelöscht. Erstelle eine neue Lobby oder trete bei.';
+  showNotif('Lobby gelöscht!');
+}
+function schabLobbyLoeschenBtnZeigen(){
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var hatLobby=false;
+  try{ if(typeof duellCode!=='undefined' && duellCode) hatLobby=true; }catch(e){}
+  try{ if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.code) hatLobby=true; }catch(e){}
+  var btn=document.getElementById('schabLobbyLoeschenBtn');
+  if(!hatLobby){ if(btn) btn.style.display='none'; return; }
+  if(btn){ btn.style.display='block'; return; }
+  var b=document.createElement('button');
+  b.id='schabLobbyLoeschenBtn';
+  b.textContent='🗑️ Lobby löschen';
+  b.style.cssText='background:#ef4444;margin-top:8px;width:100%';
+  b.onclick=schabLobbyLoeschen;
+  var startBtn=document.getElementById('duellStartBtn');
+  if(startBtn && startBtn.parentNode===box) box.insertBefore(b,startBtn.nextSibling);
+  else box.appendChild(b);
+}
+setInterval(function(){
+  var box=document.getElementById('duellBox');
+  if(box && box.style.display!=='none') schabLobbyLoeschenBtnZeigen();
+},1000);
 </script></body></html>
