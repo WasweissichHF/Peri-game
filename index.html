@@ -3584,4 +3584,72 @@ setInterval(function(){
   var box=document.getElementById('duellBox');
   if(box && box.style.display!=='none') schabLobbyLoeschenBtnZeigen();
 },1000);
+// ===== PATCH 2: Modus wirklich online syncen + START wirklich abfangen =====
+function schabSyncModusAnApi(){
+  try{
+    if(typeof duellHost==='undefined' || !duellHost) return;
+    if(typeof duellLobby==='undefined' || !duellLobby || !duellLobby.id) return;
+    if(typeof API_DUELL==='undefined' || !API_DUELL) return;
+    fetch(API_DUELL+'/'+duellLobby.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({schabModus:schabModusAuswahl, modus:schabRichtungAuswahl})}).catch(function(){});
+  }catch(e){}
+}
+function schabModusVonApiLesen(){
+  try{
+    if(typeof duellHost!=='undefined' && duellHost) return;
+    if(typeof duellCode==='undefined' || !duellCode) return;
+    if(typeof API_DUELL==='undefined' || !API_DUELL) return;
+    fetch(API_DUELL+'?code='+encodeURIComponent(duellCode)).then(function(r){return r.json();}).then(function(list){
+      if(!list || !list.length) return;
+      var host=list[0];
+      var neuerModus=host.schabModus || host.schabmodus || null;
+      if(neuerModus && neuerModus!==schabModusAuswahl){
+        schabModusAuswahl=neuerModus;
+        var s1=document.getElementById('schabSelectModus'); if(s1) s1.value=neuerModus;
+        var st=document.getElementById('duellStatus'); if(st) st.textContent='Modus vom Host: '+(neuerModus==='schablone'?'Schablonen-Duell 3x3':'Klassik');
+        showNotif('Host hat Modus geändert: '+(neuerModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'));
+      }
+      if(host.modus && host.modus!==schabRichtungAuswahl){
+        schabRichtungAuswahl=host.modus;
+        var s2=document.getElementById('schabSelectRichtung'); if(s2) s2.value=host.modus;
+      }
+    }).catch(function(){});
+  }catch(e){}
+}
+// Alte schabModusGeaendert um Sync erweitern - ohne die alte zu löschen
+var schabOrigGeaendert = (typeof schabModusGeaendert==='function'?schabModusGeaendert:null);
+schabModusGeaendert=function(){
+  if(schabOrigGeaendert) schabOrigGeaendert();
+  schabSyncModusAnApi();
+};
+// Alle 2 Sekunden: Gäste lesen Modus vom Host
+setInterval(function(){ schabModusVonApiLesen(); },2000);
+// START-Knopf wirklich abfangen - egal wie er heißt: wir suchen den Knopf mit START im Text
+var schabStartAbgefangen=false;
+function schabStartKnopfAbfangen(){
+  if(schabStartAbgefangen) return;
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var btns=box.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(t.indexOf('START')>=0 && t.indexOf('LOS')>=0){
+      // Wir hängen uns VOR den alten Handler - mit capture
+      btns[i].addEventListener('click',function(e){
+        if(typeof schabModusAuswahl!=='undefined' && schabModusAuswahl==='schablone'){
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          schabSyncModusAnApi();
+          schabStarteSpiel();
+          return false;
+        }
+      },true);
+      schabStartAbgefangen=true;
+      break;
+    }
+  }
+}
+setInterval(function(){ schabStartKnopfAbfangen(); },500);
+// Auch alle Start-Funktionen nochmal überschreiben, falls sie doch benutzt werden
+try{ if(typeof duellStartHost==='function'){ var _h=duellStartHost; duellStartHost=function(){ if(typeof schabModusAuswahl!=='undefined' && schabModusAuswahl==='schablone'){ schabSyncModusAnApi(); schabStarteSpiel(); return; } _h(); }; } }catch(e){}
+try{ if(typeof duellStarteCountdown==='function'){ var _c=duellStarteCountdown; duellStarteCountdown=function(){ if(typeof schabModusAuswahl!=='undefined' && schabModusAuswahl==='schablone'){ schabSyncModusAnApi(); schabStarteSpiel(); return; } _c(); }; } }catch(e){}
+try{ if(typeof duellStartCountdown==='function'){ var _c2=duellStartCountdown; duellStartCountdown=function(){ if(typeof schabModusAuswahl!=='undefined' && schabModusAuswahl==='schablone'){ schabSyncModusAnApi(); schabStarteSpiel(); return; } _c2(); }; } }catch(e){}
+try{ if(typeof duellStartSpiel==='function'){ var _s=duellStartSpiel; duellStartSpiel=function(){ if(typeof schabModusAuswahl!=='undefined' && schabModusAuswahl==='schablone'){ schabStarteSpiel(); return; } _s(); }; } }catch(e){}
 </script></body></html>
