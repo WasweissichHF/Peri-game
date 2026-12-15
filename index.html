@@ -4132,4 +4132,87 @@ schabDebugKasten=function(){
   var zeilen=d.textContent.split('\n'); var apiZeile=''; for(var i=1;i<zeilen.length;i++){ if(zeilen[i].indexOf('API:')===0) apiZeile=zeilen[i]; }
   d.textContent='DEBUG | Ich='+meinName+' | Host='+(typeof duellHost!=='undefined'&&duellHost?'JA':'NEIN')+' | Code='+(typeof duellCode!=='undefined'?duellCode:'-')+' | Mein Modus='+schabModusAuswahl+' | Lobby-Spieler='+(typeof duellLobby!=='undefined'&&duellLobby&&duellLobby.spieler?duellLobby.spieler.join(','):'-')+(apiZeile?'\n'+apiZeile:'');
 };
+// ===== PATCH 7: Fetch-Abfang - schabModus fährt bei jedem Lobby-Sync mit =====
+(function(){
+  if(window.__schabFetchHook) return; window.__schabFetchHook=true;
+  var origFetch=window.fetch;
+  window.fetch=function(url,opt){
+    try{
+      var u=String(url||''); var method=((opt&&opt.method)||'GET').toUpperCase();
+      var istLobby=(u.indexOf('duell')>=0 || u.indexOf('lobby')>=0 || u.indexOf('Lobby')>=0);
+      // 1. SENDEN: Host schickt Lobby-Update -> schabModus dazukleben
+      if(istLobby && (method==='PUT'||method==='POST'||method==='PATCH') && opt && opt.body){
+        try{
+          var body=JSON.parse(opt.body);
+          if(typeof schabModusAuswahl!=='undefined' && schabModusAuswahl){
+            body.schabModus=schabModusAuswahl; body.modusSchablone=schabModusAuswahl;
+            // Auch in das Feld, das die Datei schon für Richtung benutzt, als Zusatz:
+            if(!body.schabModus) body.schabModus=schabModusAuswahl;
+            opt.body=JSON.stringify(body);
+          }
+        }catch(e){}
+      }
+      var p=origFetch.call(this,url,opt);
+      // 2. EMPFANGEN: Gast liest Lobby -> schabModus rauslesen + Knopf updaten
+      if(istLobby && method==='GET'){
+        return p.then(function(res){
+          try{
+            var clone=res.clone();
+            clone.text().then(function(txt){
+              try{
+                var data=JSON.parse(txt); var list=Array.isArray(data)?data:[data];
+                for(var i=0;i<list.length;i++){
+                  var it=list[i]; if(!it) continue;
+                  if(typeof duellCode!=='undefined' && duellCode && it.code && it.code!==duellCode) continue;
+                  var apiModus=it.schabModus||it.modusSchablone||null;
+                  if(apiModus && (apiModus==='schablone'||apiModus==='klassik')){
+                    var istHost=(typeof duellHost!=='undefined'&&duellHost);
+                    if(!istHost && apiModus!==schabModusAuswahl){
+                      schabModusAuswahl=apiModus;
+                      showNotif('Host hat Modus geändert: '+(apiModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'));
+                      // Echten Knopf beim Gast updaten
+                      var box=document.getElementById('duellBox'); if(box){ var bs=box.querySelectorAll('button'); for(var j=0;j<bs.length;j++){ var t=bs[j].textContent||''; if(t.indexOf('Klassik')>=0||t.indexOf('Schablonen')>=0){ bs[j].textContent=(apiModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'); break; } } }
+                      var s1=document.getElementById('schabSelectModus'); if(s1) s1.value=apiModus;
+                    }
+                    // Auch Start mitnehmen, falls Host gestartet hat
+                    if(!istHost && it.started && apiModus==='schablone' && !schabSpielLaeuft){
+                      var zn=it.schabZiel||1; try{ schabZielEl=E[zn-1]; }catch(e){}
+                      schabSpielLaeuft=false; schabStarteSpiel(); try{ schabZielEl=E[zn-1]; }catch(e){} schabBaueBrett();
+                    }
+                  }
+                }
+              }catch(e){}
+            }).catch(function(){});
+          }catch(e){}
+          return res;
+        });
+      }
+      return p;
+    }catch(e){ return origFetch.call(this,url,opt); }
+  };
+})();
+// Host: Wenn er den echten Knopf drückt, sofort einen Lobby-Sync auslösen, damit Fetch-Hook greift
+setInterval(function(){
+  try{
+    var istHost=(typeof duellHost!=='undefined'&&duellHost); if(!istHost) return;
+    var box=document.getElementById('duellBox'); if(!box) return;
+    var bs=box.querySelectorAll('button'); var knopfText='';
+    for(var i=0;i<bs.length;i++){ var t=bs[i].textContent||''; if(t.indexOf('Klassik')>=0||t.indexOf('Schablonen')>=0){ knopfText=t; break; } }
+    if(!knopfText) return;
+    var echt=(knopfText.indexOf('Schablonen')>=0?'schablone':'klassik');
+    if(echt!==schabModusAuswahl){
+      schabModusAuswahl=echt;
+      // Einen echten Lobby-Sync triggern: Richtung kurz setzen, damit die Datei ein Update schickt
+      try{ if(typeof duellModusSetzen==='function'){ duellModusSetzen(schabRichtungAuswahl||'name'); } }catch(e){}
+      try{ if(typeof duellLobbySenden==='function'){ duellLobbySenden(); } }catch(e){}
+      try{ if(typeof duellAktualisiereLobby==='function'){ duellAktualisiereLobby(); } }catch(e){}
+    }
+  }catch(e){}
+},1000);
+// Gast: Löschen-Knopf sicher weg - falls alte Intervalle ihn wieder zeigen
+setInterval(function(){
+  var btn=document.getElementById('schabLobbyLoeschenBtn'); if(!btn) return;
+  var istHost=(typeof duellHost!=='undefined'&&duellHost);
+  if(!istHost) btn.style.display='none';
+},500);
 </script></body></html>
