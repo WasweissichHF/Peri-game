@@ -3320,28 +3320,31 @@ function lottoSchliessen(){
   var m=document.getElementById('btnLottoModus'); if(m) m.remove();
   lottoButtonFix();
 }
-// ===== SCHRITT 1: SCHABLONEN-MODUS AUSWAHL - nur Auswahl, noch kein Spiel =====
+// ===== SCHRITT 1b: UMSCHALTAUSWAHL wie auf dem Foto =====
 var schabModusAuswahl='klassik';
-function schabModusWaehlen(m){
-  schabModusAuswahl=m;
-  schabModusButtonsAktualisieren();
-  showNotif(m==='schablone'?'Schablonen-Duell 3x3 gewaehlt!':'Klassik gewaehlt!');
-}
-function schabModusButtonsAktualisieren(){
-  var b1=document.getElementById('schabBtnKlassik');
-  var b2=document.getElementById('schabBtnSchablone');
-  if(b1) b1.style.background = schabModusAuswahl==='klassik' ? '#22c55e' : '#666';
-  if(b2) b2.style.background = schabModusAuswahl==='schablone' ? '#22c55e' : '#666';
+var schabRichtungAuswahl='name';
+function schabModusGeaendert(){
+  var s1=document.getElementById('schabSelectModus');
+  var s2=document.getElementById('schabSelectRichtung');
+  if(s1) schabModusAuswahl=s1.value;
+  if(s2) schabRichtungAuswahl=s2.value;
+  showNotif('Modus: '+(schabModusAuswahl==='schablone'?'Schablonen-Duell 3x3':'Klassik')+' | '+(schabRichtungAuswahl==='zahl'?'Zahl -> Name':'Name -> Zahl'));
 }
 function schabModusButtonsEinbauen(){
   var box=document.getElementById('duellBox');
   if(!box) return;
-  if(document.getElementById('schabBtnKlassik')) return;
+  var alt=document.getElementById('schabModusWahl');
+  if(alt) alt.remove();
   var div=document.createElement('div');
   div.id='schabModusWahl';
-  div.innerHTML='<p style="font-weight:800;margin:10px 0 5px">Modus (Host waehlt):</p><button id="schabBtnKlassik" onclick="schabModusWaehlen(\'klassik\')" style="background:#22c55e">⚔️ Klassik</button> <button id="schabBtnSchablone" onclick="schabModusWaehlen(\'schablone\')" style="background:#666">🎯 Schablonen-Duell 3x3</button>';
+  div.style.cssText='border:2px solid #fff;border-radius:14px;overflow:hidden;margin:10px 0;text-align:center;background:#111;color:#fff';
+  div.innerHTML='<div style="padding:12px;border-bottom:2px solid #fff"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectModus" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="klassik">Klassik</option><option value="schablone">Schablonen-Duell 3x3</option></select></div>'
+  +'<div style="padding:12px"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectRichtung" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="name">Name -> Zahl</option><option value="zahl">Zahl -> Name</option></select></div>';
   box.appendChild(div);
-  schabModusButtonsAktualisieren();
+  var s1=document.getElementById('schabSelectModus');
+  var s2=document.getElementById('schabSelectRichtung');
+  if(s1) s1.value=schabModusAuswahl;
+  if(s2) s2.value=schabRichtungAuswahl;
 }
 setInterval(function(){
   var box=document.getElementById('duellBox');
