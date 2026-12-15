@@ -3320,16 +3320,31 @@ function lottoSchliessen(){
   var m=document.getElementById('btnLottoModus'); if(m) m.remove();
   lottoButtonFix();
 }
-// ===== SCHRITT 2 FINAL: Modus-Auswahl - 1 Block, fasst Spieler-Liste NICHT an =====
+// ===== SCHRITT 3 FINAL: Nur Host darf Modus wählen =====
 var schabModusAuswahl='klassik';
 var schabRichtungAuswahl='name';
 var schabLetzterLobbyStatus=null;
 function schabModusGeaendert(){
+  if(typeof duellHost!=='undefined' && !duellHost){
+    showNotif('Nur der Host darf den Modus wählen!');
+    var s1x=document.getElementById('schabSelectModus');
+    var s2x=document.getElementById('schabSelectRichtung');
+    if(s1x) s1x.value=schabModusAuswahl;
+    if(s2x) s2x.value=schabRichtungAuswahl;
+    return;
+  }
   var s1=document.getElementById('schabSelectModus');
   var s2=document.getElementById('schabSelectRichtung');
   if(s1) schabModusAuswahl=s1.value;
   if(s2) schabRichtungAuswahl=s2.value;
-  showNotif('Modus: '+(schabModusAuswahl==='schablone'?'Schablonen-Duell 3x3':'Klassik')+' | '+(schabRichtungAuswahl==='zahl'?'Zahl -> Name':'Name -> Zahl'));
+  // Richtung für alle synchronisieren - benutzt die alte Funktion, die schon online geht
+  if(typeof duellModusSetzen==='function' && duellLobby){
+    try{ duellModusSetzen(schabRichtungAuswahl); }catch(e){}
+  }
+  // Schablone / Klassik für alle speichern
+  if(duellLobby) duellLobby.schabModus=schabModusAuswahl;
+  try{ localStorage.setItem('periDuellSchab_'+duellCode, schabModusAuswahl); }catch(e){}
+  showNotif('Modus für alle: '+(schabModusAuswahl==='schablone'?'Schablonen-Duell 3x3':'Klassik')+' | '+(schabRichtungAuswahl==='zahl'?'Zahl -> Name':'Name -> Zahl'));
 }
 function schabHatLobby(){
   if(typeof duellCode!=='undefined' && duellCode) return true;
@@ -3342,9 +3357,20 @@ function schabLobbyAnsichtAktualisieren(){
   var box=document.getElementById('duellBox');
   if(!box) return;
   var hatLobby=schabHatLobby();
-  if(hatLobby===schabLetzterLobbyStatus) return;
-  schabLetzterLobbyStatus=hatLobby;
+  var istHost=(typeof duellHost!=='undefined' && duellHost);
+  // Gäste: Dropdowns ausgegraut halten, aber nicht jedes Mal neu bauen
   var unsereBox=document.getElementById('schabModusWahl');
+  if(hatLobby && unsereBox){
+    var sel1=document.getElementById('schabSelectModus');
+    var sel2=document.getElementById('schabSelectRichtung');
+    var hinweis=document.getElementById('schabHostHinweis');
+    if(sel1) sel1.disabled=!istHost;
+    if(sel2) sel2.disabled=!istHost;
+    if(hinweis) hinweis.textContent=istHost?'Nur du als Host wählst den Modus':'Nur der Host darf wählen - warte auf den Host';
+    if(hatLobby===schabLetzterLobbyStatus) return;
+  }
+  if(hatLobby===schabLetzterLobbyStatus && unsereBox) return;
+  schabLetzterLobbyStatus=hatLobby;
   var erstellenBtn=box.querySelector('button[onclick*="duellErstellen"]');
   var beitretenBtn=box.querySelector('button[onclick*="duellBeitreten"]');
   var codeInput=document.getElementById('duellCodeInput');
@@ -3363,10 +3389,17 @@ function schabLobbyAnsichtAktualisieren(){
   div.id='schabModusWahl';
   div.style.cssText='border:2px solid #fff;border-radius:14px;overflow:hidden;margin:10px 0;text-align:center;background:#111;color:#fff';
   div.innerHTML='<div style="padding:12px;border-bottom:2px solid #fff"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectModus" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="klassik">Klassik</option><option value="schablone">Schablonen-Duell 3x3</option></select></div>'
-  +'<div style="padding:12px"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectRichtung" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="name">Name -> Zahl</option><option value="zahl">Zahl -> Name</option></select></div>';
+  +'<div style="padding:12px"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectRichtung" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="name">Name -> Zahl</option><option value="zahl">Zahl -> Name</option></select></div>'
+  +'<div id="schabHostHinweis" style="padding:8px;font-size:13px;opacity:.8"></div>';
   var startBtn=document.getElementById('duellStartBtn');
   if(startBtn && startBtn.parentNode===box) box.insertBefore(div,startBtn);
   else box.appendChild(div);
+  var s1=document.getElementById('schabSelectModus');
+  var s2=document.getElementById('schabSelectRichtung');
+  if(s1){ s1.value=schabModusAuswahl; s1.disabled=!istHost; }
+  if(s2){ s2.value=schabRichtungAuswahl; s2.disabled=!istHost; }
+  var hinweis2=document.getElementById('schabHostHinweis');
+  if(hinweis2) hinweis2.textContent=istHost?'Nur du als Host wählst den Modus':'Nur der Host darf wählen - warte auf den Host';
 }
 setInterval(function(){
   var box=document.getElementById('duellBox');
