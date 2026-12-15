@@ -4265,4 +4265,84 @@ setInterval(function(){
     if(echt!==schabModusAuswahl){ schabModusAuswahl=echt; schabMockSchreiben(); }
   }catch(e){}
 },1000);
+// ===== PATCH 9: START sofort + Löschen wieder da =====
+function schabStartFix(){
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var btns=box.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    var t=btns[i].textContent||'';
+    if(t.indexOf('START')>=0 && t.indexOf('LOS')>=0){
+      // Nur einmal abfangen
+      if(btns[i].getAttribute('data-schab-start-fix')) return;
+      btns[i].setAttribute('data-schab-start-fix','1');
+      btns[i].addEventListener('click',function(e){
+        if(typeof schabModusAuswahl!=='undefined' && schabModusAuswahl==='schablone'){
+          e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+          // Sofort starten + sofort zu MockAPI schreiben, nicht 2 Sek warten
+          schabSpielLaeuft=false;
+          schabStarteSpiel();
+          // started=true sofort schreiben
+          setTimeout(function(){
+            try{
+              var meinName=schabMeinName();
+              var spielerTxt=''; try{ if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.spieler) spielerTxt=duellLobby.spieler.join(','); }catch(e){}
+              var body={code:duellCode, host:meinName, spieler:spielerTxt, modus:'schablone', started:true, ziel:(schabZielEl?schabZielEl[0]:1)};
+              fetch(SCHAB_API+'/'+SCHAB_API_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
+            }catch(e){}
+          },200);
+          return false;
+        }
+      },true);
+      break;
+    }
+  }
+}
+function schabLoeschenFix(){
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var istHost=(typeof duellHost!=='undefined' && duellHost);
+  var hatLobby=false; try{ if(typeof duellCode!=='undefined' && duellCode) hatLobby=true; }catch(e){}
+  var btn=document.getElementById('schabLobbyLoeschenBtn');
+  if(!hatLobby || !istHost){ if(btn) btn.style.display='none'; return; }
+  if(!btn){
+    btn=document.createElement('button');
+    btn.id='schabLobbyLoeschenBtn';
+    btn.textContent='🗑️ Lobby löschen';
+    btn.style.cssText='background:#ef4444;margin-top:8px;width:100%';
+    btn.onclick=function(){
+      if(!confirm('Lobby wirklich löschen? Alle Spieler werden rausgeworfen.')) return;
+      // MockAPI leeren: started=false, code leer, modus klassik
+      try{
+        var meinName=schabMeinName();
+        var body={code:'', host:'', spieler:'', modus:'klassik', started:false, ziel:1};
+        fetch(SCHAB_API+'/'+SCHAB_API_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
+      }catch(e){}
+      // Lokal löschen wie bisher
+      try{ duellCode=''; }catch(e){}
+      try{ duellLobby=null; }catch(e){}
+      try{ duellHost=false; }catch(e){}
+      try{ duellStarted=false; }catch(e){}
+      try{ schabModusAuswahl='klassik'; }catch(e){}
+      var sb=document.getElementById('schabModusWahl'); if(sb) sb.style.display='none';
+      var stBtn=document.getElementById('duellStartBtn'); if(stBtn) stBtn.style.display='none';
+      var b2=document.getElementById('schabLobbyLoeschenBtn'); if(b2) b2.style.display='none';
+      var vBtn=document.getElementById('schabLobbyVerlassenBtn'); if(vBtn) vBtn.style.display='none';
+      var bx=document.getElementById('duellBox');
+      if(bx){
+        var er=bx.querySelector('button[onclick*="duellErstellen"]'); var bei=bx.querySelector('button[onclick*="duellBeitreten"]'); var ci=document.getElementById('duellCodeInput');
+        if(er) er.style.display='block'; if(bei) bei.style.display='block'; if(ci){ ci.style.display='block'; ci.value=''; }
+      }
+      var st=document.getElementById('duellStatus'); if(st) st.textContent='Lobby gelöscht. Erstelle eine neue Lobby oder trete bei.';
+      showNotif('Lobby gelöscht!');
+    };
+    // Nach START einfügen, sonst ans Ende
+    var startBtn=document.getElementById('duellStartBtn');
+    if(startBtn && startBtn.parentNode===box) box.insertBefore(btn,startBtn.nextSibling);
+    else box.appendChild(btn);
+  }
+  btn.style.display='block';
+}
+setInterval(function(){
+  var b=document.getElementById('duellBox');
+  if(b && b.style.display!=='none'){ schabStartFix(); schabLoeschenFix(); }
+},500);
 </script></body></html>
