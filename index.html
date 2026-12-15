@@ -3320,30 +3320,26 @@ function lottoSchliessen(){
   var m=document.getElementById('btnLottoModus'); if(m) m.remove();
   lottoButtonFix();
 }
-// ===== SCHRITT 3 FINAL: Nur Host darf Modus wählen =====
+// ===== SCHRITT 4 BLOCK A: Schablonen-Duell - Brett + Drag + Timer + Bestätigen =====
 var schabModusAuswahl='klassik';
 var schabRichtungAuswahl='name';
 var schabLetzterLobbyStatus=null;
+var schabSpielLaeuft=false;
+var schabZielEl=null;
+var schabMeinePos={r:2,c:2};
+var schabBestaetigt=false;
+var schabZeit=40;
+var schabTimerId=null;
+var schabPunkte=0;
+var schabGegnerPos={};
+var schabOrigStart=null;
+
 function schabModusGeaendert(){
-  if(typeof duellHost!=='undefined' && !duellHost){
-    showNotif('Nur der Host darf den Modus wählen!');
-    var s1x=document.getElementById('schabSelectModus');
-    var s2x=document.getElementById('schabSelectRichtung');
-    if(s1x) s1x.value=schabModusAuswahl;
-    if(s2x) s2x.value=schabRichtungAuswahl;
-    return;
-  }
-  var s1=document.getElementById('schabSelectModus');
-  var s2=document.getElementById('schabSelectRichtung');
-  if(s1) schabModusAuswahl=s1.value;
-  if(s2) schabRichtungAuswahl=s2.value;
-  // Richtung für alle synchronisieren - benutzt die alte Funktion, die schon online geht
-  if(typeof duellModusSetzen==='function' && duellLobby){
-    try{ duellModusSetzen(schabRichtungAuswahl); }catch(e){}
-  }
-  // Schablone / Klassik für alle speichern
+  if(typeof duellHost!=='undefined' && !duellHost){ showNotif('Nur der Host darf den Modus wählen!'); var a=document.getElementById('schabSelectModus'); var b=document.getElementById('schabSelectRichtung'); if(a) a.value=schabModusAuswahl; if(b) b.value=schabRichtungAuswahl; return; }
+  var s1=document.getElementById('schabSelectModus'); var s2=document.getElementById('schabSelectRichtung');
+  if(s1) schabModusAuswahl=s1.value; if(s2) schabRichtungAuswahl=s2.value;
+  if(typeof duellModusSetzen==='function' && duellLobby){ try{ duellModusSetzen(schabRichtungAuswahl); }catch(e){} }
   if(duellLobby) duellLobby.schabModus=schabModusAuswahl;
-  try{ localStorage.setItem('periDuellSchab_'+duellCode, schabModusAuswahl); }catch(e){}
   showNotif('Modus für alle: '+(schabModusAuswahl==='schablone'?'Schablonen-Duell 3x3':'Klassik')+' | '+(schabRichtungAuswahl==='zahl'?'Zahl -> Name':'Name -> Zahl'));
 }
 function schabHatLobby(){
@@ -3354,55 +3350,186 @@ function schabHatLobby(){
   return false;
 }
 function schabLobbyAnsichtAktualisieren(){
-  var box=document.getElementById('duellBox');
-  if(!box) return;
-  var hatLobby=schabHatLobby();
-  var istHost=(typeof duellHost!=='undefined' && duellHost);
-  // Gäste: Dropdowns ausgegraut halten, aber nicht jedes Mal neu bauen
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var hatLobby=schabHatLobby(); var istHost=(typeof duellHost!=='undefined' && duellHost);
   var unsereBox=document.getElementById('schabModusWahl');
   if(hatLobby && unsereBox){
-    var sel1=document.getElementById('schabSelectModus');
-    var sel2=document.getElementById('schabSelectRichtung');
-    var hinweis=document.getElementById('schabHostHinweis');
-    if(sel1) sel1.disabled=!istHost;
-    if(sel2) sel2.disabled=!istHost;
+    var sel1=document.getElementById('schabSelectModus'); var sel2=document.getElementById('schabSelectRichtung'); var hinweis=document.getElementById('schabHostHinweis');
+    if(sel1) sel1.disabled=!istHost; if(sel2) sel2.disabled=!istHost;
     if(hinweis) hinweis.textContent=istHost?'Nur du als Host wählst den Modus':'Nur der Host darf wählen - warte auf den Host';
     if(hatLobby===schabLetzterLobbyStatus) return;
   }
   if(hatLobby===schabLetzterLobbyStatus && unsereBox) return;
   schabLetzterLobbyStatus=hatLobby;
-  var erstellenBtn=box.querySelector('button[onclick*="duellErstellen"]');
-  var beitretenBtn=box.querySelector('button[onclick*="duellBeitreten"]');
-  var codeInput=document.getElementById('duellCodeInput');
-  if(!hatLobby){
-    if(unsereBox) unsereBox.style.display='none';
-    if(erstellenBtn) erstellenBtn.style.display='block';
-    if(beitretenBtn) beitretenBtn.style.display='block';
-    if(codeInput) codeInput.style.display='block';
-    return;
-  }
-  if(erstellenBtn) erstellenBtn.style.display='none';
-  if(beitretenBtn) beitretenBtn.style.display='none';
-  if(codeInput) codeInput.style.display='none';
+  var erstellenBtn=box.querySelector('button[onclick*="duellErstellen"]'); var beitretenBtn=box.querySelector('button[onclick*="duellBeitreten"]'); var codeInput=document.getElementById('duellCodeInput');
+  if(!hatLobby){ if(unsereBox) unsereBox.style.display='none'; if(erstellenBtn) erstellenBtn.style.display='block'; if(beitretenBtn) beitretenBtn.style.display='block'; if(codeInput) codeInput.style.display='block'; return; }
+  if(erstellenBtn) erstellenBtn.style.display='none'; if(beitretenBtn) beitretenBtn.style.display='none'; if(codeInput) codeInput.style.display='none';
   if(unsereBox){ unsereBox.style.display='block'; return; }
-  var div=document.createElement('div');
-  div.id='schabModusWahl';
-  div.style.cssText='border:2px solid #fff;border-radius:14px;overflow:hidden;margin:10px 0;text-align:center;background:#111;color:#fff';
+  var div=document.createElement('div'); div.id='schabModusWahl'; div.style.cssText='border:2px solid #fff;border-radius:14px;overflow:hidden;margin:10px 0;text-align:center;background:#111;color:#fff';
   div.innerHTML='<div style="padding:12px;border-bottom:2px solid #fff"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectModus" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="klassik">Klassik</option><option value="schablone">Schablonen-Duell 3x3</option></select></div>'
   +'<div style="padding:12px"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectRichtung" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="name">Name -> Zahl</option><option value="zahl">Zahl -> Name</option></select></div>'
   +'<div id="schabHostHinweis" style="padding:8px;font-size:13px;opacity:.8"></div>';
-  var startBtn=document.getElementById('duellStartBtn');
-  if(startBtn && startBtn.parentNode===box) box.insertBefore(div,startBtn);
-  else box.appendChild(div);
-  var s1=document.getElementById('schabSelectModus');
-  var s2=document.getElementById('schabSelectRichtung');
-  if(s1){ s1.value=schabModusAuswahl; s1.disabled=!istHost; }
-  if(s2){ s2.value=schabRichtungAuswahl; s2.disabled=!istHost; }
-  var hinweis2=document.getElementById('schabHostHinweis');
-  if(hinweis2) hinweis2.textContent=istHost?'Nur du als Host wählst den Modus':'Nur der Host darf wählen - warte auf den Host';
+  var startBtn=document.getElementById('duellStartBtn'); if(startBtn && startBtn.parentNode===box) box.insertBefore(div,startBtn); else box.appendChild(div);
+  var s1=document.getElementById('schabSelectModus'); var s2=document.getElementById('schabSelectRichtung');
+  if(s1){ s1.value=schabModusAuswahl; s1.disabled=!istHost; } if(s2){ s2.value=schabRichtungAuswahl; s2.disabled=!istHost; }
+  var hw=document.getElementById('schabHostHinweis'); if(hw) hw.textContent=istHost?'Nur du als Host wählst den Modus':'Nur der Host darf wählen - warte auf den Host';
 }
-setInterval(function(){
-  var box=document.getElementById('duellBox');
-  if(box && box.style.display!=='none') schabLobbyAnsichtAktualisieren();
-},1000);
+setInterval(function(){ var box=document.getElementById('duellBox'); if(box && box.style.display!=='none') schabLobbyAnsichtAktualisieren(); },1000);
+
+// --- Block A: Brett ---
+function schabStarteSpiel(){
+  schabSpielLaeuft=true; schabBestaetigt=false; schabZeit=40; schabPunkte=0; schabMeinePos={r:2,c:2};
+  var z=1+Math.floor(Math.random()*118); schabZielEl=null;
+  try{ schabZielEl=E[z-1]; }catch(e){ schabZielEl=null; }
+  if(typeof hideAll==='function') hideAll();
+  var box=document.getElementById('schabBox');
+  if(!box){
+    box=document.createElement('div'); box.id='schabBox'; box.className='box'; box.style.cssText='display:block;max-width:520px;margin:0 auto;text-align:center';
+    document.body.appendChild(box);
+  }
+  box.style.display='block';
+  schabBaueBrett();
+  schabStarteTimer();
+  schabSyncPosition();
+}
+function schabBaueBrett(){
+  var box=document.getElementById('schabBox'); if(!box) return;
+  var frageText='Wo ist ';
+  try{ frageText += (schabRichtungAuswahl==='zahl' ? 'Element '+schabZielEl[0]+'?' : eName(schabZielEl)+'?'); }catch(e){ frageText='Wo ist das Element?'; }
+  var html='<h2>🧩 SCHABLONEN-DUELL 3x3</h2>'
+  +'<p style="font-size:18px;font-weight:800">'+frageText+'</p>'
+  +'<p>⏱️ <span id="schabTimerAnzeige">40</span>s | ⭐ Deine Punkte: <span id="schabPunkteAnzeige">0</span> | Code: '+(typeof duellCode!=='undefined'?duellCode:'')+'</p>'
+  +'<div id="schabFeld" style="position:relative;width:100%;max-width:480px;height:300px;margin:0 auto;background:#f8fafc;border:2px solid #111;border-radius:12px;overflow:hidden;touch-action:none"></div>'
+  +'<p style="font-size:12px;opacity:.7">Ziehe deine Schablone mit Finger / Maus. Loslassen = einrasten.</p>'
+  +'<button id="schabBestaetigenBtn" onclick="schabBestaetigen()" style="background:#22c55e;font-size:18px;padding:12px 20px">✅ Bestätigen - Schablone sperren</button>'
+  +'<p id="schabStatus">Noch nicht bestätigt - du kannst noch schieben.</p>'
+  +'<div id="schabGegnerListe" style="text-align:left"></div>'
+  +'<button onclick="schabVerlassen()" style="background:#666">⬅️ Verlassen</button>';
+  box.innerHTML=html;
+  var feld=document.getElementById('schabFeld');
+  // Periodensystem als Raster zeichnen: 18 Spalten x 7 Reihen
+  for(var i=0;i<118;i++){
+    var el=null; try{ el=E[i]; }catch(e){}
+    if(!el) continue;
+    var pos=null; try{ pos=POS[el[0]]; }catch(e){}
+    if(!pos) continue;
+    var d=document.createElement('div');
+    d.style.cssText='position:absolute;left:'+((pos[1]-1)*(100/18))+'%;top:'+((pos[0]-1)*(100/7))+'%;width:'+(100/18)+'%;height:'+(100/7)+'%;border:1px solid #ddd;box-sizing:border-box;font-size:10px;display:flex;align-items:center;justify-content:center;background:#fff';
+    d.textContent=el[1];
+    d.setAttribute('data-nr',el[0]);
+    feld.appendChild(d);
+  }
+  // Deine Schablone 3x3
+  var sch=document.createElement('div'); sch.id='schabMeineSchablone';
+  sch.style.cssText='position:absolute;width:'+(3*(100/18))+'%;height:'+(3*(100/7))+'%;border:3px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.18);box-sizing:border-box;cursor:grab;z-index:10;touch-action:none';
+  sch.innerHTML='<div style="position:absolute;left:33.33%;top:33.33%;width:33.33%;height:33.33%;border:2px solid #ef4444;background:rgba(239,68,68,.35);box-sizing:border-box"></div><div style="position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#b91c1c">DEINE 3x3</div>';
+  feld.appendChild(sch);
+  schabSetzeSchablonePos();
+  schabDragStart(sch);
+  schabZeigeGegner();
+}
+function schabSetzeSchablonePos(){
+  var sch=document.getElementById('schabMeineSchablone'); if(!sch) return;
+  var c=Math.max(1,Math.min(16,schabMeinePos.c)); var r=Math.max(1,Math.min(5,schabMeinePos.r));
+  schabMeinePos={r:r,c:c};
+  sch.style.left=((c-1)*(100/18))+'%'; sch.style.top=((r-1)*(100/7))+'%';
+}
+function schabDragStart(sch){
+  var startX=0,startY=0,startLeft=0,startTop=0,zieht=false;
+  function posAusEvent(e){ var t=e.touches?e.touches[0]:e; return {x:t.clientX,y:t.clientY}; }
+  function down(e){
+    if(schabBestaetigt) return;
+    zieht=true; var p=posAusEvent(e); startX=p.x; startY=p.y;
+    var feld=document.getElementById('schabFeld'); var fr=feld.getBoundingClientRect(); var sr=sch.getBoundingClientRect();
+    startLeft=sr.left-fr.left; startTop=sr.top-fr.top;
+    sch.style.cursor='grabbing'; sch.style.transition='none';
+    if(e.preventDefault) e.preventDefault();
+  }
+  function move(e){
+    if(!zieht || schabBestaetigt) return;
+    var p=posAusEvent(e); var feld=document.getElementById('schabFeld'); var fr=feld.getBoundingClientRect();
+    var nl=startLeft+(p.x-startX); var nt=startTop+(p.y-startY);
+    nl=Math.max(0,Math.min(fr.width-sch.offsetWidth,nl)); nt=Math.max(0,Math.min(fr.height-sch.offsetHeight,nt));
+    sch.style.left=(nl/fr.width*100)+'%'; sch.style.top=(nt/fr.height*100)+'%';
+    if(e.preventDefault) e.preventDefault();
+  }
+  function up(){
+    if(!zieht) return; zieht=false; sch.style.cursor='grab'; sch.style.transition='all .15s';
+    // Snap: auf nächstes Raster einrasten
+    var feld=document.getElementById('schabFeld'); var fr=feld.getBoundingClientRect(); var sr=sch.getBoundingClientRect();
+    var col=Math.round(((sr.left-fr.left)/fr.width)*18)+1; var row=Math.round(((sr.top-fr.top)/fr.height)*7)+1;
+    schabMeinePos={r:Math.max(1,Math.min(5,row)), c:Math.max(1,Math.min(16,col))};
+    schabSetzeSchablonePos();
+    schabSyncPosition();
+  }
+  sch.addEventListener('pointerdown',down);
+  window.addEventListener('pointermove',move);
+  window.addEventListener('pointerup',up);
+  sch.addEventListener('touchstart',down,{passive:false});
+  window.addEventListener('touchmove',move,{passive:false});
+  window.addEventListener('touchend',up);
+}
+function schabStarteTimer(){
+  if(schabTimerId) clearInterval(schabTimerId);
+  schabTimerId=setInterval(function(){
+    if(!schabSpielLaeuft) return;
+    schabZeit--; if(schabZeit<0) schabZeit=0;
+    var a=document.getElementById('schabTimerAnzeige'); if(a) a.textContent=schabZeit;
+    if(schabZeit<=0){ clearInterval(schabTimerId); if(!schabBestaetigt) schabBestaetigen(true); }
+  },1000);
+}
+function schabBestaetigen(auto){
+  if(schabBestaetigt) return;
+  schabBestaetigt=true;
+  var btn=document.getElementById('schabBestaetigenBtn'); if(btn){ btn.disabled=true; btn.textContent='✅ Bestätigt - gesperrt'; }
+  var st=document.getElementById('schabStatus'); if(st) st.textContent=auto?'Zeit um - automatisch bestätigt!':'Bestätigt! Deine Schablone ist gesperrt.';
+  // -1 Sekunde für alle, weil jemand bestätigt hat
+  schabZeit=Math.max(0,schabZeit-1);
+  var a=document.getElementById('schabTimerAnzeige'); if(a) a.textContent=schabZeit;
+  // Punkte berechnen
+  var punkte=0; var zielNr=schabZielEl?schabZielEl[0]:-1; var zielPos=null; try{ zielPos=POS[zielNr]; }catch(e){}
+  if(zielPos){
+    var mr=schabMeinePos.r+1; var mc=schabMeinePos.c+1; // Mitte der 3x3
+    if(zielPos[0]===mr && zielPos[1]===mc) punkte=2;
+    else if(zielPos[0]>=schabMeinePos.r && zielPos[0]<=schabMeinePos.r+2 && zielPos[1]>=schabMeinePos.c && zielPos[1]<=schabMeinePos.c+2) punkte=1;
+    else punkte=0;
+  }
+  schabPunkte+=punkte;
+  var pa=document.getElementById('schabPunkteAnzeige'); if(pa) pa.textContent=schabPunkte;
+  if(st) st.textContent+=' | Diese Runde: '+punkte+' Punkte (Mitte=2, Rand=1, Sonst=0) | Gesamt: '+schabPunkte;
+  schabSyncPosition();
+  // Nächste Runde nach 3 Sek, wenn noch Zeit oder alle bestätigt - einfach neue Frage
+  setTimeout(function(){ if(schabSpielLaeuft) schabNaechsteRunde(); },3000);
+}
+function schabNaechsteRunde(){
+  schabBestaetigt=false; schabZeit=40; schabMeinePos={r:2,c:2};
+  var z=1+Math.floor(Math.random()*118); try{ schabZielEl=E[z-1]; }catch(e){}
+  schabBaueBrett(); schabStarteTimer(); schabSyncPosition();
+}
+function schabSyncPosition(){
+  // Eigene Position für andere sichtbar machen - über localStorage + API, falls da
+  try{ localStorage.setItem('periSchabPos_'+(typeof duellCode!=='undefined'?duellCode:'solo'), JSON.stringify({name:typeof username!=='undefined'?username:'Du', r:schabMeinePos.r, c:schabMeinePos.c, best:schabBestaetigt, punkte:schabPunkte})); }catch(e){}
+  schabZeigeGegner();
+}
+function schabZeigeGegner(){
+  var el=document.getElementById('schabGegnerListe'); if(!el) return;
+  var spieler=[];
+  try{ if(duellLobby && duellLobby.spieler) spieler=duellLobby.spieler; }catch(e){}
+  if(!spieler.length) spieler=[typeof username!=='undefined'?username:'Du'];
+  el.innerHTML='<h3>👥 Spieler auf dem Feld:</h3>'+spieler.map(function(s){ return '<div>👤 '+s+' - Schablone bei Reihe '+schabMeinePos.r+', Spalte '+schabMeinePos.c+'</div>'; }).join('');
+}
+function schabVerlassen(){
+  schabSpielLaeuft=false; if(schabTimerId) clearInterval(schabTimerId);
+  var box=document.getElementById('schabBox'); if(box) box.style.display='none';
+  if(typeof hideAll==='function') hideAll(); if(typeof showModus==='function') showModus();
+}
+// Wenn Schablone gewählt ist, statt Klassik das Schablonen-Spiel starten
+if(!schabOrigStart && typeof duellStartSpiel==='function'){ schabOrigStart=duellStartSpiel; }
+try{
+  var _origDuellStartSpiel = (typeof duellStartSpiel==='function'?duellStartSpiel:null);
+  duellStartSpiel=function(){
+    if(schabModusAuswahl==='schablone'){ schabStarteSpiel(); return; }
+    if(_origDuellStartSpiel) _origDuellStartSpiel();
+  };
+}catch(e){}
 </script></body></html>
