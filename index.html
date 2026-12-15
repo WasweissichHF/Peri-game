@@ -4345,4 +4345,114 @@ setInterval(function(){
   var b=document.getElementById('duellBox');
   if(b && b.style.display!=='none'){ schabStartFix(); schabLoeschenFix(); }
 },500);
+// ===== PATCH 10: START neu bauen + Löschen wirft ALLE raus =====
+var schabStartNeuGebaut=false;
+function schabStartKnopfNeuBauen(){
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var alt=document.getElementById('duellStartBtn');
+  if(!alt){
+    // Suche START-Knopf nach Text, falls ID anders ist
+    var alle=box.querySelectorAll('button');
+    for(var i=0;i<alle.length;i++){ if((alle[i].textContent||'').indexOf('START')>=0){ alt=alle[i]; break; } }
+  }
+  if(!alt) return;
+  if(alt.getAttribute('data-schab-neu')) return;
+  // Knopf klonen = alle alten kaputten Listener weg
+  var neu=alt.cloneNode(true);
+  neu.setAttribute('data-schab-neu','1');
+  neu.id='duellStartBtn';
+  neu.disabled=false;
+  neu.style.display='block';
+  alt.parentNode.replaceChild(neu,alt);
+  neu.addEventListener('click',function(e){
+    e.preventDefault(); e.stopPropagation();
+    var istHost=(typeof duellHost!=='undefined'&&duellHost);
+    if(!istHost){ showNotif('Nur der Host kann starten!'); return; }
+    if(typeof duellCode==='undefined' || !duellCode){ showNotif('Erst Lobby erstellen!'); return; }
+    if(schabModusAuswahl==='schablone'){
+      // Schablone starten - direkt, ohne alte Funktion
+      try{ schabZielEl=E[Math.floor(Math.random()*118)]; }catch(e){}
+      schabSpielLaeuft=true; schabBestaetigt=false; schabZeit=40; schabMeinePos={r:2,c:2}; schabPunkte=0; schabRundenNr=0;
+      try{ schabBaueBrett(); }catch(e){ showNotif('Brett-Fehler: '+e); return; }
+      try{ schabStarteTimer(); }catch(e){}
+      try{ schabSyncPosition(); }catch(e){}
+      // Sofort zu MockAPI: started=true + gekickt=false (damit alte Kicks gelöscht sind)
+      try{
+        var meinName=schabMeinName();
+        var spielerTxt=''; try{ if(typeof duellLobby!=='undefined'&&duellLobby&&duellLobby.spieler) spielerTxt=duellLobby.spieler.join(','); }catch(e){}
+        var body={code:duellCode, host:meinName, spieler:spielerTxt, modus:'schablone', started:true, ziel:(schabZielEl?schabZielEl[0]:1), gekickt:false};
+        fetch(SCHAB_API+'/'+SCHAB_API_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
+      }catch(e){}
+      showNotif('Schablonen-Duell gestartet!');
+    } else {
+      // Klassik: alte Original-Funktion aufrufen, falls es sie gibt
+      try{ if(typeof duellStarteSpiel==='function') duellStarteSpiel(); else if(typeof duellStart==='function') duellStart(); else showNotif('Klassik-Start nicht gefunden!'); }catch(e){ showNotif('Start-Fehler: '+e); }
+    }
+  });
+}
+// Löschen-Knopf neu bauen - mit gekickt=true, damit ALLE rausfliegen
+function schabLoeschenKnopfNeuBauen(){
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var istHost=(typeof duellHost!=='undefined'&&duellHost);
+  var hatLobby=false; try{ if(typeof duellCode!=='undefined'&&duellCode) hatLobby=true; }catch(e){}
+  var alt=document.getElementById('schabLobbyLoeschenBtn');
+  if(!hatLobby || !istHost){ if(alt) alt.style.display='none'; return; }
+  if(!alt){
+    alt=document.createElement('button'); alt.id='schabLobbyLoeschenBtn'; alt.textContent='🗑️ Lobby löschen'; alt.style.cssText='background:#ef4444;margin-top:8px;width:100%';
+    var sBtn=document.getElementById('duellStartBtn'); if(sBtn && sBtn.parentNode===box) box.insertBefore(alt,sBtn.nextSibling); else box.appendChild(alt);
+  }
+  if(alt.getAttribute('data-schab-neu')) { alt.style.display='block'; return; }
+  alt.setAttribute('data-schab-neu','1'); alt.style.display='block';
+  alt.addEventListener('click',function(){
+    if(!confirm('Lobby wirklich löschen? Alle Spieler werden rausgeworfen.')) return;
+    // 1. MockAPI: gekickt=true -> alle Gäste fliegen beim nächsten Lesen raus
+    try{
+      var body={code:duellCode, host:schabMeinName(), spieler:'', modus:'klassik', started:false, ziel:1, gekickt:true};
+      fetch(SCHAB_API+'/'+SCHAB_API_ID,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(function(){});
+    }catch(e){}
+    // 2. Host selbst sofort raus
+    schabLobbyVerlassenLokal();
+    showNotif('Lobby gelöscht! Alle Spieler wurden rausgeworfen.');
+  });
+}
+function schabLobbyVerlassenLokal(){
+  try{ duellCode=''; }catch(e){}
+  try{ duellLobby=null; }catch(e){}
+  try{ duellHost=false; }catch(e){}
+  try{ schabSpielLaeuft=false; }catch(e){}
+  try{ schabModusAuswahl='klassik'; }catch(e){}
+  var sb=document.getElementById('schabModusWahl'); if(sb) sb.style.display='none';
+  var stBtn=document.getElementById('duellStartBtn'); if(stBtn) stBtn.style.display='none';
+  var b2=document.getElementById('schabLobbyLoeschenBtn'); if(b2) b2.style.display='none';
+  var vBtn=document.getElementById('schabLobbyVerlassenBtn'); if(vBtn) vBtn.style.display='none';
+  var bx=document.getElementById('duellBox');
+  if(bx){
+    var er=bx.querySelector('button[onclick*="duellErstellen"]'); var bei=bx.querySelector('button[onclick*="duellBeitreten"]'); var ci=document.getElementById('duellCodeInput');
+    if(er) er.style.display='block'; if(bei) bei.style.display='block'; if(ci){ ci.style.display='block'; ci.value=''; }
+  }
+  var st=document.getElementById('duellStatus'); if(st) st.textContent='Du wurdest aus der Lobby geworfen. Erstelle eine neue Lobby oder trete bei.';
+  try{ var brett=document.getElementById('schabBrett'); if(brett) brett.style.display='none'; }catch(e){}
+}
+// Gast: Wenn gekickt=true in MockAPI, sofort rausfliegen
+var schabKickCheckLaeuft=false;
+function schabKickCheck(){
+  try{
+    if(typeof duellHost!=='undefined'&&duellHost) return;
+    if(typeof duellCode==='undefined'||!duellCode) return;
+    fetch(SCHAB_API+'/'+SCHAB_API_ID).then(function(r){return r.json();}).then(function(d){
+      if(!d) return;
+      if(d.gekickt===true || d.gekickt==='true'){
+        // Nur wenn ich vorher in dieser Lobby war
+        if(typeof duellCode!=='undefined'&&duellCode && d.code===duellCode){
+          schabLobbyVerlassenLokal();
+          showNotif('Host hat die Lobby gelöscht! Du wurdest rausgeworfen.');
+        }
+      }
+    }).catch(function(){});
+  }catch(e){}
+}
+setInterval(function(){
+  var b=document.getElementById('duellBox');
+  if(b && b.style.display!=='none'){ schabStartKnopfNeuBauen(); schabLoeschenKnopfNeuBauen(); schabKickCheck(); }
+},500);
 </script></body></html>
