@@ -3942,4 +3942,86 @@ setInterval(function(){
     }).catch(function(){});
   }catch(e){}
 },2000);
+// ===== PATCH 5: API-Merge + Debug - NICHTS mehr überschreiben =====
+function schabApiPutMerge(patch){
+  return new Promise(function(resolve){
+    try{
+      if(typeof duellLobby==='undefined' || !duellLobby || !duellLobby.id || typeof API_DUELL==='undefined' || !API_DUELL){ resolve(null); return; }
+      fetch(API_DUELL+'/'+duellLobby.id).then(function(r){return r.json();}).then(function(alt){
+        var neu={}; for(var k in alt) neu[k]=alt[k]; for(var k2 in patch) neu[k2]=patch[k2];
+        // Spielerliste nie verlieren: wenn Patch keine hat, alte behalten
+        if(!neu.spieler && alt.spieler) neu.spieler=alt.spieler;
+        if(!neu.code && alt.code) neu.code=alt.code;
+        if(!neu.host && alt.host) neu.host=alt.host;
+        fetch(API_DUELL+'/'+duellLobby.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(neu)}).then(function(r){return r.json();}).then(function(d){ resolve(d); }).catch(function(){ resolve(null); });
+      }).catch(function(){ resolve(null); });
+    }catch(e){ resolve(null); }
+  });
+}
+// Alle alten Syncs auf Merge umstellen
+schabSyncModusAnApi=function(){ schabApiPutMerge({schabModus:schabModusAuswahl, modus:schabRichtungAuswahl}); };
+function schabDebugKasten(){
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var d=document.getElementById('schabDebug'); if(!d){ d=document.createElement('div'); d.id='schabDebug'; d.style.cssText='border:1px dashed #888;padding:6px;margin-top:8px;font-size:11px;text-align:left;white-space:pre-wrap;background:#111;color:#0f0'; box.appendChild(d); }
+  var meinName='?'; try{ meinName=schabMeinName(); }catch(e){}
+  d.textContent='DEBUG | Ich='+meinName+' | Host='+(typeof duellHost!=='undefined'&&duellHost?'JA':'NEIN')+' | Code='+(typeof duellCode!=='undefined'?duellCode:'-')+' | Mein Modus='+schabModusAuswahl+' | Lobby-Spieler='+(typeof duellLobby!=='undefined'&&duellLobby&&duellLobby.spieler?duellLobby.spieler.join(','):'-');
+}
+setInterval(function(){ var b=document.getElementById('duellBox'); if(b && b.style.display!=='none') schabDebugKasten(); },1000);
+// Gast liest Modus + Start + Host-Wechsel in EINEM Poll - mit Merge-Logik
+setInterval(function(){
+  try{
+    if(typeof duellCode==='undefined' || !duellCode) return;
+    if(typeof API_DUELL==='undefined' || !API_DUELL) return;
+    fetch(API_DUELL).then(function(r){return r.json();}).then(function(list){
+      if(!list) return;
+      for(var i=0;i<list.length;i++){
+        if(list[i].code===duellCode){
+          // Debug in Konsole + Kasten
+          var dbg=document.getElementById('schabDebug'); if(dbg) dbg.textContent+='\nAPI: Host='+(list[i].host||list[i].hostName||'-')+' | Modus='+(list[i].schabModus||'-')+' | Spieler='+(list[i].spieler?list[i].spieler.join(','):'-')+' | started='+(list[i].started?'JA':'NEIN');
+          // Lobby lokal aktualisieren - Spielerliste behalten!
+          try{ if(!duellLobby) duellLobby={}; duellLobby.id=list[i].id; duellLobby.code=list[i].code; if(list[i].spieler) duellLobby.spieler=list[i].spieler; }catch(e){}
+          // 1. Modus-Wechsel für Gast
+          var neuerModus=list[i].schabModus||null;
+          if(neuerModus && neuerModus!==schabModusAuswahl && !(typeof duellHost!=='undefined' && duellHost)){
+            schabModusAuswahl=neuerModus;
+            var s1=document.getElementById('schabSelectModus'); if(s1) s1.value=neuerModus;
+            showNotif('Host hat Modus geändert: '+(neuerModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'));
+          }
+          // 2. Host-Wechsel: Wenn ich neuer Host bin
+          var neuerHost=list[i].host||list[i].hostName||null;
+          if(neuerHost && neuerHost===schabMeinName() && !(typeof duellHost!=='undefined' && duellHost)){
+            duellHost=true; showNotif('Du bist jetzt Host!');
+          }
+          // 3. Start: Host hat gestartet -> Gast startet auch
+          if(list[i].started && list[i].schabModus==='schablone' && !(typeof duellHost!=='undefined' && duellHost) && !schabSpielLaeuft){
+            var zn=list[i].schabZiel||1; try{ schabZielEl=E[zn-1]; }catch(e){}
+            schabSpielLaeuft=false; schabStarteSpiel(); try{ schabZielEl=E[zn-1]; }catch(e){} schabBaueBrett();
+          }
+          break;
+        }
+      }
+    }).catch(function(){});
+  }catch(e){}
+},2000);
+// Host-Start auch mit Merge
+var schabStarteOrig2=schabStarteSpiel;
+schabStarteSpiel=function(){
+  schabRundenNr=0; schabPunkte=0;
+  if(typeof schabStarteOrig2==='function' && schabStarteOrig2!==schabStarteSpiel) { /* veralteter Orig-Aufruf wird übersprungen, wir bauen selbst */ }
+  schabSpielLaeuft=true; schabBestaetigt=false; schabZeit=40; schabMeinePos={r:2,c:2}; schabPunkte=0;
+  if(!schabZielEl) { try{ schabZielEl=E[Math.floor(Math.random()*118)]; }catch(e){} }
+  schabBaueBrett(); schabStarteTimer(); schabSyncPosition();
+  if(typeof duellHost!=='undefined' && duellHost){
+    var zn=schabZielEl?schabZielEl[0]:1;
+    schabApiPutMerge({started:true, schabModus:'schablone', schabZiel:zn, schabRunde:0});
+  }
+};
+// Position sync auch mit Merge - sonst fliegt Gast wieder raus
+schabSyncPosition=function(){
+  try{
+    if(typeof duellLobby==='undefined' || !duellLobby || !duellLobby.id) return;
+    var meinName=schabMeinName();
+    schabApiPutMerge({['pos_'+meinName]:{r:schabMeinePos.r,c:schabMeinePos.c,best:schabBestaetigt,unsichtbar:schabUnsichtbar||false}});
+  }catch(e){}
+};
 </script></body></html>
