@@ -3421,12 +3421,34 @@ function schabLobbyAnsichtAktualisieren(){
   if(!box) return;
   var hatLobby=schabHatLobby();
   if(hatLobby===schabLetzterLobbyStatus){
-    // Nichts geändert -> NICHTS anfassen, Knöpfe in Ruhe lassen!
-    var unsereBox2=document.getElementById('schabModusWahl');
-    if(!hatLobby) return;
-    if(unsereBox2) return;
-  }
+// ===== SCHRITT 1g: Zurueck zu 1d + nur Spieler-Liste Fix =====
+var schabModusAuswahl='klassik';
+var schabRichtungAuswahl='name';
+var schabLetzterLobbyStatus=null;
+function schabModusGeaendert(){
+  var s1=document.getElementById('schabSelectModus');
+  var s2=document.getElementById('schabSelectRichtung');
+  if(s1) schabModusAuswahl=s1.value;
+  if(s2) schabRichtungAuswahl=s2.value;
+  showNotif('Modus: '+(schabModusAuswahl==='schablone'?'Schablonen-Duell 3x3':'Klassik')+' | '+(schabRichtungAuswahl==='zahl'?'Zahl -> Name':'Name -> Zahl'));
+}
+function schabHatLobby(){
+  if(typeof duellCode!=='undefined' && duellCode) return true;
+  if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.code) return true;
+  var st=document.getElementById('duellStatus');
+  if(st && st.textContent.indexOf('Lobby erstellt')>=0) return true;
+  return false;
+}
+function schabLobbyAnsichtAktualisieren(){
+  var box=document.getElementById('duellBox');
+  if(!box) return;
+  var hatLobby=schabHatLobby();
+  // NEU, nur das: Wenn sich nichts geändert hat, Knöpfe in Ruhe lassen
+  if(hatLobby===schabLetzterLobbyStatus) return;
   schabLetzterLobbyStatus=hatLobby;
+  // NEU, nur das: Spieler-Liste über ID wieder anzeigen, sonst nichts
+  var spielerBox=document.getElementById('duellSpieler');
+  if(spielerBox) spielerBox.style.display='block';
   var unsereBox=document.getElementById('schabModusWahl');
   var erstellenBtn=box.querySelector('button[onclick*="duellErstellen"]');
   var beitretenBtn=box.querySelector('button[onclick*="duellBeitreten"]');
