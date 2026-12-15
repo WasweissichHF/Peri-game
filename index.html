@@ -4024,4 +4024,112 @@ schabSyncPosition=function(){
     schabApiPutMerge({['pos_'+meinName]:{r:schabMeinePos.r,c:schabMeinePos.c,best:schabBestaetigt,unsichtbar:schabUnsichtbar||false}});
   }catch(e){}
 };
+// ===== PATCH 6: Echten Modus-Knopf abhören - nicht das Dropdown =====
+// Alten Löschen-Anzeiger killen: nur Host darf Löschen sehen
+schabLobbyLoeschenBtnZeigen=function(){
+  var btn=document.getElementById('schabLobbyLoeschenBtn');
+  var hatLobby=false; try{ if(typeof duellCode!=='undefined' && duellCode) hatLobby=true; }catch(e){}
+  var istHost=(typeof duellHost!=='undefined' && duellHost);
+  if(!btn) return;
+  if(!hatLobby || !istHost) btn.style.display='none';
+  else btn.style.display='block';
+};
+// Echten Modus aus der Seite lesen: Was steht im Umschaltauswahl-Knopf / im Status?
+function schabEchtenModusLesen(){
+  var modus=null;
+  try{
+    // 1. Original-Variable, falls die Datei sie hat
+    if(typeof duellModus!=='undefined' && duellModus) modus=duellModus;
+    if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.modus) modus=duellLobby.modus;
+    if(typeof duellLobby!=='undefined' && duellLobby && duellLobby.schabModus) modus=duellLobby.schabModus;
+  }catch(e){}
+  // 2. Text auf der Seite: Suche Knopf mit Schablonen / Klassik
+  try{
+    var box=document.getElementById('duellBox'); if(box){
+      var btns=box.querySelectorAll('button');
+      for(var i=0;i<btns.length;i++){ var t=btns[i].textContent||''; if(t.indexOf('Schablonen')>=0){ modus='schablone'; break; } }
+      // Wenn kein Schablonen-Knopf, aber ein Klassik-Knopf in der Modus-Zeile, dann klassik
+      if(!modus){
+        var st=document.getElementById('duellStatus'); var txt=st?st.textContent:''; if(txt.indexOf('Schablonen')>=0) modus='schablone';
+      }
+    }
+  }catch(e){}
+  // 3. Original-Modus-Feld im Lobby-Text: "Modus vom Host: ..."
+  try{
+    var all=document.body.innerText||'';
+    if(all.indexOf('Schablonen-Duell')>=0 && all.indexOf('DUELL LOBBY')>=0){ /* nur wenn wir in Lobby sind */ }
+  }catch(e){}
+  return modus;
+}
+var schabLetzterGesyncterModus=null;
+// Jede Sekunde: Wenn Host den echten Knopf umstellt, Modus übernehmen + zur API schicken
+setInterval(function(){
+  try{
+    var istHost=(typeof duellHost!=='undefined' && duellHost);
+    if(!istHost) return;
+    if(typeof duellCode==='undefined' || !duellCode) return;
+    var echt=schabEchtenModusLesen();
+    // Nur wenn wir sicher Schablone erkannt haben, oder wenn der Knopf explizit Klassik sagt
+    // Wir lesen zusätzlich den ersten Modus-Knopf in duellBox
+    var box=document.getElementById('duellBox'); var knopfText='';
+    if(box){ var bs=box.querySelectorAll('button'); for(var i=0;i<bs.length;i++){ if((bs[i].textContent||'').indexOf('Klassik')>=0 || (bs[i].textContent||'').indexOf('Schablonen')>=0){ knopfText=bs[i].textContent; break; } } }
+    if(knopfText.indexOf('Schablonen')>=0) echt='schablone';
+    else if(knopfText.indexOf('Klassik')>=0) echt='klassik';
+    if(!echt) return;
+    if(echt!==schabModusAuswahl){
+      schabModusAuswahl=echt;
+      var s1=document.getElementById('schabSelectModus'); if(s1) s1.value=echt;
+    }
+    if(echt!==schabLetzterGesyncterModus){
+      schabLetzterGesyncterModus=echt;
+      // Mit Merge zur API - Spielerliste bleibt!
+      if(typeof schabApiPutMerge==='function') schabApiPutMerge({schabModus:echt, modus:echt});
+      else if(typeof schabSyncModusAnApi==='function') schabSyncModusAnApi();
+      var dbg=document.getElementById('schabDebug'); if(dbg) dbg.textContent+='\nSYNC GESCHICKT: '+echt;
+    }
+  }catch(e){}
+},1000);
+// Gast: API lesen - schabModus ODER modus, und Debug nicht mehr überschreiben
+setInterval(function(){
+  try{
+    if(typeof duellCode==='undefined' || !duellCode) return;
+    if(typeof API_DUELL==='undefined' || !API_DUELL) return;
+    var istHost=(typeof duellHost!=='undefined' && duellHost); if(istHost) return;
+    fetch(API_DUELL).then(function(r){return r.json();}).then(function(list){
+      if(!list) return;
+      for(var i=0;i<list.length;i++){
+        if(list[i].code===duellCode){
+          var apiModus=list[i].schabModus||list[i].modus||null;
+          var dbg=document.getElementById('schabDebug');
+          if(dbg){
+            // Debug-Zeile unten anhängen, nicht überschreiben - max 3 Zeilen API
+            var zeilen=dbg.textContent.split('\n'); var kopf=zeilen[0];
+            dbg.textContent=kopf+'\nAPI: Modus='+(apiModus||'-')+' | Spieler='+(list[i].spieler?list[i].spieler.join(','):'-')+' | started='+(list[i].started?'JA':'NEIN');
+          }
+          if(apiModus && (apiModus==='schablone' || apiModus==='klassik') && apiModus!==schabModusAuswahl){
+            schabModusAuswahl=apiModus;
+            var s1=document.getElementById('schabSelectModus'); if(s1) s1.value=apiModus;
+            showNotif('Host hat Modus geändert: '+(apiModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'));
+            // Auch den Original-Knopf auf der Seite updaten, falls es einen gibt
+            try{ var box=document.getElementById('duellBox'); if(box){ var bs=box.querySelectorAll('button'); for(var j=0;j<bs.length;j++){ if((bs[j].textContent||'').indexOf('Klassik')>=0 || (bs[j].textContent||'').indexOf('Schablonen')>=0){ bs[j].textContent=(apiModus==='schablone'?'Schablonen-Duell 3x3':'Klassik'); break; } } } }catch(e){}
+          }
+          // Start vom Host auch hier mitnehmen
+          if(list[i].started && (list[i].schabModus==='schablone' || list[i].modus==='schablone') && !schabSpielLaeuft){
+            var zn=list[i].schabZiel||1; try{ schabZielEl=E[zn-1]; }catch(e){}
+            schabSpielLaeuft=false; schabStarteSpiel(); try{ schabZielEl=E[zn-1]; }catch(e){} schabBaueBrett();
+          }
+          break;
+        }
+      }
+    }).catch(function(){});
+  }catch(e){}
+},2000);
+// Debug-Kasten nicht mehr jede Sekunde überschreiben
+schabDebugKasten=function(){
+  var box=document.getElementById('duellBox'); if(!box) return;
+  var d=document.getElementById('schabDebug'); if(!d){ d=document.createElement('div'); d.id='schabDebug'; d.style.cssText='border:1px dashed #888;padding:6px;margin-top:8px;font-size:11px;text-align:left;white-space:pre-wrap;background:#111;color:#0f0'; box.appendChild(d); }
+  var meinName='?'; try{ meinName=schabMeinName(); }catch(e){}
+  var zeilen=d.textContent.split('\n'); var apiZeile=''; for(var i=1;i<zeilen.length;i++){ if(zeilen[i].indexOf('API:')===0) apiZeile=zeilen[i]; }
+  d.textContent='DEBUG | Ich='+meinName+' | Host='+(typeof duellHost!=='undefined'&&duellHost?'JA':'NEIN')+' | Code='+(typeof duellCode!=='undefined'?duellCode:'-')+' | Mein Modus='+schabModusAuswahl+' | Lobby-Spieler='+(typeof duellLobby!=='undefined'&&duellLobby&&duellLobby.spieler?duellLobby.spieler.join(','):'-')+(apiZeile?'\n'+apiZeile:'');
+};
 </script></body></html>
