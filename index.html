@@ -3482,31 +3482,4 @@ function schabLobbyAnsichtAktualisieren(){
     if(codeInput) codeInput.style.display='block';
     return;
   }
-  // Lobby da: Erstellen/Beitreten + Code-Feld weg, Modus-Box da
-  if(erstellenBtn) erstellenBtn.style.display='none';
-  if(beitretenBtn) beitretenBtn.style.display='none';
-  if(codeInput) codeInput.style.display='none';
-  for(var i=0;i<alteBtns.length;i++) alteBtns[i].style.display='none';
-  var kinder=box.querySelectorAll('p,div,h3,span');
-  for(var j=0;j<kinder.length;j++){
-    if(kinder[j].textContent.indexOf('Host wählt Modus')>=0 && kinder[j].id!=='schabModusWahl') kinder[j].style.display='none';
-  }
-  if(unsereBox){ unsereBox.style.display='block'; return; }
-  var div=document.createElement('div');
-  div.id='schabModusWahl';
-  div.style.cssText='border:2px solid #fff;border-radius:14px;overflow:hidden;margin:10px 0;text-align:center;background:#111;color:#fff';
-  div.innerHTML='<div style="padding:12px;border-bottom:2px solid #fff"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectModus" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="klassik">Klassik</option><option value="schablone">Schablonen-Duell 3x3</option></select></div>'
-  +'<div style="padding:12px"><div style="font-size:13px;opacity:.7">Umschaltauswahl</div><select id="schabSelectRichtung" onchange="schabModusGeaendert()" style="font-size:18px;font-weight:800;padding:8px;width:90%;margin-top:6px"><option value="name">Name -> Zahl</option><option value="zahl">Zahl -> Name</option></select></div>';
-  var startBtn=document.getElementById('duellStartBtn');
-  if(startBtn && startBtn.parentNode===box) box.insertBefore(div,startBtn);
-  else box.appendChild(div);
-  var s1=document.getElementById('schabSelectModus');
-  var s2=document.getElementById('schabSelectRichtung');
-  if(s1) s1.value=schabModusAuswahl;
-  if(s2) s2.value=schabRichtungAuswahl;
-}
-setInterval(function(){
-  var box=document.getElementById('duellBox');
-  if(box && box.style.display!=='none') schabLobbyAnsichtAktualisieren();
-},1000);
 </script></body></html>
