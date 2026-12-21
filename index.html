@@ -3695,4 +3695,76 @@ setLang = function(l){
   try{ updW(); }catch(e){}
   fixAllesUebersetzen();
 };
+// ===== FIX 6: applyLang wieder an + nach jedem Neuaufbau 1x uebersetzen =====
+
+// 1. setLang reparieren: Original (mit applyLang) MUSS laufen, sonst bleibt alles Deutsch
+// _origSetLangEinzel ist das Original-setLang aus dem EIN-FIX-Block
+setLang = function(l){
+  lang = l;
+  try{ localStorage.setItem('periLang', l); }catch(e){}
+  var a=document.getElementById('btnDE'), b=document.getElementById('btnEN');
+  if(a) a.classList.toggle('aktiv', l==='de');
+  if(b) b.classList.toggle('aktiv', l==='en');
+  // WICHTIG: Original-applyLang aufrufen - das uebersetzt alle festen Texte
+  try{ if(typeof applyLang==='function') applyLang(); }catch(e){}
+  try{ if(typeof fixTranslate==='function') fixTranslate(); }catch(e){}
+  try{ updW(); }catch(e){}
+  // Danach 1x unsere dynamischen Texte (Skins / Gemische / Isotope / Heute / Titel)
+  // fixAllesUebersetzen hat die _fixLaeuft-Sperre, deswegen kein Loop
+  fixAllesUebersetzen();
+};
+
+// 2. Nach jedem Neuaufbau 1x uebersetzen - mit Sperre, ohne Loop, ohne Scrollen
+// Wir rufen NIE updProfil / zeigeShop / setLang von hier aus auf, nur fixAllesUebersetzen()
+if(!window._fix6HooksAktiv){
+  window._fix6HooksAktiv = true;
+
+  var _origZeigeShop6 = (typeof zeigeShop!=='undefined') ? zeigeShop : null;
+  if(_origZeigeShop6){
+    zeigeShop = function(){
+      var r = _origZeigeShop6.apply(this, arguments);
+      setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 60);
+      return r;
+    };
+  }
+
+  var _origUpdProfil6 = (typeof updProfil!=='undefined') ? updProfil : null;
+  if(_origUpdProfil6){
+    updProfil = function(){
+      var r = _origUpdProfil6.apply(this, arguments);
+      setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 60);
+      return r;
+    };
+  }
+
+  var _origZeigeProfil6 = (typeof zeigeProfil!=='undefined') ? zeigeProfil : null;
+  if(_origZeigeProfil6){
+    zeigeProfil = function(){
+      var r = _origZeigeProfil6.apply(this, arguments);
+      setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 60);
+      return r;
+    };
+  }
+
+  var _origZeigeModus6 = (typeof showModus!=='undefined') ? showModus : null;
+  if(_origZeigeModus6){
+    showModus = function(){
+      var r = _origZeigeModus6.apply(this, arguments);
+      setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 60);
+      return r;
+    };
+  }
+
+  var _origUpdTages6 = (typeof updTages!=='undefined') ? updTages : null;
+  if(_origUpdTages6){
+    updTages = function(){
+      var r = _origUpdTages6.apply(this, arguments);
+      setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 60);
+      return r;
+    };
+  }
+}
+
+// 3. Sofort 1x uebersetzen, falls du schon auf EN bist
+setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 200);
 </script></body></html>
