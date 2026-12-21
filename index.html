@@ -4319,4 +4319,143 @@ setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
     rundeStarten();
   };
 })();
+// ===== FIX 2: Blitzen weg + Kein Leak in Haupt-Screen + Schablone sauber + PSE-Skin =====
+(function(){
+  // 1. Wenn nicht in Lobby -> Modus-Wahl + Test-Button komplett weg (kein Leak)
+  // 2. Wenn Schablone-Spiel offen -> Lobby-Pollen / Neu-Malen pausieren (kein Blitzen)
+  var _origZeige = window.duellZeigeSpieler;
+  window.duellZeigeSpieler = function(){
+    if(document.getElementById('schabSpielBox')) return; // Spiel offen = Lobby nicht neu malen
+    if(_origZeige) _origZeige();
+  };
+  setInterval(function(){
+    var wahl = document.getElementById('schabModusWahl');
+    var testBtn = document.getElementById('btnSchabSpiel');
+    if(!window.duellCode || !window.duellLobby){
+      if(wahl) wahl.remove();
+      if(testBtn) testBtn.remove();
+      return;
+    }
+  }, 500);
+
+  // 3+4+5. Schablone NEU: 18x9 ohne Rand-Spalte (Schablone darf über Rand raus), Grab-Offset, PSE-Farben
+  var KAT_FARBE = {
+    alkali:'#f87171', erdalkali:'#fb923c', uebergang:'#60a5fa', halb:'#facc15',
+    nichtmetall:'#4ade80', halogen:'#a78bfa', edelgas:'#f472b6', lanthan:'#2dd4bf', actin:'#f97316'
+  };
+  function kategorie(sym, z){
+    if([3,11,19,37,55,87].indexOf(z)>=0) return 'alkali';
+    if([4,12,20,38,56,88].indexOf(z)>=0) return 'erdalkali';
+    if([2,10,18,36,54,86,118].indexOf(z)>=0) return 'edelgas';
+    if([9,17,35,53,85,117].indexOf(z)>=0) return 'halogen';
+    if([57,58,59,60,61,62,63,64,65,66,67,68,69,70,71].indexOf(z)>=0) return 'lanthan';
+    if([89,90,91,92,93,94,95,96,97,98,99,100,101,102,103].indexOf(z)>=0) return 'actin';
+    if(['B','Si','Ge','As','Sb','Te','Po'].indexOf(sym)>=0) return 'halb';
+    if([21,22,23,24,25,26,27,28,29,30,39,40,41,42,43,44,45,46,47,48,72,73,74,75,76,77,78,79,80,104,105,106,107,108,109,110,111,112].indexOf(z)>=0) return 'uebergang';
+    return 'nichtmetall';
+  }
+  window.schabSpielStarten = function(){
+    var SYM_BY_Z = ["H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"];
+    var NAME_BY_Z = ["Wasserstoff","Helium","Lithium","Beryllium","Bor","Kohlenstoff","Stickstoff","Sauerstoff","Fluor","Neon","Natrium","Magnesium","Aluminium","Silicium","Phosphor","Schwefel","Chlor","Argon","Kalium","Calcium","Scandium","Titan","Vanadium","Chrom","Mangan","Eisen","Cobalt","Nickel","Kupfer","Zink","Gallium","Germanium","Arsen","Selen","Brom","Krypton","Rubidium","Strontium","Yttrium","Zirconium","Niob","Molybdän","Technetium","Ruthenium","Rhodium","Palladium","Silber","Cadmium","Indium","Zinn","Antimon","Tellur","Iod","Xenon","Cäsium","Barium","Lanthan","Cer","Praseodym","Neodym","Promethium","Samarium","Europium","Gadolinium","Terbium","Dysprosium","Holmium","Erbium","Thulium","Ytterbium","Lutetium","Hafnium","Tantal","Wolfram","Rhenium","Osmium","Iridium","Platin","Gold","Quecksilber","Thallium","Blei","Bismut","Polonium","Astat","Radon","Francium","Radium","Actinium","Thorium","Protactinium","Uran","Neptunium","Plutonium","Americium","Curium","Berkelium","Californium","Einsteinium","Fermium","Mendelevium","Nobelium","Lawrencium","Rutherfordium","Dubnium","Seaborgium","Bohrium","Hassium","Meitnerium","Darmstadtium","Röntgenium","Copernicium","Nihonium","Flerovium","Moscovium","Livermorium","Tenness","Oganesson"];
+    var GRID = [
+      ["H","","","","","","","","","","","","","","","","He"],
+      ["Li","Be","","","","","","","","","","B","C","N","O","F","Ne"],
+      ["Na","Mg","","","","","","","","","","Al","Si","P","S","Cl","Ar"],
+      ["K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr"],
+      ["Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe"],
+      ["Cs","Ba","La","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn"],
+      ["Fr","Ra","Ac","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"],
+      ["","","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"],
+      ["","","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr"]
+    ];
+    function zVon(s){ for(var i=0;i<SYM_BY_Z.length;i++) if(SYM_BY_Z[i]===s) return i+1; return 1; }
+    var CELL = Math.max(19, Math.min(36, Math.floor((window.innerWidth - 16) / 18)));
+    var COLS=18, ROWS=9;
+    var liste=[];
+    for(var r=0;r<9;r++) for(var c=0;c<18;c++) if(GRID[r][c]) liste.push({sym:GRID[r][c], z:zVon(GRID[r][c]), r:r, c:c});
+    var punkte=0, runde=1, sx=7, sy=3, eingeloggt=false, zeit=45, timer=null, ziel=null;
+    function rundeStarten(){
+      eingeloggt=false; zeit=45; sx=7; sy=3;
+      ziel = liste[Math.floor(Math.random()*liste.length)];
+      var frageIstZahl = (window.modus==='zahl');
+      var alt=document.getElementById('schabSpielBox'); if(alt) alt.remove();
+      var box=document.createElement('div');
+      box.id='schabSpielBox';
+      box.style.cssText='position:fixed;inset:0;background:#0f172a;z-index:9999;overflow:auto;padding:10px;color:#fff;';
+      box.innerHTML='<h3 style="margin:0">🔲 Schablone - Runde '+runde+'</h3>'+
+        '<div style="font-size:18px;font-weight:800;margin:6px 0">Wo ist <span style="color:#facc15">'+(frageIstZahl ? 'das '+ziel.z+'. Element' : NAME_BY_Z[ziel.z-1])+'</span>? <span style="font-size:12px;opacity:.7">('+(frageIstZahl?'Zahl -> Element':'Name -> Zahl')+')</span></div>'+
+        '<div>⏱️ <b id="schabTimerAnzeige" style="font-size:22px">45</b>s | Punkte: <b id="schabPunkteAnzeige">'+punkte+'</b> / 15 | <b id="schabStatusAnzeige">Ziehen...</b></div>'+
+        '<div style="font-size:11px;opacity:.7">Legende: <span style="color:#f87171">■</span> Alkali <span style="color:#fb923c">■</span> Erdalkali <span style="color:#60a5fa">■</span> Übergang <span style="color:#facc15">■</span> Halb <span style="color:#4ade80">■</span> Nichtmetall <span style="color:#a78bfa">■</span> Halogen <span style="color:#f472b6">■</span> Edelgas</div>'+
+        '<div id="schabBoardWrap" style="position:relative;width:'+(COLS*CELL)+'px;height:'+(ROWS*CELL)+'px;margin:12px auto;background:#020617;border:2px solid #444;touch-action:none;overflow:visible;"></div>'+
+        '<div style="text-align:center"><button onclick="schabEinloggen()" style="background:#22c55e;font-size:18px;padding:12px 22px">🔒 Einloggen (-1s für alle)</button> '+
+        '<button onclick="document.getElementById(\'schabSpielBox\').remove();if(window.schabTimer)clearInterval(window.schabTimer);" style="background:#666">❌ Schließen</button></div>'+
+        '<div id="schabErgebnis" style="text-align:center;font-size:18px;font-weight:800;margin-top:10px"></div>';
+      document.body.appendChild(box);
+      var wrap=document.getElementById('schabBoardWrap');
+      for(var rr=0;rr<ROWS;rr++) for(var cc=0;cc<COLS;cc++){
+        var s=GRID[rr][cc];
+        var d=document.createElement('div');
+        d.id='schabZelle_'+rr+'_'+cc;
+        var farbe = s ? KAT_FARBE[kategorie(s, zVon(s))] : '#020617';
+        d.style.cssText='position:absolute;left:'+(cc*CELL)+'px;top:'+(rr*CELL)+'px;width:'+CELL+'px;height:'+CELL+'px;border:1px solid rgba(255,255,255,0.25);box-sizing:border-box;background:'+farbe+';display:flex;align-items:center;justify-content:center;font-size:'+(CELL>26?11:8)+'px;font-weight:700;color:#000;overflow:hidden;';
+        if(s) d.textContent = frageIstZahl ? s : String(zVon(s));
+        wrap.appendChild(d);
+      }
+      var schab=document.createElement('div');
+      schab.id='schabStenc';
+      // box-sizing border-box = Rahmen zählt mit, sonst ist sie 6px zu groß und rastet verschoben ein
+      schab.style.cssText='position:absolute;width:'+(3*CELL)+'px;height:'+(3*CELL)+'px;border:3px solid #fff;border-radius:6px;cursor:grab;z-index:20;background:rgba(255,255,255,0.08);touch-action:none;box-sizing:border-box;box-shadow:0 0 0 2px #ec4899;';
+      schab.innerHTML='<div style="position:absolute;left:'+CELL+'px;top:'+CELL+'px;width:'+(CELL-6)+'px;height:'+(CELL-6)+'px;border:2px dashed #fff;box-sizing:border-box;"></div><div style="position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;font-size:10px;font-weight:800;padding-top:2px;color:#fff;text-shadow:0 0 4px #000">DU</div>';
+      wrap.appendChild(schab);
+      function upd(){ schab.style.left=(sx*CELL)+'px'; schab.style.top=(sy*CELL)+'px'; }
+      upd();
+      var drag=false, grabDX=0, grabDY=0;
+      schab.addEventListener('pointerdown',function(e){
+        if(eingeloggt) return;
+        drag=true; schab.setPointerCapture(e.pointerId);
+        var rect = wrap.getBoundingClientRect();
+        var schabRect = schab.getBoundingClientRect();
+        grabDX = e.clientX - schabRect.left; // Wo genau hast du die Schablone angefasst?
+        grabDY = e.clientY - schabRect.top;
+      });
+      schab.addEventListener('pointermove',function(e){
+        if(!drag) return;
+        var rect = wrap.getBoundingClientRect();
+        var nx = e.clientX - rect.left - grabDX;
+        var ny = e.clientY - rect.top - grabDY;
+        // Erlaubt: -1 bis 15 / -1 bis 6, also auch über den Rand raus für H in der Mitte
+        nx = Math.max(-1*CELL, Math.min(15*CELL, nx));
+        ny = Math.max(-1*CELL, Math.min(6*CELL, ny));
+        schab.style.left=nx+'px'; schab.style.top=ny+'px';
+      });
+      function los(){
+        if(!drag) return; drag=false;
+        sx=Math.max(-1, Math.min(15, Math.round(parseInt(schab.style.left||'0')/CELL)));
+        sy=Math.max(-1, Math.min(6, Math.round(parseInt(schab.style.top||'0')/CELL)));
+        upd();
+        if(navigator.vibrate) navigator.vibrate(8);
+      }
+      schab.addEventListener('pointerup',los); schab.addEventListener('pointercancel',los);
+      if(window.schabTimer) clearInterval(window.schabTimer);
+      window.schabTimer=setInterval(function(){ if(eingeloggt)return; zeit--; var a=document.getElementById('schabTimerAnzeige'); if(a)a.textContent=zeit; if(zeit<=0) window.schabEinloggen(true); },1000);
+      window.schabEinloggen=function(auto){
+        if(eingeloggt)return; eingeloggt=true;
+        if(!auto){ zeit=Math.max(0,zeit-1); var ta=document.getElementById('schabTimerAnzeige'); if(ta)ta.textContent=zeit; }
+        if(window.schabTimer) clearInterval(window.schabTimer);
+        var st=document.getElementById('schabStenc'); if(st){ st.style.opacity='0.15'; st.style.pointerEvents='none'; }
+        var sa=document.getElementById('schabStatusAnzeige'); if(sa)sa.textContent='Eingeloggt ✅';
+        var inSchab=(ziel.r>=sy && ziel.r<=sy+2 && ziel.c>=sx && ziel.c<=sx+2);
+        var inMitte=(ziel.r===sy+1 && ziel.c===sx+1);
+        var plus=inMitte?2:(inSchab?1:0); punkte+=plus;
+        var zelle=document.getElementById('schabZelle_'+ziel.r+'_'+ziel.c);
+        if(zelle){ zelle.style.background='#22c55e'; zelle.style.color='#000'; zelle.style.outline='3px solid #fff'; zelle.textContent=ziel.sym; }
+        var pa=document.getElementById('schabPunkteAnzeige'); if(pa)pa.textContent=punkte;
+        var erg=document.getElementById('schabErgebnis'); if(erg) erg.innerHTML=(plus===2?'🎯 MITTE! +2':plus===1?'✅ Drin! +1':'❌ Daneben! +0')+' | Ziel: '+NAME_BY_Z[ziel.z-1]+' ('+ziel.sym+', '+ziel.z+') | Gesamt: '+punkte+' / 15';
+        if(punkte>=15){ setTimeout(function(){ alert('🏆 GEWONNEN! 15 Punkte!'); document.getElementById('schabSpielBox').remove(); },1200); return; }
+        setTimeout(function(){ runde++; rundeStarten(); },3500);
+      };
+    }
+    rundeStarten();
+  };
+})();
 </script></body></html>
