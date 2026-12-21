@@ -3573,4 +3573,210 @@ var _origDuellErstellenFix = duellErstellen;
 duellErstellen = function(){ duellSyncGestartet=false; _origDuellErstellenFix(); setTimeout(function(){ duellPollen(); duellZeigeSpieler(); },500); };
 var _origDuellBeitretenFix = duellBeitreten;
 duellBeitreten = function(){ duellSyncGestartet=false; _origDuellBeitretenFix(); setTimeout(function(){ duellPollen(); duellZeigeSpieler(); },500); };
+// ===== FIX 2: Sprache komplett + Markt lädt noch + Eigene Angebote =====
+
+// --- 1. FEHLENDE ÜBERSETZUNGEN NACHTRAGEN ---
+(function(){
+  var extra = {
+    'Mystery-Box bereit! Tippen!':'Mystery Box ready! Tap!',
+    'Mystery-Box':'Mystery Box',
+    '🎁 Mystery-Box bereit! Tippen!':'🎁 Mystery Box ready! Tap!',
+    'Münzen':'Coins',
+    '🪙 Münzen':'🪙 Coins',
+    'Münzen geben':'Give coins',
+    'Sterne':'Stars',
+    '⭐ Sterne':'⭐ Stars',
+    'Du hast':'You have',
+    'Anbieten':'Offer',
+    '💰 Anbieten':'💰 Offer',
+    'Anbieten als':'Offer as',
+    '💰 Anbieten als':'💰 Offer as',
+    'Anbieten Gemisch':'Offer mixture',
+    'Schließen':'Close',
+    'Markt lädt noch, in 2 Sek nochmal tippen!':'Market still loading, tap again in 2 sec!',
+    'Markt lädt noch!':'Market still loading!',
+    'Deine Angebote':'Your offers',
+    'Meine Angebote':'My offers',
+    'Zurücknehmen':'Take back',
+    'Eigene Angebote':'Own offers',
+    'Angebot zurückgenommen!':'Offer taken back!',
+    'Normal':'Normal',
+    'Selten':'Rare',
+    'Episch':'Epic',
+    'Legendär':'Legendary'
+  };
+  if(typeof T_EN_ALL!=='undefined'){ for(var k in extra) T_EN_ALL[k]=extra[k]; }
+  if(typeof T_EN!=='undefined'){ for(var k2 in extra) T_EN[k2]=extra[k2]; }
+  // Nach jedem dynamischen Neuaufbau nochmal übersetzen
+  var _origMarktDetail = (typeof marktDetailOeffnen!=='undefined') ? marktDetailOeffnen : null;
+  if(_origMarktDetail){
+    marktDetailOeffnen = function(){
+      var r=_origMarktDetail.apply(this, arguments);
+      setTimeout(function(){
+        try{ if(typeof fixTranslate==='function') fixTranslate(); }catch(e){}
+        try{ if(lang==='en' && typeof translatePageSafe==='function') translatePageSafe(); }catch(e){}
+        marktDuplikateWeg();
+        marktMeineAngeboteZeigen();
+      },50);
+      return r;
+    };
+  }
+  var _origZeigeMarkt = (typeof zeigeMarkt!=='undefined') ? zeigeMarkt : null;
+  if(_origZeigeMarkt){
+    zeigeMarkt = function(){
+      _origZeigeMarkt.apply(this, arguments);
+      marktLadenSicher();
+      setTimeout(function(){ try{ if(typeof fixTranslate==='function') fixTranslate(); }catch(e){} },100);
+    };
+  }
+})();
+
+// --- 2. MARKT_ID SICHER LADEN - nie wieder "lädt noch" ---
+function marktLadenSicher(){
+  // Wenn MARKT_ID schon da ist, trotzdem neu laden, damit Angebote aktuell sind
+  return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
+    var gef=null;
+    if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
+    if(!gef){
+      return fetch(API_MARKT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:[],verkauft:[]})})
+      .then(function(r){return r.json();}).then(function(n){ MARKT_ID=n.id; marktAngebote=[]; return n; });
+    }
+    MARKT_ID=gef.id; marktAngebote=gef.angebote||[];
+    return gef;
+  }).catch(function(){ return null; });
+}
+// MARKT_ID bei jedem Anbieten automatisch holen, statt abzubrechen
+function marktIdHolen(){
+  if(typeof MARKT_ID!=='undefined' && MARKT_ID) return Promise.resolve(MARKT_ID);
+  return marktLadenSicher().then(function(gef){ return (gef&&gef.id)||MARKT_ID||null; });
+}
+
+// --- 3. DOPPELTE "Du hast Wasserstoff" BLOECKE WEG ---
+function marktDuplikateWeg(){
+  var detail=document.getElementById('marktDetail'); if(!detail) return;
+  var gesehen={};
+  var divs=detail.querySelectorAll('div');
+  for(var i=0;i<divs.length;i++){
+    var txt=(divs[i].textContent||'').trim();
+    // Nur die kleinen "Du hast X (Normal)" Zeilen deduplizieren
+    if(txt.indexOf('Du hast')===0 || txt.indexOf('You have')===0){
+      if(gesehen[txt]){ divs[i].style.display='none'; }
+      else gesehen[txt]=1;
+    }
+  }
+}
+
+// --- 4. ANBIETEN OHNE MARKT_ID-CHECK (holt ID selbst) ---
+marktAngebotErstellenIndex = function(ki){
+  var kk=karten[ki]; if(!kk) return alert(lang==='en'?'Card not found!':'Karte nicht gefunden!');
+  var rr=kk.r||kk.rar||'normal'; var minMax=marktMinMax(rr);
+  var input=document.getElementById('marktPreisInput_idx'+ki);
+  var preis=parseInt((input&&input.value)||'0');
+  if(!preis||preis<minMax[0]||preis>minMax[1]) return alert((lang==='en'?'Price must be between ':'Preis muss zwischen ')+minMax[0]+' - '+minMax[1]);
+  var anzeige=''; for(var e=0;e<E.length;e++) if(E[e][0]===kk.n) anzeige=eName(E[e]);
+  if(!anzeige) anzeige=String(kk.name||kk.n);
+  var neu={id:Date.now()+Math.floor(Math.random()*1000),seller:(typeof nameSauber==='function'?nameSauber(username):username),name:anzeige,rar:rr,preis:preis,isGem:false,isIso:false};
+  marktIdHolen().then(function(){
+    return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
+      var gef=null; if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
+      if(!gef) throw new Error('no-markt');
+      var liste=(gef.angebote||[]).concat([neu]);
+      return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:liste,verkauft:gef.verkauft||[]})});
+    });
+  }).then(function(){
+    karten.splice(ki,1); saveW();
+    showNotif('✅ '+(lang==='en'?'Offer listed!':'Angebot reingestellt!'));
+    if(typeof marktAngeboteLaden==='function') marktAngeboteLaden();
+    setTimeout(marktMeineAngeboteZeigen,500);
+  }).catch(function(){ alert(lang==='en'?'No connection to market! Try again!':'Keine Verbindung zum Markt! Nochmal tippen!'); });
+};
+// Gleiches Prinzip für Gemisch + Isotop: kein Abbruch mehr wegen MARKT_ID
+marktAngebotErstellenGem = function(gi){
+  var gg=gemische[gi]; if(!gg) return;
+  var rr=gg.rar||'normal'; var minMax=marktMinMax(rr);
+  var input=document.getElementById('marktPreisInput_gem'+gi);
+  var preis=parseInt((input&&input.value)||'0');
+  if(!preis||preis<minMax[0]||preis>minMax[1]) return alert((lang==='en'?'Price must be between ':'Preis muss zwischen ')+minMax[0]+' - '+minMax[1]);
+  var neu={id:Date.now()+Math.floor(Math.random()*1000),seller:(typeof nameSauber==='function'?nameSauber(username):username),name:gg.name,rar:rr,preis:preis,isGem:true,isIso:false,data:[STRIPPED]
+  marktIdHolen().then(function(){
+    return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
+      var gef=null; if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
+      if(!gef) throw new Error('no-markt');
+      return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:(gef.angebote||[]).concat([neu]),verkauft:gef.verkauft||[]})});
+    });
+  }).then(function(){ gemische.splice(gi,1); saveW(); showNotif('✅ '+(lang==='en'?'Mixture listed!':'Gemisch reingestellt!')); if(typeof marktAngeboteLaden==='function') marktAngeboteLaden(); setTimeout(marktMeineAngeboteZeigen,500); });
+};
+marktAngebotErstellenIso = function(xi){
+  var iso=isotope[xi]; if(!iso) return;
+  var rr=iso.rar||'normal'; var minMax=marktMinMax(rr);
+  var input=document.getElementById('marktPreisInput_iso'+xi);
+  var preis=parseInt((input&&input.value)||'0');
+  if(!preis||preis<minMax[0]||preis>minMax[1]) return alert((lang==='en'?'Price must be between ':'Preis muss zwischen ')+minMax[0]+' - '+minMax[1]);
+  var neu={id:Date.now()+Math.floor(Math.random()*1000),seller:(typeof nameSauber==='function'?nameSauber(username):username),name:iso.name,rar:rr,preis:preis,isGem:false,isIso:true,data:[STRIPPED]
+  marktIdHolen().then(function(){
+    return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
+      var gef=null; if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
+      if(!gef) throw new Error('no-markt');
+      return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:(gef.angebote||[]).concat([neu]),verkauft:gef.verkauft||[]})});
+    });
+  }).then(function(){ isotope.splice(xi,1); saveW(); showNotif('✅ '+(lang==='en'?'Isotope listed!':'Isotop reingestellt!')); if(typeof marktAngeboteLaden==='function') marktAngeboteLaden(); setTimeout(marktMeineAngeboteZeigen,500); });
+};
+
+// --- 5. EIGENE ANGEBOTE SEHEN, ABER NICHT KAUFEN + ZURÜCKNEHMEN ---
+function marktMeineAngeboteZeigen(){
+  var detail=document.getElementById('marktDetail'); if(!detail) return;
+  var alt=document.getElementById('meineAngeboteBox'); if(alt) alt.remove();
+  var box=document.createElement('div');
+  box.id='meineAngeboteBox';
+  box.style.cssText='border:3px solid #22c55e;border-radius:12px;padding:10px;margin-top:12px;text-align:left';
+  var meinName=(typeof nameSauber==='function'?nameSauber(username):username);
+  var meine=(marktAngebote||[]).filter(function(a){ return (typeof nameSauber==='function'?nameSauber(a.seller):a.seller)===meinName; });
+  var html='<h3>📦 '+(lang==='en'?'My offers':'Meine Angebote')+' ('+meine.length+')</h3>';
+  if(!meine.length){
+    html+='<p style="opacity:.7">'+(lang==='en'?'No offers yet. List a card above!':'Noch keine Angebote. Stell oben eine Karte rein!')+'</p>';
+  } else {
+    for(var i=0;i<meine.length;i++){
+      var a=meine[i];
+      html+='<div style="padding:6px;background:#f0fdf4;border-radius:8px;margin:4px 0">'
+        +'🃏 '+a.name+' ('+a.rar+') - '+a.preis+' '+(lang==='en'?'coins':'Münzen')
+        +' <span style="opacity:.6">- '+(lang==='en'?'own offer, cannot buy':'eigenes Angebot, nicht kaufbar')+'</span><br>'
+        +'<button onclick="marktAngebotZuruecknehmen('+a.id+')" style="background:#f97316;margin-top:4px">↩️ '+(lang==='en'?'Take back':'Zurücknehmen')+'</button></div>';
+    }
+  }
+  box.innerHTML=html;
+  detail.appendChild(box);
+  try{ if(typeof fixTranslate==='function') fixTranslate(); }catch(e){}
+}
+function marktAngebotZuruecknehmen(angebotId){
+  var ang=null; for(var i=0;i<marktAngebote.length;i++) if(marktAngebote[i].id===angebotId) ang=marktAngebote[i];
+  if(!ang) return;
+  if(!confirm((lang==='en'?'Take back ':'Zurücknehmen: ')+ang.name+'?')) return;
+  fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
+    var gef=null; if(d) for(var j=0;j<d.length;j++) if(d[j].code==='MARKT') gef=d[j];
+    if(!gef) return;
+    var neuListe=[]; for(var k=0;k<(gef.angebote||[]).length;k++) if(gef.angebote[k].id!==angebotId) neuListe.push(gef.angebote[k]);
+    return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:neuListe,verkauft:gef.verkauft||[]})});
+  }).then(function(){
+    // Karte zurück ins Inventar
+    if(ang.isGem) gemische.push({name:ang.name,formel:ang.name,rar:ang.rar});
+    else if(ang.isIso) isotope.push({name:ang.name,rar:ang.rar,el:'?',mass:0});
+    else { var el=null; for(var e=0;e<E.length;e++) if(eName(E[e])===ang.name) el=E[e]; if(el) karten.push({n:el[0],r:ang.rar}); }
+    saveW(); showNotif('✅ '+(lang==='en'?'Offer taken back!':'Angebot zurückgenommen!'));
+    if(typeof marktAngeboteLaden==='function') marktAngeboteLaden();
+    setTimeout(marktMeineAngeboteZeigen,500);
+  });
+}
+// Kaufen-Button bei eigenen Angeboten blocken (falls er doch gerendert wird)
+var _origMarktKaufen = (typeof marktAngebotKaufen!=='undefined') ? marktAngebotKaufen : null;
+if(_origMarktKaufen){
+  marktAngebotKaufen = function(id){
+    var ang=null; for(var i=0;i<marktAngebote.length;i++) if(marktAngebote[i].id===id) ang=marktAngebote[i];
+    if(ang && (typeof nameSauber==='function'?nameSauber(ang.seller):ang.seller)===(typeof nameSauber==='function'?nameSauber(username):username)){
+      return alert(lang==='en'?'You cannot buy your own offer! It is listed below under My offers.':'Dein eigenes Angebot kannst du nicht kaufen! Es steht unten bei Meine Angebote.');
+    }
+    return _origMarktKaufen(id);
+  };
+}
+// Beim Start einmal Markt vorladen, damit MARKT_ID nie leer ist
+setTimeout(marktLadenSicher, 1000);
 </script></body></html>
