@@ -4153,4 +4153,170 @@ setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
   }
   setInterval(fixUI, 500);
 })();
+// ===== ALLES IN EINEM: Schablone komplett - Blitzen weg + Lobby-Fix + Spiel =====
+(function(){
+  // ---------- 1. BLITZEN WEG ----------
+  var _showNotif = window.showNotif;
+  var _letzterModusNotif = 0;
+  window.showNotif = function(t){
+    if(String(t||'').indexOf('Modus für alle')>=0){
+      var jetzt = Date.now();
+      if(jetzt - _letzterModusNotif < 10000) return;
+      _letzterModusNotif = jetzt;
+    }
+    if(_showNotif) _showNotif(t);
+  };
+  setInterval(function(){
+    var divs = document.querySelectorAll('div[style*="position:fixed"]');
+    for(var i=0;i<divs.length;i++) if(divs[i].textContent.indexOf('Modus für alle')>=0) divs[i].remove();
+  }, 1000);
+
+  // ---------- 2. DATEN: Symbole + Namen ----------
+  var SYM_BY_Z = ["H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe","Cs","Ba","La","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"];
+  var NAME_BY_Z = ["Wasserstoff","Helium","Lithium","Beryllium","Bor","Kohlenstoff","Stickstoff","Sauerstoff","Fluor","Neon","Natrium","Magnesium","Aluminium","Silicium","Phosphor","Schwefel","Chlor","Argon","Kalium","Calcium","Scandium","Titan","Vanadium","Chrom","Mangan","Eisen","Cobalt","Nickel","Kupfer","Zink","Gallium","Germanium","Arsen","Selen","Brom","Krypton","Rubidium","Strontium","Yttrium","Zirconium","Niob","Molybdän","Technetium","Ruthenium","Rhodium","Palladium","Silber","Cadmium","Indium","Zinn","Antimon","Tellur","Iod","Xenon","Cäsium","Barium","Lanthan","Cer","Praseodym","Neodym","Promethium","Samarium","Europium","Gadolinium","Terbium","Dysprosium","Holmium","Erbium","Thulium","Ytterbium","Lutetium","Hafnium","Tantal","Wolfram","Rhenium","Osmium","Iridium","Platin","Gold","Quecksilber","Thallium","Blei","Bismut","Polonium","Astat","Radon","Francium","Radium","Actinium","Thorium","Protactinium","Uran","Neptunium","Plutonium","Americium","Curium","Berkelium","Californium","Einsteinium","Fermium","Mendelevium","Nobelium","Lawrencium","Rutherfordium","Dubnium","Seaborgium","Bohrium","Hassium","Meitnerium","Darmstadtium","Röntgenium","Copernicium","Nihonium","Flerovium","Moscovium","Livermorium","Tenness","Oganesson"];
+  var GRID_SYM = [
+    ["H","","","","","","","","","","","","","","","","He"],
+    ["Li","Be","","","","","","","","","","B","C","N","O","F","Ne"],
+    ["Na","Mg","","","","","","","","","","Al","Si","P","S","Cl","Ar"],
+    ["K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr"],
+    ["Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe"],
+    ["Cs","Ba","La","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn"],
+    ["Fr","Ra","Ac","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"],
+    ["","","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"],
+    ["","","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr"]
+  ];
+  function zVonSymbol(sym){ for(var i=0;i<SYM_BY_Z.length;i++) if(SYM_BY_Z[i]===sym) return i+1; return 1; }
+
+  // ---------- 3. LOBBY: Klassik/Schablone + Start-Knopf + Erstellen/Beitreten ----------
+  function findeButton(text){
+    var b=document.querySelectorAll('button');
+    for(var i=0;i<b.length;i++) if(b[i].textContent.indexOf(text)>=0) return b[i];
+    return null;
+  }
+  function lobbyFix(){
+    if(!window.duellCode || !window.duellLobby) return;
+    var btnE = findeButton('Lobby erstellen');
+    var btnB = findeButton('Lobby beitreten');
+    var inp = document.getElementById('duellCodeInput');
+    if(btnE) btnE.style.display='none';
+    if(btnB) btnB.style.display='none';
+    if(inp) inp.style.display='none';
+    var startBtn = document.getElementById('duellStartBtn') || findeButton('Duell starten') || findeButton('Start');
+    if(startBtn && window.duellHost){
+      startBtn.style.display='block'; startBtn.style.background='#22c55e';
+      startBtn.style.fontSize='18px'; startBtn.style.padding='12px'; startBtn.style.marginTop='10px';
+    }
+    // Klassik / Schablone erzeugen wenn noch nicht da
+    var wahl = document.getElementById('schabModusWahl');
+    if(!wahl){
+      var box = document.getElementById('duellBox') || document.getElementById('duellLobby');
+      if(!box) return;
+      wahl = document.createElement('div');
+      wahl.id='schabModusWahl';
+      wahl.style.margin='10px 0';
+      wahl.innerHTML='<b>Spiel-Modus (nur Host):</b><br>'+
+        '<button onclick="duellModusSetzen(\'klassik\')" style="background:#0ea5e9">🏛️ Klassik</button> '+
+        '<button onclick="duellModusSetzen(\'schablone\')" style="background:#ec4899">🔲 Schablone</button>'+
+        '<div id="schabModusAnzeige" style="font-weight:800;margin-top:6px"></div>';
+      box.appendChild(wahl);
+    }
+    // 1x direkt unter Zahl -> Element schieben, dann nie wieder anfassen (sonst blitzt es)
+    if(wahl.dataset.fixiert!=='1'){
+      var zahlBtn = findeButton('Zahl -> Element');
+      if(zahlBtn && zahlBtn.parentNode){
+        zahlBtn.parentNode.insertBefore(wahl, zahlBtn.nextSibling);
+        wahl.dataset.fixiert='1';
+      }
+    }
+    var anz = document.getElementById('schabModusAnzeige');
+    if(anz) anz.textContent='Modus: '+((window.duellLobby&&window.duellLobby.modus==='schablone')?'🔲 Schablone':'🏛️ Klassik')+' | Frage: '+((window.modus==='zahl')?'Zahl -> Element':'Name -> Zahl');
+    // Schablone-Spielen Button
+    if(!document.getElementById('btnSchabSpiel')){
+      var box2 = document.getElementById('duellBox') || document.getElementById('duellLobby');
+      if(box2 && wahl){
+        var b=document.createElement('button');
+        b.id='btnSchabSpiel'; b.textContent='🔲 Schablone spielen (Test)'; b.style.background='#ec4899';
+        b.onclick=function(){ window.schabSpielStarten(); };
+        wahl.parentNode.insertBefore(b, wahl.nextSibling);
+      }
+    }
+  }
+  setInterval(lobbyFix, 1000);
+
+  // ---------- 4. SCHABLONE-SPIEL ----------
+  window.schabSpielStarten = function(){
+    var CELL = Math.max(16, Math.min(34, Math.floor((window.innerWidth - 24) / 20)));
+    var COLS=20, ROWS=11; // 18+2 Rand, 9+2 Rand
+    var liste=[];
+    for(var r=0;r<9;r++) for(var c=0;c<18;c++) if(GRID_SYM[r][c]) liste.push({sym:GRID_SYM[r][c], z:zVonSymbol(GRID_SYM[r][c]), r:r+1, c:c+1});
+    var punkte=0, runde=1, sx=8, sy=4, eingeloggt=false, zeit=45, timer=null, ziel=null;
+
+    function rundeStarten(){
+      eingeloggt=false; zeit=45; sx=8; sy=4;
+      ziel = liste[Math.floor(Math.random()*liste.length)];
+      var frageIstZahl = (window.modus==='zahl'); // Host-Wahl: Zahl->Element oder Name->Zahl
+      var frageText = frageIstZahl ? 'Wo ist das '+ziel.z+'. Element?' : 'Wo ist '+NAME_BY_Z[ziel.z-1]+'?';
+      var alt=document.getElementById('schabSpielBox'); if(alt) alt.remove();
+      var box=document.createElement('div');
+      box.id='schabSpielBox';
+      box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.94);z-index:9999;overflow:auto;padding:10px;color:#fff;';
+      box.innerHTML='<h3 style="margin:0">🔲 Schablone - Runde '+runde+'</h3>'+
+        '<div id="schabFrage" style="font-size:18px;font-weight:800;margin:6px 0">Wo ist <span style="color:#facc15">'+(frageIstZahl ? 'das '+ziel.z+'. Element' : NAME_BY_Z[ziel.z-1])+'</span>? <span style="font-size:12px;opacity:.7">('+(frageIstZahl?'Zahl -> Element':'Name -> Zahl')+')</span></div>'+
+        '<div>⏱️ <b id="schabTimerAnzeige" style="font-size:22px">45</b>s | Punkte: <b id="schabPunkteAnzeige">'+punkte+'</b> / 15 | <b id="schabStatusAnzeige">Ziehen...</b></div>'+
+        '<div style="font-size:11px;opacity:.7">Rand rundrum = auch H / He gehen in die Mitte. Board zeigt '+(frageIstZahl?'Symbole':'Zahlen')+'.</div>'+
+        '<div id="schabBoardWrap" style="position:relative;width:'+(COLS*CELL)+'px;height:'+(ROWS*CELL)+'px;margin:10px auto;background:#111;border:2px solid #444;touch-action:none;"></div>'+
+        '<div style="text-align:center"><button onclick="schabEinloggen()" style="background:#22c55e;font-size:18px;padding:12px 22px">🔒 Einloggen (-1s für alle)</button> '+
+        '<button onclick="document.getElementById(\'schabSpielBox\').remove();if(window.schabTimer)clearInterval(window.schabTimer);" style="background:#666">❌ Schließen</button></div>'+
+        '<div id="schabErgebnis" style="text-align:center;font-size:18px;font-weight:800;margin-top:10px"></div>';
+      document.body.appendChild(box);
+      var wrap=document.getElementById('schabBoardWrap');
+      for(var rr=0;rr<ROWS;rr++) for(var cc=0;cc<COLS;cc++){
+        var isRand=(rr===0||rr===ROWS-1||cc===0||cc===COLS-1);
+        var d=document.createElement('div');
+        d.id='schabZelle_'+rr+'_'+cc;
+        d.style.cssText='position:absolute;left:'+(cc*CELL)+'px;top:'+(rr*CELL)+'px;width:'+CELL+'px;height:'+CELL+'px;border:1px solid #333;box-sizing:border-box;background:'+(isRand?'#0a0a0a':'#1e293b')+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;';
+        // Board: Frage=Zahl -> Symbole, Frage=Name -> Zahlen
+        if(!isRand){
+          var gr = rr-1, gc = cc-1;
+          if(gr>=0 && gr<9 && gc>=0 && gc<18){
+            var s = GRID_SYM[gr][gc];
+            if(s) d.textContent = frageIstZahl ? s : String(zVonSymbol(s));
+          }
+        }
+        wrap.appendChild(d);
+      }
+      var schab=document.createElement('div');
+      schab.id='schabStenc';
+      schab.style.cssText='position:absolute;width:'+(3*CELL)+'px;height:'+(3*CELL)+'px;border:3px solid #ec4899;border-radius:8px;cursor:grab;z-index:10;background:rgba(236,72,153,0.12);touch-action:none;';
+      schab.innerHTML='<div style="position:absolute;left:'+CELL+'px;top:'+CELL+'px;width:'+CELL+'px;height:'+CELL+'px;border:2px dashed #fff;box-sizing:border-box;"></div><div style="position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;font-size:10px;font-weight:800;padding-top:2px">DU</div>';
+      wrap.appendChild(schab);
+      function upd(){ schab.style.left=(sx*CELL)+'px'; schab.style.top=(sy*CELL)+'px'; }
+      upd();
+      var drag=false,sPX=0,sPY=0,sL=0,sT=0;
+      schab.addEventListener('pointerdown',function(e){ if(eingeloggt)return; drag=true; schab.setPointerCapture(e.pointerId); sPX=e.clientX; sPY=e.clientY; sL=sx*CELL; sT=sy*CELL; });
+      schab.addEventListener('pointermove',function(e){ if(!drag)return; schab.style.left=Math.max(0,Math.min((COLS-3)*CELL, sL+(e.clientX-sPX)))+'px'; schab.style.top=Math.max(0,Math.min((ROWS-3)*CELL, sT+(e.clientY-sPY)))+'px'; });
+      function los(){ if(!drag)return; drag=false; sx=Math.max(0,Math.min(COLS-3, Math.round(parseInt(schab.style.left||'0')/CELL))); sy=Math.max(0,Math.min(ROWS-3, Math.round(parseInt(schab.style.top||'0')/CELL))); upd(); }
+      schab.addEventListener('pointerup',los); schab.addEventListener('pointercancel',los);
+      if(window.schabTimer) clearInterval(window.schabTimer);
+      window.schabTimer=setInterval(function(){ if(eingeloggt)return; zeit--; var a=document.getElementById('schabTimerAnzeige'); if(a)a.textContent=zeit; if(zeit<=0) window.schabEinloggen(true); },1000);
+      window.schabEinloggen=function(auto){
+        if(eingeloggt)return; eingeloggt=true;
+        if(!auto){ zeit=Math.max(0,zeit-1); var ta=document.getElementById('schabTimerAnzeige'); if(ta)ta.textContent=zeit; }
+        if(window.schabTimer) clearInterval(window.schabTimer);
+        var st=document.getElementById('schabStenc'); if(st){ st.style.opacity='0.15'; st.style.pointerEvents='none'; }
+        var sa=document.getElementById('schabStatusAnzeige'); if(sa)sa.textContent='Eingeloggt ✅';
+        var inSchab=(ziel.r>=sy && ziel.r<=sy+2 && ziel.c>=sx && ziel.c<=sx+2);
+        var inMitte=(ziel.r===sy+1 && ziel.c===sx+1);
+        var plus=inMitte?2:(inSchab?1:0); punkte+=plus;
+        var zelle=document.getElementById('schabZelle_'+ziel.r+'_'+ziel.c);
+        if(zelle){ zelle.style.background='#22c55e'; zelle.style.color='#000'; zelle.style.fontSize=Math.max(9,CELL-14)+'px'; zelle.textContent=ziel.sym; }
+        var pa=document.getElementById('schabPunkteAnzeige'); if(pa)pa.textContent=punkte;
+        var erg=document.getElementById('schabErgebnis'); if(erg) erg.innerHTML=(plus===2?'🎯 MITTE! +2':plus===1?'✅ Drin! +1':'❌ Daneben! +0')+' | Ziel: '+NAME_BY_Z[ziel.z-1]+' ('+ziel.sym+', '+ziel.z+') | Gesamt: '+punkte+' / 15';
+        if(punkte>=15){ setTimeout(function(){ alert('🏆 GEWONNEN! 15 Punkte!'); document.getElementById('schabSpielBox').remove(); },1200); return; }
+        setTimeout(function(){ runde++; rundeStarten(); },3500);
+      };
+    }
+    rundeStarten();
+  };
+})();
 </script></body></html>
