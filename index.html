@@ -4458,4 +4458,70 @@ setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
     rundeStarten();
   };
 })();
+// ===== FIX 3: Blitzen endgültig weg - Buttons AUSSERHALB der Lobby + Neu-Malen nur bei Änderung =====
+(function(){
+  // 1. Dummy, damit die alten Fix-Blöcke aufhören, Buttons IN die Lobby zu bauen
+  // Die alten Blöcke suchen nach #schabModusWahl - wenn es das schon gibt, bauen sie nix mehr neu
+  if(!document.getElementById('schabModusWahl')){
+    var dummy = document.createElement('div');
+    dummy.id = 'schabModusWahl';
+    dummy.style.display = 'none';
+    document.body.appendChild(dummy);
+  }
+  if(!document.getElementById('btnSchabSpiel')){
+    var dummy2 = document.createElement('button');
+    dummy2.id = 'btnSchabSpiel';
+    dummy2.style.display = 'none';
+    dummy2.onclick = function(){ if(window.schabSpielStarten) window.schabSpielStarten(); };
+    document.body.appendChild(dummy2);
+  }
+
+  // 2. Lobby nur neu malen, wenn sich wirklich was geändert hat
+  // Vorher: jede Sekunde neu, auch wenn alles gleich ist = Blitzen
+  var _letzteLobby = '';
+  var _origZeige2 = window.duellZeigeSpieler;
+  window.duellZeigeSpieler = function(){
+    if(document.getElementById('schabSpielBox')) return;
+    try{
+      var jetzt = JSON.stringify(window.duellLobby||{}) + '|' + (window.modus||'') + '|' + (window.duellCode||'');
+      if(jetzt === _letzteLobby) return; // nix geändert = nix neu malen = kein Blitzen
+      _letzteLobby = jetzt;
+    }catch(e){}
+    if(_origZeige2) _origZeige2();
+  };
+
+  // 3. NEUES Kästchen AUSSERHALB der Lobby - wird nie neu gemalt
+  var aussen = document.getElementById('schabModusAussen');
+  if(!aussen){
+    aussen = document.createElement('div');
+    aussen.id = 'schabModusAussen';
+    aussen.style.cssText = 'background:#1e293b;border:2px solid #ec4899;border-radius:12px;padding:10px;margin:10px 0;display:none;';
+    aussen.innerHTML =
+      '<b>Spiel-Modus (nur Host):</b><br>' +
+      '<button onclick="duellModusSetzen(\'klassik\')" style="background:#0ea5e9;margin:4px">🏛️ Klassik</button> ' +
+      '<button onclick="duellModusSetzen(\'schablone\')" style="background:#ec4899;margin:4px">🔲 Schablone</button><br>' +
+      '<button onclick="if(window.schabSpielStarten) window.schabSpielStarten();" style="background:#ec4899;margin:4px">🔲 Schablone spielen (Test)</button>' +
+      '<div id="schabModusAussenAnzeige" style="font-weight:800;margin-top:6px"></div>';
+    document.body.appendChild(aussen);
+  }
+
+  // 4. Kästchen nur zeigen wenn in Lobby, und direkt UNTER die Lobby schieben (als Nachbar, nicht als Kind)
+  setInterval(function(){
+    var a = document.getElementById('schabModusAussen');
+    if(!a) return;
+    var duellBox = document.getElementById('duellBox') || document.getElementById('duellLobby');
+    if(window.duellCode && window.duellLobby){
+      a.style.display = 'block';
+      // 1x unter die Lobby schieben, danach nie wieder anfassen
+      if(a.dataset.fixiert !== '1' && duellBox && duellBox.parentNode){
+        duellBox.parentNode.insertBefore(a, duellBox.nextSibling);
+        a.dataset.fixiert = '1';
+      }
+      var anz = document.getElementById('schabModusAussenAnzeige');
+      if(anz) anz.textContent = 'Modus: ' + ((window.duellLobby && window.duellLobby.modus==='schablone') ? '🔲 Schablone' : '🏛️ Klassik') + ' | Frage: ' + ((window.modus==='zahl') ? 'Zahl -> Element' : 'Name -> Zahl');
+    } else {
+      a.style.display = 'none';
+    }
+  }, 500);
+})();
 </script></body></html>
