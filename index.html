@@ -3573,563 +3573,126 @@ var _origDuellErstellenFix = duellErstellen;
 duellErstellen = function(){ duellSyncGestartet=false; _origDuellErstellenFix(); setTimeout(function(){ duellPollen(); duellZeigeSpieler(); },500); };
 var _origDuellBeitretenFix = duellBeitreten;
 duellBeitreten = function(){ duellSyncGestartet=false; _origDuellBeitretenFix(); setTimeout(function(){ duellPollen(); duellZeigeSpieler(); },500); };
-// ===== FIX 2 KORRIGIERT: Markt + Sprache + Eigene Angebote =====
-(function(){
-  var extra = {
-    'Mystery-Box bereit! Tippen!':'Mystery Box ready! Tap!',
-    'Mystery-Box':'Mystery Box',
-    'Münzen':'Coins',
-    'Du hast':'You have',
-    'Anbieten':'Offer',
-    'Anbieten als':'Offer as',
-    'Deine Angebote':'Your offers',
-    'Meine Angebote':'My offers',
-    'Zurücknehmen':'Take back',
-    'Angebot zurückgenommen!':'Offer taken back!'
-  };
-  if(typeof T_EN_ALL!=='undefined'){ for(var k in extra) T_EN_ALL[k]=extra[k]; }
-})();
+// ===== EIN FIX FUER ALLES - ohne Loop, ohne roten Knopf =====
+var _fixLaeuft = false;
 
-function marktLadenSicher(){
-  return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
-    var gef=null;
-    if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
-    if(!gef){
-      return fetch(API_MARKT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:[],verkauft:[]})})
-      .then(function(r){return r.json();}).then(function(n){ MARKT_ID=n.id; marktAngebote=[]; return n; });
-    }
-    MARKT_ID=gef.id; marktAngebote=gef.angebote||[];
-    return gef;
-  }).catch(function(){ return null; });
-}
+// --- Woerterbuecher ---
+var FIX_SKINS = {'Erdbeere':'Strawberry','Meerjungfrau':'Mermaid','König':'King','Königin':'Queen','Feuer':'Fire','Eis':'Ice','Schutz':'Shield','Regenbogen':'Rainbow','Drache':'Dragon','Katze':'Cat','Ninja':'Ninja','Pirat':'Pirate','Magier':'Wizard','Einhorn':'Unicorn','Hai':'Shark','Panda':'Panda'};
+var FIX_GEMISCHE = {'Wasser':'Water','Wasserstoff':'Hydrogen','Eisensulfid':'Iron Sulfide','Fluorwasserstoff':'Hydrogen Fluoride','Kochsalz':'Table Salt','Lithiumhydrid':'Lithium Hydride','Natriumaluminat':'Sodium Aluminate','Bariumsulfat':'Barium Sulfate'};
+var FIX_SHOP = {'Schutz':'Shield','Schutzschild':'Shield','Wiederbeleben':'Revive','Karten-Pack':'Card Pack','Karten Pack':'Card Pack'};
 
-function marktIdHolen(){
-  if(typeof MARKT_ID!=='undefined' && MARKT_ID) return Promise.resolve(MARKT_ID);
-  return marktLadenSicher().then(function(gef){ return (gef&&gef.id)||MARKT_ID||null; });
-}
-
-function marktDuplikateWeg(){
-  var detail=document.getElementById('marktDetail'); if(!detail) return;
-  var gesehen={};
-  var divs=detail.querySelectorAll('div');
-  for(var i=0;i<divs.length;i++){
-    var txt=(divs[i].textContent||'').trim();
-    if(txt.indexOf('Du hast')===0 || txt.indexOf('You have')===0){
-      if(gesehen[txt]){ divs[i].style.display='none'; }
-      else gesehen[txt]=1;
-    }
-  }
-}
-
-// Altes Detail nach dem Öffnen aufräumen + eigene Angebote zeigen
-var _origDetailFix = (typeof marktDetailOeffnen!=='undefined') ? marktDetailOeffnen : null;
-if(_origDetailFix){
-  marktDetailOeffnen = function(){
-    var r=_origDetailFix.apply(this, arguments);
-    setTimeout(function(){ marktDuplikateWeg(); marktMeineAngeboteZeigen(); },80);
-    return r;
-  };
-}
-var _origZeigeMarktFix = (typeof zeigeMarkt!=='undefined') ? zeigeMarkt : null;
-if(_origZeigeMarktFix){
-  zeigeMarkt = function(){
-    _origZeigeMarktFix.apply(this, arguments);
-    marktLadenSicher();
-  };
-}
-
-// Anbieten: holt MARKT_ID selbst, bricht nie mehr mit "lädt noch" ab
-marktAngebotErstellenIndex = function(ki){
-  var kk=karten[ki]; if(!kk) return alert(lang==='en'?'Card not found!':'Karte nicht gefunden!');
-  var rr=kk.r||kk.rar||'normal'; var minMax=marktMinMax(rr);
-  var input=document.getElementById('marktPreisInput_idx'+ki);
-  var preis=parseInt((input&&input.value)||'0');
-  if(!preis||preis<minMax[0]||preis>minMax[1]) return alert((lang==='en'?'Price must be between ':'Preis muss zwischen ')+minMax[0]+' - '+minMax[1]);
-  var anzeige=''; for(var e=0;e<E.length;e++) if(E[e][0]===kk.n) anzeige=eName(E[e]);
-  if(!anzeige) anzeige=String(kk.name||kk.n);
-  var neu={id:Date.now()+Math.floor(Math.random()*1000),seller:(typeof nameSauber==='function'?nameSauber(username):username),name:anzeige,rar:rr,preis:preis,isGem:false,isIso:false};
-  marktIdHolen().then(function(){
-    return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
-      var gef=null; if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
-      if(!gef) throw new Error('no-markt');
-      var liste=(gef.angebote||[]).concat([neu]);
-      return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:liste,verkauft:gef.verkauft||[]})});
-    });
-  }).then(function(){
-    karten.splice(ki,1); saveW();
-    showNotif('✅ '+(lang==='en'?'Offer listed!':'Angebot reingestellt!'));
-    if(typeof marktAngeboteLaden==='function') marktAngeboteLaden();
-    setTimeout(marktMeineAngeboteZeigen,500);
-  }).catch(function(){ alert(lang==='en'?'No connection to market! Try again!':'Keine Verbindung zum Markt! Nochmal tippen!'); });
-};
-
-marktAngebotErstellenGem = function(gi){
-  var gg=gemische[gi]; if(!gg) return;
-  var rr=gg.rar||'normal'; var minMax=marktMinMax(rr);
-  var input=document.getElementById('marktPreisInput_gem'+gi);
-  var preis=parseInt((input&&input.value)||'0');
-  if(!preis||preis<minMax[0]||preis>minMax[1]) return alert((lang==='en'?'Price must be between ':'Preis muss zwischen ')+minMax[0]+' - '+minMax[1]);
-  var neu={id:Date.now()+Math.floor(Math.random()*1000),seller:(typeof nameSauber==='function'?nameSauber(username):username),name:gg.name,rar:rr,preis:preis,isGem:true,isIso:false};
-  if(gg.formel) neu.formel=gg.formel;
-  if(gg.data) neu.data=gg.data;
-  marktIdHolen().then(function(){
-    return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
-      var gef=null; if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
-      if(!gef) throw new Error('no-markt');
-      return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:(gef.angebote||[]).concat([neu]),verkauft:gef.verkauft||[]})});
-    });
-  }).then(function(){ gemische.splice(gi,1); saveW(); showNotif('✅ '+(lang==='en'?'Mixture listed!':'Gemisch reingestellt!')); if(typeof marktAngeboteLaden==='function') marktAngeboteLaden(); setTimeout(marktMeineAngeboteZeigen,500); });
-};
-
-marktAngebotErstellenIso = function(xi){
-  var iso=isotope[xi]; if(!iso) return;
-  var rr=iso.rar||'normal'; var minMax=marktMinMax(rr);
-  var input=document.getElementById('marktPreisInput_iso'+xi);
-  var preis=parseInt((input&&input.value)||'0');
-  if(!preis||preis<minMax[0]||preis>minMax[1]) return alert((lang==='en'?'Price must be between ':'Preis muss zwischen ')+minMax[0]+' - '+minMax[1]);
-  var neu={id:Date.now()+Math.floor(Math.random()*1000),seller:(typeof nameSauber==='function'?nameSauber(username):username),name:iso.name,rar:rr,preis:preis,isGem:false,isIso:true};
-  if(iso.el) neu.el=iso.el;
-  if(iso.mass) neu.mass=iso.mass;
-  marktIdHolen().then(function(){
-    return fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
-      var gef=null; if(d) for(var i=0;i<d.length;i++) if(d[i].code==='MARKT') gef=d[i];
-      if(!gef) throw new Error('no-markt');
-      return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:(gef.angebote||[]).concat([neu]),verkauft:gef.verkauft||[]})});
-    });
-  }).then(function(){ isotope.splice(xi,1); saveW(); showNotif('✅ '+(lang==='en'?'Isotope listed!':'Isotop reingestellt!')); if(typeof marktAngeboteLaden==='function') marktAngeboteLaden(); setTimeout(marktMeineAngeboteZeigen,500); });
-};
-
-function marktMeineAngeboteZeigen(){
-  var detail=document.getElementById('marktDetail'); if(!detail) return;
-  var alt=document.getElementById('meineAngeboteBox'); if(alt) alt.remove();
-  var box=document.createElement('div');
-  box.id='meineAngeboteBox';
-  box.style.cssText='border:3px solid #22c55e;border-radius:12px;padding:10px;margin-top:12px;text-align:left';
-  var meinName=(typeof nameSauber==='function'?nameSauber(username):username);
-  var meine=(marktAngebote||[]).filter(function(a){ return (typeof nameSauber==='function'?nameSauber(a.seller):a.seller)===meinName; });
-  var html='<h3>📦 '+(lang==='en'?'My offers':'Meine Angebote')+' ('+meine.length+')</h3>';
-  if(!meine.length){
-    html+='<p style="opacity:.7">'+(lang==='en'?'No offers yet. List a card above!':'Noch keine Angebote. Stell oben eine Karte rein!')+'</p>';
-  } else {
-    for(var i=0;i<meine.length;i++){
-      var a=meine[i];
-      html+='<div style="padding:6px;background:#f0fdf4;border-radius:8px;margin:4px 0">'
-        +'🃏 '+a.name+' ('+a.rar+') - '+a.preis+' '+(lang==='en'?'coins':'Münzen')
-        +' <span style="opacity:.6">- '+(lang==='en'?'own offer, cannot buy':'eigenes Angebot, nicht kaufbar')+'</span><br>'
-        +'<button onclick="marktAngebotZuruecknehmen('+a.id+')" style="background:#f97316;margin-top:4px">↩️ '+(lang==='en'?'Take back':'Zurücknehmen')+'</button></div>';
-    }
-  }
-  box.innerHTML=html;
-  detail.appendChild(box);
-}
-
-function marktAngebotZuruecknehmen(angebotId){
-  var ang=null; for(var i=0;i<marktAngebote.length;i++) if(marktAngebote[i].id===angebotId) ang=marktAngebote[i];
-  if(!ang) return;
-  if(!confirm((lang==='en'?'Take back ':'Zurücknehmen: ')+ang.name+'?')) return;
-  fetch(API_MARKT).then(function(r){return r.json();}).then(function(d){
-    var gef=null; if(d) for(var j=0;j<d.length;j++) if(d[j].code==='MARKT') gef=d[j];
-    if(!gef) return;
-    var neuListe=[]; for(var k=0;k<(gef.angebote||[]).length;k++) if(gef.angebote[k].id!==angebotId) neuListe.push(gef.angebote[k]);
-    return fetch(API_MARKT+'/'+gef.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'MARKT',name:'MARKT',host:'MARKT',punkte:0,seed:0,fertig:0,started:0,startAt:0,angebote:neuListe,verkauft:gef.verkauft||[]})});
-  }).then(function(){
-    if(ang.isGem) gemische.push({name:ang.name,formel:ang.name,rar:ang.rar});
-    else if(ang.isIso) isotope.push({name:ang.name,rar:ang.rar,el:'?',mass:0});
-    else { var el=null; for(var e=0;e<E.length;e++) if(eName(E[e])===ang.name) el=E[e]; if(el) karten.push({n:el[0],r:ang.rar}); }
-    saveW(); showNotif('✅ '+(lang==='en'?'Offer taken back!':'Angebot zurückgenommen!'));
-    if(typeof marktAngeboteLaden==='function') marktAngeboteLaden();
-    setTimeout(marktMeineAngeboteZeigen,500);
-  });
-}
-setTimeout(marktLadenSicher, 1000);
-// ===== MARKT RAUS - 1x deaktivieren, ohne 445 Stellen zu loeschen =====
-(function(){
-  // 1. Markt-Button aus dem Menue entfernen
-  var btns=document.querySelectorAll('button');
-  for(var i=0;i<btns.length;i++){
-    if(btns[i].getAttribute('onclick') && btns[i].getAttribute('onclick').indexOf('zeigeMarkt')>=0){
-      btns[i].style.display='none';
-    }
-  }
-  // 2. Markt-Box fuer immer verstecken
-  var mb=document.getElementById('marktBox'); if(mb) mb.style.display='none';
-})();
-// 3. zeigeMarkt darf nichts mehr oeffnen
-zeigeMarkt = function(){
-  showNotif(lang==='en' ? 'Market was removed!' : 'Markt wurde entfernt!');
-  hideAll(); showModus();
-};
-// 4. Alle Markt-Netzwerk-Funktionen zu No-Ops machen - kein Fetch mehr, kein "Markt laedt noch"
-marktAngeboteLaden = function(){ return; };
-marktSuchen = function(){ return; };
-marktSenden = function(){ return Promise.resolve(); };
-marktInitPreise = function(){ return; };
-marktDetailOeffnen = function(){ return; };
-marktAngebotErstellen = function(){ return; };
-marktAngebotErstellenIndex = function(){ return; };
-marktAngebotErstellenGem = function(){ return; };
-marktAngebotErstellenIso = function(){ return; };
-marktAngebotKaufen = function(){ return; };
-marktZeichneChart = function(){ return; };
-marktAngebote = [];
-MARKT_ID = '';
-// ===== MUENZEN / STERNE RICHTIG UEBERSETZEN =====
-// Grund: updW() baut den Text per JS neu, deswegen muss updW selbst die Sprache kennen
-updW = function(){
-  var a=document.getElementById('waehrungAnzeige');
-  if(!logged){ if(a) a.innerHTML=''; return; }
-  var coinsWort = (lang==='en' ? 'Coins' : 'Münzen');
-  var sterneWort = (lang==='en' ? 'Stars' : 'Sterne');
-  var t='🪙 '+muenzen+' '+coinsWort+' | ⭐ '+sterne+' '+sterneWort;
-  if(a) a.innerHTML=t;
-  var p=document.getElementById('profilWaehrungAnzeige'); if(p) p.innerHTML=t;
-  var s=document.getElementById('shopWaehrung'); if(s) s.innerHTML=t;
-  var pi=document.getElementById('profilItemsAnzeige');
-  if(pi) pi.textContent='🎒 👀 '+tokens+' | 🛡️ '+schutz+' | 👻 '+revive;
-  var ps=document.getElementById('profilStreakAnzeige');
-  if(ps) ps.textContent=(lang==='en' ? '🔥 Best Streak: ' : '🔥 Best Streak: ')+bestStreak;
-};
-
-// setLang muss nach dem Sprachwechsel updW + Profil neu bauen
-var _origSetLangM = setLang;
-setLang = function(l){
-  _origSetLangM(l);
-  try{ updW(); }catch(e){}
-  try{ updProfil(); }catch(e){}
-};
-
-// Fehlende Woerter ins Woerterbuch nachtragen, falls T_EN_ALL da ist
-(function(){
-  var extra={'Münzen':'Coins','Sterne':'Stars','Nicht genug Münzen!':'Not enough coins!','Münzen!':'Coins!','+100 Münzen!':'+100 Coins!','+200 Münzen!':'+200 Coins!'};
-  if(typeof T_EN_ALL!=='undefined'){ for(var k in extra) T_EN_ALL[k]=extra[k]; }
-  if(typeof T_EN!=='undefined'){ for(var k2 in extra) T_EN[k2]=extra[k2]; }
-})();
-// ===== FIX 3: Skins + Gemische + Isotope wirklich uebersetzen =====
-
-// 1. SKINS: Deutsch -> Englisch
-var SKIN_EN = {
-  'Erdbeere':'Strawberry','Meerjungfrau':'Mermaid','König':'King','Königin':'Queen',
-  'Feuer':'Fire','Eis':'Ice','Wasser':'Water','Gold':'Gold','Silber':'Silver',
-  'Regenbogen':'Rainbow','Neon':'Neon','Drache':'Dragon','Katze':'Cat','Hund':'Dog',
-  'Fuchs':'Fox','Wolf':'Wolf','Bär':'Bear','Schutz':'Shield','Geist':'Ghost',
-  'Stern':'Star','Blitz':'Lightning','Nacht':'Night','Tag':'Day','Gift':'Poison',
-  'Lava':'Lava','Ozean':'Ocean','Wald':'Forest','Mond':'Moon','Sonne':'Sun',
-  'Roboter':'Robot','Ninja':'Ninja','Pirat':'Pirate','Magier':'Wizard','Ritter':'Knight',
-  'Vampir':'Vampire','Zombie':'Zombie','Alien':'Alien','Astronaut':'Astronaut',
-  'Superheld':'Superhero','Diamant':'Diamond','Platin':'Platinum','Schwarz':'Black',
-  'Weiss':'White','Weiß':'White','Rot':'Red','Blau':'Blue','Grün':'Green','Gruen':'Green',
-  'Gelb':'Yellow','Lila':'Purple','Rosa':'Pink','Orange':'Orange','Schoko':'Chocolate',
-  'Kaffee':'Coffee','Pizza':'Pizza','Burger':'Burger','Donut':'Donut','Einhorn':'Unicorn',
-  'Hai':'Shark','Pinguin':'Penguin','Panda':'Panda','Tiger':'Tiger','Löwe':'Lion','Loewe':'Lion'
-};
-// 2. GEMISCHE: Deutsch -> Englisch (Name vor der Klammer)
-var GEMISCH_EN = {
-  'Wasser':'Water','Wasserstoff':'Hydrogen','Eisensulfid':'Iron Sulfide',
-  'Fluorwasserstoff':'Hydrogen Fluoride','Kochsalz':'Table Salt',
-  'Lithiumhydrid':'Lithium Hydride','Natriumaluminat':'Sodium Aluminate',
-  'Bariumsulfat':'Barium Sulfate','Natriumchlorid':'Sodium Chloride',
-  'Schwefelsäure':'Sulfuric Acid','Salzsäure':'Hydrochloric Acid',
-  'Salpetersäure':'Nitric Acid','Kohlendioxid':'Carbon Dioxide',
-  'Kohlenmonoxid':'Carbon Monoxide','Ammoniak':'Ammonia','Methan':'Methane',
-  'Ethan':'Ethane','Propan':'Propane','Butan':'Butane','Ethanol':'Ethanol',
-  'Methanol':'Methanol','Essigsäure':'Acetic Acid','Zucker':'Sugar',
-  'Natron':'Baking Soda','Kalk':'Lime','Gips':'Gypsum','Quarz':'Quartz',
-  'Eisenoxid':'Iron Oxide','Kupferoxid':'Copper Oxide','Zinkoxid':'Zinc Oxide',
-  'Aluminiumoxid':'Aluminium Oxide','Magnesiumoxid':'Magnesium Oxide',
-  'Calciumoxid':'Calcium Oxide','Natriumoxid':'Sodium Oxide',
-  'Wasserstoffperoxid':'Hydrogen Peroxide','Ozon':'Ozone'
-};
-// 3. Seltenheiten
-var RAR_EN = {'Normal':'Normal','Holo':'Holo','Gold Holo':'Gold Holo','Rainbow Holo':'Rainbow Holo','Goldholo':'Gold Holo','Rainbowholo':'Rainbow Holo'};
-
-// Hilfsfunktionen
-function trSkin(name){ if(lang!=='en') return name; return SKIN_EN[name]||name; }
-function trGemisch(name){
-  if(lang!=='en') return name;
-  // "Wasser (H2O)" -> "Water (H2O)" / "Wasserstoff (H2)" -> "Hydrogen (H2)"
-  var m = String(name).match(/^([^(]+)(\(.*\))?$/);
-  if(!m) return name;
-  var basis = m[1].trim();
-  var rest = m[2]||'';
-  return (GEMISCH_EN[basis]||basis) + (rest ? ' '+rest : '');
-}
-function trIsotop(name){
-  if(lang!=='en') return name;
-  // "Samarium-148" / "Wasserstoff-1" / "Eisen-56" -> EN-Element + "-148"
-  // E = [Nummer, Symbol, Deutsch], EN = [Englisch...] - aus deinem Code
+// --- Einmal uebersetzen, ohne irgendwas neu aufzubauen ---
+function fixAllesUebersetzen(){
+  if(_fixLaeuft) return; // SPERRE: nie 2x gleichzeitig, nie Loop
+  _fixLaeuft = true;
   try{
-    var mm = String(name).match(/^(.+?)-(\d+)$/);
-    if(!mm) return name;
-    var de = mm[1].trim(), mass = mm[2];
-    if(typeof E!=='undefined' && typeof EN!=='undefined'){
-      for(var i=0;i<E.length;i++){
-        if(E[i][2]===de){ return (EN[i]||de)+'-'+mass; }
-      }
+    // Titel
+    var neuTitel = (lang==='en' ? 'PERI-GAME' : 'PERI-SPIEL');
+    try{ document.title = neuTitel; }catch(e){}
+    var h1s=document.querySelectorAll('h1');
+    for(var hi=0;hi<h1s.length;hi++){
+      if((h1s[hi].textContent||'').indexOf('PERI-SPIEL')>=0) h1s[hi].textContent = h1s[hi].textContent.replace('PERI-SPIEL', neuTitel);
+      if((h1s[hi].textContent||'').indexOf('PERI-GAME')>=0 && lang!=='en') h1s[hi].textContent = h1s[hi].textContent.replace('PERI-GAME', neuTitel);
     }
-    // Fallback: bekannte Elemente, die anders heissen
-    var fall={'Wasserstoff':'Hydrogen','Kohlenstoff':'Carbon','Stickstoff':'Nitrogen','Sauerstoff':'Oxygen','Eisen':'Iron','Kupfer':'Copper','Zink':'Zinc','Zinn':'Tin','Blei':'Lead','Quecksilber':'Mercury','Gold':'Gold','Silber':'Silver','Schwefel':'Sulfur','Phosphor':'Phosphorus','Kalium':'Potassium','Natrium':'Sodium','Calcium':'Calcium','Magnesium':'Magnesium','Aluminium':'Aluminum','Chlor':'Chlorine','Fluor':'Fluorine','Brom':'Bromine','Jod':'Iodine','Wasser':'Water'};
-    if(fall[de]) return fall[de]+'-'+mass;
-  }catch(e){}
-  return name;
-}
-
-// 4. Nach jedem Neuaufbau ALLE Texte in Profil / Shop / Kartenliste durchgehen und ersetzen
-function fixDynamischeTexte(){
-  if(lang!=='en'){
-    // Zurueck auf Deutsch: Seite neu aufbauen, damit deutsche Namen wieder kommen
-    try{ if(typeof updProfil==='function') updProfil(); }catch(e){}
-    try{ if(document.getElementById('shopBox') && document.getElementById('shopBox').style.display!=='none' && typeof zeigeShop==='function') zeigeShop(); }catch(e){}
-    return;
-  }
-  // EN: alle Text-Knoten durchgehen
-  var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(n){
-    var p=n.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
-    if(['SCRIPT','STYLE','CANVAS','NOSCRIPT','TEXTAREA','INPUT'].indexOf(p.tagName)>=0) return NodeFilter.FILTER_REJECT;
-    if(!n.nodeValue||!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-    return NodeFilter.FILTER_ACCEPT;
-  }}, false);
-  var node;
-  while(node=walker.nextNode()){
-    var orig=node.nodeValue;
-    var neu=orig;
-    // a) Gemische: "Wasser (H2O)" -> "Water (H2O)"
-    for(var g in GEMISCH_EN){
-      if(neu.indexOf(g+' (')>=0) neu=neu.split(g+' (').join(GEMISCH_EN[g]+' (');
-      // ohne Klammer, aber nur als ganzes Wort
-      if(neu.trim()===g) neu=neu.replace(g, GEMISCH_EN[g]);
-    }
-    // b) Isotope: "Eisen-56" -> "Iron-56" (nutzt E / EN)
-    if(typeof E!=='undefined' && typeof EN!=='undefined'){
-      for(var ei=0;ei<E.length;ei++){
-        var deEl=E[ei][2], enEl=EN[ei];
-        if(deEl && enEl && deEl!==enEl && neu.indexOf(deEl+'-')>=0){
-          neu=neu.split(deEl+'-').join(enEl+'-');
-        }
-      }
-    }
-    // c) Skins: exakter Name
-    for(var s in SKIN_EN){
-      if(neu.trim()===s) neu=neu.replace(s, SKIN_EN[s]);
-    }
-    if(neu!==orig) node.nodeValue=neu;
-  }
-}
-
-// 5. Nach Shop / Profil / Kartenliste IMMER nochmal drueberlaufen
-var _origZeigeShop3 = (typeof zeigeShop!=='undefined') ? zeigeShop : null;
-if(_origZeigeShop3){
-  zeigeShop = function(){ _origZeigeShop3.apply(this, arguments); setTimeout(fixDynamischeTexte, 60); };
-}
-var _origUpdProfil3 = (typeof updProfil!=='undefined') ? updProfil : null;
-if(_origUpdProfil3){
-  updProfil = function(){ _origUpdProfil3.apply(this, arguments); setTimeout(fixDynamischeTexte, 60); };
-}
-var _origSetLang3 = setLang;
-setLang = function(l){
-  _origSetLang3(l);
-  setTimeout(function(){
-    try{ if(typeof updProfil==='function') updProfil(); }catch(e){}
-    try{ if(document.getElementById('shopBox') && document.getElementById('shopBox').style.display!=='none' && typeof zeigeShop==='function') zeigeShop(); }catch(e){}
-    setTimeout(fixDynamischeTexte, 100);
-  }, 50);
-};
-// ===== FIX 4: Titel + Heute + Schutz im Shop =====
-
-// 1. TITEL: PERI-SPIEL <-> PERI-GAME (Tab-Titel + grosses H1 oben)
-function fixTitel(){
-  var neuTitel = (lang==='en' ? 'PERI-GAME' : 'PERI-SPIEL');
-  try{ document.title = neuTitel; }catch(e){}
-  // H1 oben suchen - das ist der grosse Titel
-  var h1s = document.querySelectorAll('h1');
-  for(var i=0;i<h1s.length;i++){
-    var txt = h1s[i].textContent||'';
-    if(txt.indexOf('PERI-SPIEL')>=0 || txt.indexOf('PERI-GAME')>=0){
-      h1s[i].innerHTML = h1s[i].innerHTML.replace('PERI-SPIEL', neuTitel).replace('PERI-GAME', neuTitel);
-      // Falls da noch ein Emoji dahinter war, bleibt es erhalten
-    }
-  }
-  // Falls der Titel als einzelnes Element ohne h1 da steht (div mit PERI-SPIEL)
-  var alle = document.querySelectorAll('div, span, p, header');
-  for(var j=0;j<alle.length;j++){
-    if(alle[j].children.length===0 && (alle[j].textContent||'').trim()==='PERI-SPIEL ⚛️'){
-      alle[j].textContent = neuTitel + ' ⚛️';
-    }
-    if(alle[j].children.length===0 && (alle[j].textContent||'').trim()==='PERI-GAME ⚛️' && lang!=='en'){
-      alle[j].textContent = neuTitel + ' ⚛️';
-    }
-  }
-}
-
-// 2. HEUTE: komplett lang-abhaengig neu bauen + eName() benutzen (gibt EN-Namen)
-var _origUpdTages4 = (typeof updTages!=='undefined') ? updTages : null;
-updTages = function(){
-  var t = null;
-  try{ t = tagesEl(); }catch(e){ if(_origUpdTages4) return _origUpdTages4(); return; }
-  var el = document.getElementById('tagesInfo'); if(!el) return;
-  // eName() gibt bei lang=en schon den EN-Namen (Fluorine), bei de den DE-Namen (Fluor)
-  var name = (typeof eName==='function') ? eName(t) : t[2];
-  var label = (lang==='en' ? 'Today: ' : 'Heute: ');
-  el.innerHTML = '<b>📅 ' + label + name + ' (' + t[1] + ') #' + t[0] + '</b>';
-};
-
-// 3. SHOP-ITEMS: Schutz / Token / etc. uebersetzen
-var SHOP_ITEM_EN = {
-  'Schutz':'Shield',
-  'Schutzschild':'Shield',
-  'Wiederbeleben':'Revive',
-  'Revive':'Revive',
-  'Token':'Token',
-  'Karten-Pack':'Card Pack',
-  'Karten Pack':'Card Pack',
-  'Case':'Case',
-  'Pack':'Pack',
-  'Münzen':'Coins',
-  'Heute:':'Today:',
-  'Heute':'Today'
-};
-function fixShopTexte(){
-  if(lang!=='en') return;
-  // Shop-Liste + Profil-Items + Tages-Info durchgehen
-  var ids = ['muenzenShopListe','tagesSkinsBox','caseShopListe','packShopListe','sternShopListe','avatarShopListe','tagesInfo','profilItemsAnzeige','shopWaehrung'];
-  for(var k=0;k<ids.length;k++){
-    var box=document.getElementById(ids[k]); if(!box) continue;
-    var walker=document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {acceptNode:function(n){
+    // Alle Texte durchgehen - NUR Text ersetzen, NICHTS neu aufbauen, NICHT scrollen
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(n){
+      var p=n.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
+      if(['SCRIPT','STYLE','CANVAS','NOSCRIPT','TEXTAREA','INPUT'].indexOf(p.tagName)>=0) return NodeFilter.FILTER_REJECT;
       if(!n.nodeValue||!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }}, false);
     var node;
     while(node=walker.nextNode()){
-      var neu=node.nodeValue;
-      for(var de in SHOP_ITEM_EN){
-        // Nur ganze Woerter ersetzen, damit z.B. "Schutz" in "Schutzschild" nicht doppelt wird
-        if(neu.indexOf(de)>=0) neu=neu.split(de).join(SHOP_ITEM_EN[de]);
-      }
-      // Element-Namen in Tages-Info: Fluor -> Fluorine usw. (nutzt E / EN aus deinem Code)
-      if(typeof E!=='undefined' && typeof EN!=='undefined'){
-        for(var ei=0;ei<E.length;ei++){
-          var deEl=E[ei][2], enEl=EN[ei];
-          if(deEl && enEl && deEl!==enEl && neu.indexOf(deEl)>=0){
-            neu=neu.split(deEl).join(enEl);
+      var orig=node.nodeValue, neu=orig;
+      if(lang==='en'){
+        // Muenzen / Sterne
+        if(neu.indexOf('Münzen')>=0) neu=neu.split('Münzen').join('Coins');
+        if(neu.indexOf('Sterne')>=0) neu=neu.split('Sterne').join('Stars');
+        if(neu.indexOf('Heute:')>=0) neu=neu.split('Heute:').join('Today:');
+        // Skins / Shop / Gemische
+        for(var k in FIX_SKINS){ if(neu.trim()===k) neu=neu.replace(k, FIX_SKINS[k]); }
+        for(var k2 in FIX_SHOP){ if(neu.indexOf(k2)>=0) neu=neu.split(k2).join(FIX_SHOP[k2]); }
+        for(var k3 in FIX_GEMISCHE){
+          if(neu.indexOf(k3+' (')>=0) neu=neu.split(k3+' (').join(FIX_GEMISCHE[k3]+' (');
+          if(neu.trim()===k3) neu=neu.replace(k3, FIX_GEMISCHE[k3]);
+        }
+        // Elemente: Fluor -> Fluorine usw. via E / EN
+        if(typeof E!=='undefined' && typeof EN!=='undefined'){
+          for(var ei=0;ei<E.length;ei++){
+            var deEl=E[ei][2], enEl=EN[ei];
+            if(deEl && enEl && deEl!==enEl){
+              if(neu.indexOf(deEl+'-')>=0) neu=neu.split(deEl+'-').join(enEl+'-');
+              if(neu.trim()===deEl) neu=neu.replace(deEl, enEl);
+            }
+          }
+        }
+      } else {
+        // Zurueck auf DE: nur die Sachen zurueck, die wir selbst uebersetzt haben
+        if(neu.indexOf('PERI-GAME')>=0) neu=neu.split('PERI-GAME').join('PERI-SPIEL');
+        if(neu.indexOf('Coins')>=0) neu=neu.split('Coins').join('Münzen');
+        if(neu.indexOf('Stars')>=0) neu=neu.split('Stars').join('Sterne');
+        if(neu.indexOf('Today:')>=0) neu=neu.split('Today:').join('Heute:');
+        for(var rk in FIX_SKINS){ if(neu.trim()===FIX_SKINS[rk]) neu=neu.replace(FIX_SKINS[rk], rk); }
+        for(var rk2 in FIX_SHOP){ if(neu.indexOf(FIX_SHOP[rk2])>=0) neu=neu.split(FIX_SHOP[rk2]).join(rk2); }
+        for(var rk3 in FIX_GEMISCHE){
+          if(neu.indexOf(FIX_GEMISCHE[rk3]+' (')>=0) neu=neu.split(FIX_GEMISCHE[rk3]+' (').join(rk3+' (');
+        }
+        if(typeof E!=='undefined' && typeof EN!=='undefined'){
+          for(var ei2=0;ei2<E.length;ei2++){
+            var de2=E[ei2][2], en2=EN[ei2];
+            if(de2 && en2 && de2!==en2 && neu.indexOf(en2+'-')>=0) neu=neu.split(en2+'-').join(de2+'-');
           }
         }
       }
-      if(neu!==node.nodeValue) node.nodeValue=neu;
+      if(neu!==orig) node.nodeValue=neu;
     }
-  }
-  // "Heute:" in der Tages-Info, falls sie ausserhalb der Boxen steht
-  var ti=document.getElementById('tagesInfo');
-  if(ti && ti.textContent.indexOf('Heute:')>=0) ti.innerHTML=ti.innerHTML.replace('Heute:','Today:');
+    // Heute-Zeile: nur Text, kein Neuaufbau
+    var ti=document.getElementById('tagesInfo');
+    if(ti){
+      if(lang==='en' && ti.textContent.indexOf('Heute:')>=0) ti.innerHTML=ti.innerHTML.replace('Heute:','Today:');
+      if(lang!=='en' && ti.textContent.indexOf('Today:')>=0) ti.innerHTML=ti.innerHTML.replace('Today:','Heute:');
+    }
+  }catch(e){}
+  _fixLaeuft = false;
 }
 
-// 4. setLang: Titel + Heute + Shop IMMER mit neu bauen
-var _origSetLang4 = setLang;
-setLang = function(l){
-  _origSetLang4(l);
-  try{ fixTitel(); }catch(e){}
-  try{ updTages(); }catch(e){}
-  try{ if(document.getElementById('shopBox') && document.getElementById('shopBox').style.display!=='none' && typeof zeigeShop==='function') zeigeShop(); }catch(e){}
-  setTimeout(function(){
-    try{ fixTitel(); }catch(e){}
-    try{ fixShopTexte(); }catch(e){}
-    try{ if(typeof fixDynamischeTexte==='function') fixDynamischeTexte(); }catch(e){}
-  }, 100);
+// --- Markt raus, aber ohne Fetch, ohne Loop ---
+(function(){
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    if(btns[i].getAttribute('onclick') && btns[i].getAttribute('onclick').indexOf('zeigeMarkt')>=0) btns[i].style.display='none';
+  }
+  var mb=document.getElementById('marktBox'); if(mb) mb.style.display='none';
+  // Roten Notfall-Knopf weg, falls er noch da ist
+  var rb=document.getElementById('notfallBtn'); if(rb) rb.remove();
+})();
+zeigeMarkt = function(){ showNotif(lang==='en' ? 'Market was removed!' : 'Markt wurde entfernt!'); hideAll(); showModus(); };
+marktAngeboteLaden = function(){ return; };
+marktSuchen = function(){ return; };
+
+// --- updW: Muenzen / Sterne lang-abhaengig, ohne updProfil aufzurufen ---
+updW = function(){
+  var a=document.getElementById('waehrungAnzeige');
+  if(!logged){ if(a) a.innerHTML=''; return; }
+  var t='🪙 '+muenzen+' '+(lang==='en'?'Coins':'Münzen')+' | ⭐ '+sterne+' '+(lang==='en'?'Stars':'Sterne');
+  if(a) a.innerHTML=t;
+  var p=document.getElementById('profilWaehrungAnzeige'); if(p) p.innerHTML=t;
+  var s=document.getElementById('shopWaehrung'); if(s) s.innerHTML=t;
+  var pi=document.getElementById('profilItemsAnzeige'); if(pi) pi.textContent='🎒 👀 '+tokens+' | 🛡️ '+schutz+' | 👻 '+revive;
+  var ps=document.getElementById('profilStreakAnzeige'); if(ps) ps.textContent='🔥 Best Streak: '+bestStreak;
 };
 
-// 5. Wenn Shop geoeffnet wird, sofort Shop-Texte fixen
-var _origZeigeShop4 = (typeof zeigeShop!=='undefined') ? zeigeShop : null;
-if(_origZeigeShop4){
-  zeigeShop = function(){
-    _origZeigeShop4.apply(this, arguments);
-    setTimeout(function(){ try{ fixShopTexte(); }catch(e){} }, 80);
-  };
-}
-
-// Beim Laden einmal Titel + Heute richtig setzen
-setTimeout(function(){ try{ fixTitel(); }catch(e){} try{ updTages(); }catch(e){} }, 500);
-// ===== FIX 5: Shop unten blockiert - Overlay weg + Shop scrollbar machen =====
-
-// A) CSS: Shop darf innen scrollen, nichts darf Klicks klauen
-(function(){
-  var st=document.createElement('style');
-  st.textContent =
-    '#shopBox{max-height:88vh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;position:relative!important;z-index:1!important;}' +
-    '#shopBox .shopItem{position:relative!important;z-index:1!important;}' +
-    '#countdownOverlay{pointer-events:none!important;}' +
-    '#caseStrip{position:relative!important;}' +
-    '.notfallBtn{position:fixed!important;bottom:12px!important;right:12px!important;z-index:99999!important;background:#ef4444!important;color:#fff!important;border:none!important;border-radius:50%!important;width:52px!important;height:52px!important;font-size:22px!important;box-shadow:0 4px 14px rgba(0,0,0,.4)!important;}';
-  document.head.appendChild(st);
-})();
-
-// B) Notfall-Button: immer sichtbar, macht ALLE Overlays weg
-(function(){
-  if(document.getElementById('notfallBtn')) return;
-  var b=document.createElement('button');
-  b.id='notfallBtn';
-  b.className='notfallBtn';
-  b.textContent='✖';
-  b.title='Notfall: Overlay weg';
-  b.onclick=function(){
-    // Alle festen Overlays / Modals weg, die Klicks blockieren koennen
-    var ids=['lottoOverlay','caseOverlay','countdownOverlay','mysteryOverlay','duellOverlay','marktDetail','overlay','modal'];
-    for(var i=0;i<ids.length;i++){
-      var e=document.getElementById(ids[i]);
-      if(e) e.style.display='none';
-    }
-    // Alle position:fixed Divs, die den ganzen Bildschirm bedecken UND nicht der Notfall-Button sind
-    var divs=document.querySelectorAll('div');
-    for(var j=0;j<divs.length;j++){
-      var s=window.getComputedStyle(divs[j]);
-      if(s.position==='fixed' && divs[j].id!=='notfallBtn' && divs[j].id!=='notfallBtn2'){
-        // Nur wenn es wirklich gross ist (deckt fast den ganzen Screen ab)
-        var r=divs[j].getBoundingClientRect();
-        if(r.width>window.innerWidth*0.8 && r.height>window.innerHeight*0.5){
-          // Nicht die Waehrungs-Anzeige oder den Header killen, nur Overlays
-          if(divs[j].textContent.indexOf('Münzen')<0 && divs[j].textContent.indexOf('Coins')<0){
-            divs[j].style.display='none';
-          }
-        }
-      }
-    }
-    // Body-Scroll wieder erlauben, falls er gesperrt war
-    document.body.style.overflow='';
-    document.documentElement.style.overflow='';
-    document.body.style.pointerEvents='';
-    showNotif('✅ Overlay weg - Buttons gehen wieder!');
-  };
-  document.body.appendChild(b);
-})();
-
-// C) Wenn Shop geoeffnet wird: nach unten scrollen darf nichts blockieren
-var _origZeigeShop5 = (typeof zeigeShop!=='undefined') ? zeigeShop : null;
-if(_origZeigeShop5 && !window._shopFix5Aktiv){
-  window._shopFix5Aktiv=true;
-  zeigeShop = function(){
-    _origZeigeShop5.apply(this, arguments);
-    // Shop-Box nach oben scrollen, damit man nicht in einem alten Scroll-Zustand landet
-    setTimeout(function(){
-      var sb=document.getElementById('shopBox');
-      if(sb) sb.scrollTop=0;
-      // Falls ein altes Case- / Lotto-Element unten klebt, verstecken
-      var cs=document.getElementById('caseStrip');
-      if(cs && cs.style.display!=='none' && window.caseLaeuft!==true) cs.style.display='none';
-    }, 100);
-  };
-}
-
-// D) Globaler Notfall per Tastatur / Doppeltippen: falls der Button selbst blockiert ist
-// Einfach 2x schnell auf den Titel tippen -> Overlays weg
-(function(){
-  var lastTap=0;
-  document.addEventListener('click', function(e){
-    var now=Date.now();
-    var t=e.target;
-    if(t && (t.tagName==='H1' || (t.textContent||'').indexOf('PERI-')>=0)){
-      if(now-lastTap<400){
-        var btn=document.getElementById('notfallBtn');
-        if(btn) btn.click();
-      }
-      lastTap=now;
-    }
-  });
-})();
+// --- setLang: NUR Sprache + updW + 1x uebersetzen. KEIN updProfil, KEIN zeigeShop, KEIN Neuaufbau! ---
+var _origSetLangEinzel = setLang;
+setLang = function(l){
+  // Original setLang NICHT mehr aufrufen, wenn es selbst schon updProfil / zeigeShop aufruft und Loop baut
+  // Stattdessen nur: Sprache setzen + Buttons + updW + 1x uebersetzen
+  lang=l;
+  try{ localStorage.setItem('periLang',l); }catch(e){}
+  var a=document.getElementById('btnDE'), b=document.getElementById('btnEN');
+  if(a) a.classList.toggle('aktiv',l==='de');
+  if(b) b.classList.toggle('aktiv',l==='en');
+  try{ updW(); }catch(e){}
+  fixAllesUebersetzen();
+};
 </script></body></html>
