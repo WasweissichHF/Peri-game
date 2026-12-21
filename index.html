@@ -3945,4 +3945,33 @@ if(typeof FIX_SHOP!=='undefined'){
 // Sofort 1x drueber, ohne Neuaufbau, ohne Scrollen
 setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 100);
 setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
+// ===== SCHRITT 1: Klassik / Schablone Auswahl in Duell-Lobby =====
+(function(){
+  // 1. Buttons automatisch in die Duell-Box einbauen
+  function schabButtonsEinbauen(){
+    var box = document.getElementById('duellBox') || document.getElementById('duellLobby') || document.getElementById('duellAnzeige');
+    if(!box || document.getElementById('btnModusKlassik')) return;
+    var div = document.createElement('div');
+    div.id = 'schabModusWahl';
+    div.style.margin = '10px 0';
+    div.innerHTML = '<b>Modus wählen (nur Host):</b><br>' +
+      '<button id="btnModusKlassik" onclick="duellModusSetzen(\'klassik\')" style="background:#0ea5e9">🏛️ Klassik</button> ' +
+      '<button id="btnModusSchablone" onclick="duellModusSetzen(\'schablone\')" style="background:#ec4899">🔲 Schablone</button>' +
+      '<div id="schabModusAnzeige" style="font-weight:800;margin-top:6px">Modus: Klassik</div>';
+    box.appendChild(div);
+  }
+  // Immer wieder versuchen bis die Box da ist
+  setInterval(schabButtonsEinbauen, 1000);
+  schabButtonsEinbauen();
+
+  // 2. Anzeige aktualisieren wenn Modus sich ändert
+  var _oldZeige = window.duellZeigeSpieler;
+  window.duellZeigeSpieler = function(){
+    if(_oldZeige) _oldZeige();
+    var a = document.getElementById('schabModusAnzeige');
+    if(a && window.duellLobby && window.duellLobby.modus){
+      a.textContent = 'Modus: ' + (window.duellLobby.modus==='schablone' ? '🔲 Schablone' : '🏛️ Klassik');
+    }
+  };
+})();
 </script></body></html>
