@@ -3742,4 +3742,66 @@ function marktAngebotZuruecknehmen(angebotId){
   });
 }
 setTimeout(marktLadenSicher, 1000);
+// ===== MARKT RAUS - 1x deaktivieren, ohne 445 Stellen zu loeschen =====
+(function(){
+  // 1. Markt-Button aus dem Menue entfernen
+  var btns=document.querySelectorAll('button');
+  for(var i=0;i<btns.length;i++){
+    if(btns[i].getAttribute('onclick') && btns[i].getAttribute('onclick').indexOf('zeigeMarkt')>=0){
+      btns[i].style.display='none';
+    }
+  }
+  // 2. Markt-Box fuer immer verstecken
+  var mb=document.getElementById('marktBox'); if(mb) mb.style.display='none';
+})();
+// 3. zeigeMarkt darf nichts mehr oeffnen
+zeigeMarkt = function(){
+  showNotif(lang==='en' ? 'Market was removed!' : 'Markt wurde entfernt!');
+  hideAll(); showModus();
+};
+// 4. Alle Markt-Netzwerk-Funktionen zu No-Ops machen - kein Fetch mehr, kein "Markt laedt noch"
+marktAngeboteLaden = function(){ return; };
+marktSuchen = function(){ return; };
+marktSenden = function(){ return Promise.resolve(); };
+marktInitPreise = function(){ return; };
+marktDetailOeffnen = function(){ return; };
+marktAngebotErstellen = function(){ return; };
+marktAngebotErstellenIndex = function(){ return; };
+marktAngebotErstellenGem = function(){ return; };
+marktAngebotErstellenIso = function(){ return; };
+marktAngebotKaufen = function(){ return; };
+marktZeichneChart = function(){ return; };
+marktAngebote = [];
+MARKT_ID = '';
+// ===== MUENZEN / STERNE RICHTIG UEBERSETZEN =====
+// Grund: updW() baut den Text per JS neu, deswegen muss updW selbst die Sprache kennen
+updW = function(){
+  var a=document.getElementById('waehrungAnzeige');
+  if(!logged){ if(a) a.innerHTML=''; return; }
+  var coinsWort = (lang==='en' ? 'Coins' : 'Münzen');
+  var sterneWort = (lang==='en' ? 'Stars' : 'Sterne');
+  var t='🪙 '+muenzen+' '+coinsWort+' | ⭐ '+sterne+' '+sterneWort;
+  if(a) a.innerHTML=t;
+  var p=document.getElementById('profilWaehrungAnzeige'); if(p) p.innerHTML=t;
+  var s=document.getElementById('shopWaehrung'); if(s) s.innerHTML=t;
+  var pi=document.getElementById('profilItemsAnzeige');
+  if(pi) pi.textContent='🎒 👀 '+tokens+' | 🛡️ '+schutz+' | 👻 '+revive;
+  var ps=document.getElementById('profilStreakAnzeige');
+  if(ps) ps.textContent=(lang==='en' ? '🔥 Best Streak: ' : '🔥 Best Streak: ')+bestStreak;
+};
+
+// setLang muss nach dem Sprachwechsel updW + Profil neu bauen
+var _origSetLangM = setLang;
+setLang = function(l){
+  _origSetLangM(l);
+  try{ updW(); }catch(e){}
+  try{ updProfil(); }catch(e){}
+};
+
+// Fehlende Woerter ins Woerterbuch nachtragen, falls T_EN_ALL da ist
+(function(){
+  var extra={'Münzen':'Coins','Sterne':'Stars','Nicht genug Münzen!':'Not enough coins!','Münzen!':'Coins!','+100 Münzen!':'+100 Coins!','+200 Münzen!':'+200 Coins!'};
+  if(typeof T_EN_ALL!=='undefined'){ for(var k in extra) T_EN_ALL[k]=extra[k]; }
+  if(typeof T_EN!=='undefined'){ for(var k2 in extra) T_EN[k2]=extra[k2]; }
+})();
 </script></body></html>
