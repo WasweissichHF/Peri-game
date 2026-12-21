@@ -3804,4 +3804,246 @@ setLang = function(l){
   if(typeof T_EN_ALL!=='undefined'){ for(var k in extra) T_EN_ALL[k]=extra[k]; }
   if(typeof T_EN!=='undefined'){ for(var k2 in extra) T_EN[k2]=extra[k2]; }
 })();
+// ===== FIX 3: Skins + Gemische + Isotope wirklich uebersetzen =====
+
+// 1. SKINS: Deutsch -> Englisch
+var SKIN_EN = {
+  'Erdbeere':'Strawberry','Meerjungfrau':'Mermaid','König':'King','Königin':'Queen',
+  'Feuer':'Fire','Eis':'Ice','Wasser':'Water','Gold':'Gold','Silber':'Silver',
+  'Regenbogen':'Rainbow','Neon':'Neon','Drache':'Dragon','Katze':'Cat','Hund':'Dog',
+  'Fuchs':'Fox','Wolf':'Wolf','Bär':'Bear','Schutz':'Shield','Geist':'Ghost',
+  'Stern':'Star','Blitz':'Lightning','Nacht':'Night','Tag':'Day','Gift':'Poison',
+  'Lava':'Lava','Ozean':'Ocean','Wald':'Forest','Mond':'Moon','Sonne':'Sun',
+  'Roboter':'Robot','Ninja':'Ninja','Pirat':'Pirate','Magier':'Wizard','Ritter':'Knight',
+  'Vampir':'Vampire','Zombie':'Zombie','Alien':'Alien','Astronaut':'Astronaut',
+  'Superheld':'Superhero','Diamant':'Diamond','Platin':'Platinum','Schwarz':'Black',
+  'Weiss':'White','Weiß':'White','Rot':'Red','Blau':'Blue','Grün':'Green','Gruen':'Green',
+  'Gelb':'Yellow','Lila':'Purple','Rosa':'Pink','Orange':'Orange','Schoko':'Chocolate',
+  'Kaffee':'Coffee','Pizza':'Pizza','Burger':'Burger','Donut':'Donut','Einhorn':'Unicorn',
+  'Hai':'Shark','Pinguin':'Penguin','Panda':'Panda','Tiger':'Tiger','Löwe':'Lion','Loewe':'Lion'
+};
+// 2. GEMISCHE: Deutsch -> Englisch (Name vor der Klammer)
+var GEMISCH_EN = {
+  'Wasser':'Water','Wasserstoff':'Hydrogen','Eisensulfid':'Iron Sulfide',
+  'Fluorwasserstoff':'Hydrogen Fluoride','Kochsalz':'Table Salt',
+  'Lithiumhydrid':'Lithium Hydride','Natriumaluminat':'Sodium Aluminate',
+  'Bariumsulfat':'Barium Sulfate','Natriumchlorid':'Sodium Chloride',
+  'Schwefelsäure':'Sulfuric Acid','Salzsäure':'Hydrochloric Acid',
+  'Salpetersäure':'Nitric Acid','Kohlendioxid':'Carbon Dioxide',
+  'Kohlenmonoxid':'Carbon Monoxide','Ammoniak':'Ammonia','Methan':'Methane',
+  'Ethan':'Ethane','Propan':'Propane','Butan':'Butane','Ethanol':'Ethanol',
+  'Methanol':'Methanol','Essigsäure':'Acetic Acid','Zucker':'Sugar',
+  'Natron':'Baking Soda','Kalk':'Lime','Gips':'Gypsum','Quarz':'Quartz',
+  'Eisenoxid':'Iron Oxide','Kupferoxid':'Copper Oxide','Zinkoxid':'Zinc Oxide',
+  'Aluminiumoxid':'Aluminium Oxide','Magnesiumoxid':'Magnesium Oxide',
+  'Calciumoxid':'Calcium Oxide','Natriumoxid':'Sodium Oxide',
+  'Wasserstoffperoxid':'Hydrogen Peroxide','Ozon':'Ozone'
+};
+// 3. Seltenheiten
+var RAR_EN = {'Normal':'Normal','Holo':'Holo','Gold Holo':'Gold Holo','Rainbow Holo':'Rainbow Holo','Goldholo':'Gold Holo','Rainbowholo':'Rainbow Holo'};
+
+// Hilfsfunktionen
+function trSkin(name){ if(lang!=='en') return name; return SKIN_EN[name]||name; }
+function trGemisch(name){
+  if(lang!=='en') return name;
+  // "Wasser (H2O)" -> "Water (H2O)" / "Wasserstoff (H2)" -> "Hydrogen (H2)"
+  var m = String(name).match(/^([^(]+)(\(.*\))?$/);
+  if(!m) return name;
+  var basis = m[1].trim();
+  var rest = m[2]||'';
+  return (GEMISCH_EN[basis]||basis) + (rest ? ' '+rest : '');
+}
+function trIsotop(name){
+  if(lang!=='en') return name;
+  // "Samarium-148" / "Wasserstoff-1" / "Eisen-56" -> EN-Element + "-148"
+  // E = [Nummer, Symbol, Deutsch], EN = [Englisch...] - aus deinem Code
+  try{
+    var mm = String(name).match(/^(.+?)-(\d+)$/);
+    if(!mm) return name;
+    var de = mm[1].trim(), mass = mm[2];
+    if(typeof E!=='undefined' && typeof EN!=='undefined'){
+      for(var i=0;i<E.length;i++){
+        if(E[i][2]===de){ return (EN[i]||de)+'-'+mass; }
+      }
+    }
+    // Fallback: bekannte Elemente, die anders heissen
+    var fall={'Wasserstoff':'Hydrogen','Kohlenstoff':'Carbon','Stickstoff':'Nitrogen','Sauerstoff':'Oxygen','Eisen':'Iron','Kupfer':'Copper','Zink':'Zinc','Zinn':'Tin','Blei':'Lead','Quecksilber':'Mercury','Gold':'Gold','Silber':'Silver','Schwefel':'Sulfur','Phosphor':'Phosphorus','Kalium':'Potassium','Natrium':'Sodium','Calcium':'Calcium','Magnesium':'Magnesium','Aluminium':'Aluminum','Chlor':'Chlorine','Fluor':'Fluorine','Brom':'Bromine','Jod':'Iodine','Wasser':'Water'};
+    if(fall[de]) return fall[de]+'-'+mass;
+  }catch(e){}
+  return name;
+}
+
+// 4. Nach jedem Neuaufbau ALLE Texte in Profil / Shop / Kartenliste durchgehen und ersetzen
+function fixDynamischeTexte(){
+  if(lang!=='en'){
+    // Zurueck auf Deutsch: Seite neu aufbauen, damit deutsche Namen wieder kommen
+    try{ if(typeof updProfil==='function') updProfil(); }catch(e){}
+    try{ if(document.getElementById('shopBox') && document.getElementById('shopBox').style.display!=='none' && typeof zeigeShop==='function') zeigeShop(); }catch(e){}
+    return;
+  }
+  // EN: alle Text-Knoten durchgehen
+  var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(n){
+    var p=n.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
+    if(['SCRIPT','STYLE','CANVAS','NOSCRIPT','TEXTAREA','INPUT'].indexOf(p.tagName)>=0) return NodeFilter.FILTER_REJECT;
+    if(!n.nodeValue||!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT;
+  }}, false);
+  var node;
+  while(node=walker.nextNode()){
+    var orig=node.nodeValue;
+    var neu=orig;
+    // a) Gemische: "Wasser (H2O)" -> "Water (H2O)"
+    for(var g in GEMISCH_EN){
+      if(neu.indexOf(g+' (')>=0) neu=neu.split(g+' (').join(GEMISCH_EN[g]+' (');
+      // ohne Klammer, aber nur als ganzes Wort
+      if(neu.trim()===g) neu=neu.replace(g, GEMISCH_EN[g]);
+    }
+    // b) Isotope: "Eisen-56" -> "Iron-56" (nutzt E / EN)
+    if(typeof E!=='undefined' && typeof EN!=='undefined'){
+      for(var ei=0;ei<E.length;ei++){
+        var deEl=E[ei][2], enEl=EN[ei];
+        if(deEl && enEl && deEl!==enEl && neu.indexOf(deEl+'-')>=0){
+          neu=neu.split(deEl+'-').join(enEl+'-');
+        }
+      }
+    }
+    // c) Skins: exakter Name
+    for(var s in SKIN_EN){
+      if(neu.trim()===s) neu=neu.replace(s, SKIN_EN[s]);
+    }
+    if(neu!==orig) node.nodeValue=neu;
+  }
+}
+
+// 5. Nach Shop / Profil / Kartenliste IMMER nochmal drueberlaufen
+var _origZeigeShop3 = (typeof zeigeShop!=='undefined') ? zeigeShop : null;
+if(_origZeigeShop3){
+  zeigeShop = function(){ _origZeigeShop3.apply(this, arguments); setTimeout(fixDynamischeTexte, 60); };
+}
+var _origUpdProfil3 = (typeof updProfil!=='undefined') ? updProfil : null;
+if(_origUpdProfil3){
+  updProfil = function(){ _origUpdProfil3.apply(this, arguments); setTimeout(fixDynamischeTexte, 60); };
+}
+var _origSetLang3 = setLang;
+setLang = function(l){
+  _origSetLang3(l);
+  setTimeout(function(){
+    try{ if(typeof updProfil==='function') updProfil(); }catch(e){}
+    try{ if(document.getElementById('shopBox') && document.getElementById('shopBox').style.display!=='none' && typeof zeigeShop==='function') zeigeShop(); }catch(e){}
+    setTimeout(fixDynamischeTexte, 100);
+  }, 50);
+};
+// ===== FIX 4: Titel + Heute + Schutz im Shop =====
+
+// 1. TITEL: PERI-SPIEL <-> PERI-GAME (Tab-Titel + grosses H1 oben)
+function fixTitel(){
+  var neuTitel = (lang==='en' ? 'PERI-GAME' : 'PERI-SPIEL');
+  try{ document.title = neuTitel; }catch(e){}
+  // H1 oben suchen - das ist der grosse Titel
+  var h1s = document.querySelectorAll('h1');
+  for(var i=0;i<h1s.length;i++){
+    var txt = h1s[i].textContent||'';
+    if(txt.indexOf('PERI-SPIEL')>=0 || txt.indexOf('PERI-GAME')>=0){
+      h1s[i].innerHTML = h1s[i].innerHTML.replace('PERI-SPIEL', neuTitel).replace('PERI-GAME', neuTitel);
+      // Falls da noch ein Emoji dahinter war, bleibt es erhalten
+    }
+  }
+  // Falls der Titel als einzelnes Element ohne h1 da steht (div mit PERI-SPIEL)
+  var alle = document.querySelectorAll('div, span, p, header');
+  for(var j=0;j<alle.length;j++){
+    if(alle[j].children.length===0 && (alle[j].textContent||'').trim()==='PERI-SPIEL ⚛️'){
+      alle[j].textContent = neuTitel + ' ⚛️';
+    }
+    if(alle[j].children.length===0 && (alle[j].textContent||'').trim()==='PERI-GAME ⚛️' && lang!=='en'){
+      alle[j].textContent = neuTitel + ' ⚛️';
+    }
+  }
+}
+
+// 2. HEUTE: komplett lang-abhaengig neu bauen + eName() benutzen (gibt EN-Namen)
+var _origUpdTages4 = (typeof updTages!=='undefined') ? updTages : null;
+updTages = function(){
+  var t = null;
+  try{ t = tagesEl(); }catch(e){ if(_origUpdTages4) return _origUpdTages4(); return; }
+  var el = document.getElementById('tagesInfo'); if(!el) return;
+  // eName() gibt bei lang=en schon den EN-Namen (Fluorine), bei de den DE-Namen (Fluor)
+  var name = (typeof eName==='function') ? eName(t) : t[2];
+  var label = (lang==='en' ? 'Today: ' : 'Heute: ');
+  el.innerHTML = '<b>📅 ' + label + name + ' (' + t[1] + ') #' + t[0] + '</b>';
+};
+
+// 3. SHOP-ITEMS: Schutz / Token / etc. uebersetzen
+var SHOP_ITEM_EN = {
+  'Schutz':'Shield',
+  'Schutzschild':'Shield',
+  'Wiederbeleben':'Revive',
+  'Revive':'Revive',
+  'Token':'Token',
+  'Karten-Pack':'Card Pack',
+  'Karten Pack':'Card Pack',
+  'Case':'Case',
+  'Pack':'Pack',
+  'Münzen':'Coins',
+  'Heute:':'Today:',
+  'Heute':'Today'
+};
+function fixShopTexte(){
+  if(lang!=='en') return;
+  // Shop-Liste + Profil-Items + Tages-Info durchgehen
+  var ids = ['muenzenShopListe','tagesSkinsBox','caseShopListe','packShopListe','sternShopListe','avatarShopListe','tagesInfo','profilItemsAnzeige','shopWaehrung'];
+  for(var k=0;k<ids.length;k++){
+    var box=document.getElementById(ids[k]); if(!box) continue;
+    var walker=document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {acceptNode:function(n){
+      if(!n.nodeValue||!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }}, false);
+    var node;
+    while(node=walker.nextNode()){
+      var neu=node.nodeValue;
+      for(var de in SHOP_ITEM_EN){
+        // Nur ganze Woerter ersetzen, damit z.B. "Schutz" in "Schutzschild" nicht doppelt wird
+        if(neu.indexOf(de)>=0) neu=neu.split(de).join(SHOP_ITEM_EN[de]);
+      }
+      // Element-Namen in Tages-Info: Fluor -> Fluorine usw. (nutzt E / EN aus deinem Code)
+      if(typeof E!=='undefined' && typeof EN!=='undefined'){
+        for(var ei=0;ei<E.length;ei++){
+          var deEl=E[ei][2], enEl=EN[ei];
+          if(deEl && enEl && deEl!==enEl && neu.indexOf(deEl)>=0){
+            neu=neu.split(deEl).join(enEl);
+          }
+        }
+      }
+      if(neu!==node.nodeValue) node.nodeValue=neu;
+    }
+  }
+  // "Heute:" in der Tages-Info, falls sie ausserhalb der Boxen steht
+  var ti=document.getElementById('tagesInfo');
+  if(ti && ti.textContent.indexOf('Heute:')>=0) ti.innerHTML=ti.innerHTML.replace('Heute:','Today:');
+}
+
+// 4. setLang: Titel + Heute + Shop IMMER mit neu bauen
+var _origSetLang4 = setLang;
+setLang = function(l){
+  _origSetLang4(l);
+  try{ fixTitel(); }catch(e){}
+  try{ updTages(); }catch(e){}
+  try{ if(document.getElementById('shopBox') && document.getElementById('shopBox').style.display!=='none' && typeof zeigeShop==='function') zeigeShop(); }catch(e){}
+  setTimeout(function(){
+    try{ fixTitel(); }catch(e){}
+    try{ fixShopTexte(); }catch(e){}
+    try{ if(typeof fixDynamischeTexte==='function') fixDynamischeTexte(); }catch(e){}
+  }, 100);
+};
+
+// 5. Wenn Shop geoeffnet wird, sofort Shop-Texte fixen
+var _origZeigeShop4 = (typeof zeigeShop!=='undefined') ? zeigeShop : null;
+if(_origZeigeShop4){
+  zeigeShop = function(){
+    _origZeigeShop4.apply(this, arguments);
+    setTimeout(function(){ try{ fixShopTexte(); }catch(e){} }, 80);
+  };
+}
+
+// Beim Laden einmal Titel + Heute richtig setzen
+setTimeout(function(){ try{ fixTitel(); }catch(e){} try{ updTages(); }catch(e){} }, 500);
 </script></body></html>
