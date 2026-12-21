@@ -4046,4 +4046,90 @@ if(_origZeigeShop4){
 
 // Beim Laden einmal Titel + Heute richtig setzen
 setTimeout(function(){ try{ fixTitel(); }catch(e){} try{ updTages(); }catch(e){} }, 500);
+// ===== FIX 5: Shop unten blockiert - Overlay weg + Shop scrollbar machen =====
+
+// A) CSS: Shop darf innen scrollen, nichts darf Klicks klauen
+(function(){
+  var st=document.createElement('style');
+  st.textContent =
+    '#shopBox{max-height:88vh!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;position:relative!important;z-index:1!important;}' +
+    '#shopBox .shopItem{position:relative!important;z-index:1!important;}' +
+    '#countdownOverlay{pointer-events:none!important;}' +
+    '#caseStrip{position:relative!important;}' +
+    '.notfallBtn{position:fixed!important;bottom:12px!important;right:12px!important;z-index:99999!important;background:#ef4444!important;color:#fff!important;border:none!important;border-radius:50%!important;width:52px!important;height:52px!important;font-size:22px!important;box-shadow:0 4px 14px rgba(0,0,0,.4)!important;}';
+  document.head.appendChild(st);
+})();
+
+// B) Notfall-Button: immer sichtbar, macht ALLE Overlays weg
+(function(){
+  if(document.getElementById('notfallBtn')) return;
+  var b=document.createElement('button');
+  b.id='notfallBtn';
+  b.className='notfallBtn';
+  b.textContent='✖';
+  b.title='Notfall: Overlay weg';
+  b.onclick=function(){
+    // Alle festen Overlays / Modals weg, die Klicks blockieren koennen
+    var ids=['lottoOverlay','caseOverlay','countdownOverlay','mysteryOverlay','duellOverlay','marktDetail','overlay','modal'];
+    for(var i=0;i<ids.length;i++){
+      var e=document.getElementById(ids[i]);
+      if(e) e.style.display='none';
+    }
+    // Alle position:fixed Divs, die den ganzen Bildschirm bedecken UND nicht der Notfall-Button sind
+    var divs=document.querySelectorAll('div');
+    for(var j=0;j<divs.length;j++){
+      var s=window.getComputedStyle(divs[j]);
+      if(s.position==='fixed' && divs[j].id!=='notfallBtn' && divs[j].id!=='notfallBtn2'){
+        // Nur wenn es wirklich gross ist (deckt fast den ganzen Screen ab)
+        var r=divs[j].getBoundingClientRect();
+        if(r.width>window.innerWidth*0.8 && r.height>window.innerHeight*0.5){
+          // Nicht die Waehrungs-Anzeige oder den Header killen, nur Overlays
+          if(divs[j].textContent.indexOf('Münzen')<0 && divs[j].textContent.indexOf('Coins')<0){
+            divs[j].style.display='none';
+          }
+        }
+      }
+    }
+    // Body-Scroll wieder erlauben, falls er gesperrt war
+    document.body.style.overflow='';
+    document.documentElement.style.overflow='';
+    document.body.style.pointerEvents='';
+    showNotif('✅ Overlay weg - Buttons gehen wieder!');
+  };
+  document.body.appendChild(b);
+})();
+
+// C) Wenn Shop geoeffnet wird: nach unten scrollen darf nichts blockieren
+var _origZeigeShop5 = (typeof zeigeShop!=='undefined') ? zeigeShop : null;
+if(_origZeigeShop5 && !window._shopFix5Aktiv){
+  window._shopFix5Aktiv=true;
+  zeigeShop = function(){
+    _origZeigeShop5.apply(this, arguments);
+    // Shop-Box nach oben scrollen, damit man nicht in einem alten Scroll-Zustand landet
+    setTimeout(function(){
+      var sb=document.getElementById('shopBox');
+      if(sb) sb.scrollTop=0;
+      // Falls ein altes Case- / Lotto-Element unten klebt, verstecken
+      var cs=document.getElementById('caseStrip');
+      if(cs && cs.style.display!=='none' && window.caseLaeuft!==true) cs.style.display='none';
+    }, 100);
+  };
+}
+
+// D) Globaler Notfall per Tastatur / Doppeltippen: falls der Button selbst blockiert ist
+// Einfach 2x schnell auf den Titel tippen -> Overlays weg
+(function(){
+  var lastTap=0;
+  document.addEventListener('click', function(e){
+    var now=Date.now();
+    var t=e.target;
+    if(t && (t.tagName==='H1' || (t.textContent||'').indexOf('PERI-')>=0)){
+      if(now-lastTap<400){
+        var btn=document.getElementById('notfallBtn');
+        if(btn) btn.click();
+      }
+      lastTap=now;
+    }
+  });
+})();
 </script></body></html>
