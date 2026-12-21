@@ -3974,4 +3974,136 @@ setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
     }
   };
 })();
+// ===== SCHRITT 2 NEU: Schablone-Spiel solo-testbar - Timer 45s + Einloggen + Punkte + 15 = Sieg =====
+(function(){
+  var SCHAB_GRID = [
+    ["H","","","","","","","","","","","","","","","","He"],
+    ["Li","Be","","","","","","","","","","B","C","N","O","F","Ne"],
+    ["Na","Mg","","","","","","","","","","Al","Si","P","S","Cl","Ar"],
+    ["K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr"],
+    ["Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe"],
+    ["Cs","Ba","La","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn"],
+    ["Fr","Ra","Ac","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"],
+    ["","","Ce","Pr","Nd","Pm","Sm","Eu","Gd","Tb","Dy","Ho","Er","Tm","Yb","Lu"],
+    ["","","Th","Pa","U","Np","Pu","Am","Cm","Bk","Cf","Es","Fm","Md","No","Lr"]
+  ];
+  var CELL = 34;
+  var schabX=0, schabY=0, schabEingeloggt=false, schabPunkte=0, schabRunde=1, schabZiel=null, schabTimer=null, schabZeit=45, schabZielPos=null;
+
+  function zufallsElement(){
+    var liste=[];
+    for(var r=0;r<9;r++) for(var c=0;c<18;c++) if(SCHAB_GRID[r][c]) liste.push({sym:SCHAB_GRID[r][c], r:r, c:c});
+    return liste[Math.floor(Math.random()*liste.length)];
+  }
+  window.schabSpielStarten = function(){
+    schabPunkte=0; schabRunde=1;
+    schabRundeStarten();
+  };
+  function schabRundeStarten(){
+    schabEingeloggt=false; schabZeit=45;
+    schabX=7; schabY=3;
+    schabZiel = zufallsElement();
+    schabZielPos = {r: schabZiel.r, c: schabZiel.c};
+    var alt=document.getElementById('schabSpielBox'); if(alt) alt.remove();
+    var box=document.createElement('div');
+    box.id='schabSpielBox';
+    box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.94);z-index:9999;overflow:auto;padding:12px;color:#fff;';
+    box.innerHTML =
+      '<h3 style="margin:0">🔲 Schablone - Runde '+schabRunde+'</h3>' +
+      '<div style="font-size:18px;font-weight:800;margin:6px 0">Wo ist <span style="color:#facc15">'+schabZiel.sym+'</span>?</div>' +
+      '<div>⏱️ Timer: <b id="schabTimerAnzeige" style="font-size:22px">45</b>s | Punkte: <b id="schabPunkteAnzeige">0</b> / 15 | Status: <b id="schabStatusAnzeige">Ziehen...</b></div>' +
+      '<div id="schabBoardWrap" style="position:relative;width:'+(18*CELL)+'px;height:'+(9*CELL)+'px;margin:12px auto;background:#111;border:2px solid #444;touch-action:none;"></div>' +
+      '<div style="text-align:center"><button id="schabEinloggenBtn" onclick="schabEinloggen()" style="background:#22c55e;font-size:18px;padding:12px 22px">🔒 Einloggen (-1s für alle)</button> ' +
+      '<button onclick="document.getElementById(\'schabSpielBox\').remove();if(window.schabTimer)clearInterval(window.schabTimer);" style="background:#666">❌ Schließen</button></div>' +
+      '<div id="schabErgebnis" style="text-align:center;font-size:18px;font-weight:800;margin-top:10px"></div>';
+    document.body.appendChild(box);
+
+    var wrap=document.getElementById('schabBoardWrap');
+    for(var r=0;r<9;r++) for(var c=0;c<18;c++){
+      var sym=SCHAB_GRID[r][c];
+      var d=document.createElement('div');
+      d.id='schabZelle_'+r+'_'+c;
+      d.style.cssText='position:absolute;left:'+(c*CELL)+'px;top:'+(r*CELL)+'px;width:'+CELL+'px;height:'+CELL+'px;border:1px solid #333;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:'+(sym?'#1e293b':'#0a0a0a')+';color:#fff;';
+      d.textContent=sym||'';
+      wrap.appendChild(d);
+    }
+    var schab=document.createElement('div');
+    schab.id='schabStenc';
+    schab.style.cssText='position:absolute;width:'+(3*CELL)+'px;height:'+(3*CELL)+'px;border:3px solid #ec4899;border-radius:8px;cursor:grab;z-index:10;background:rgba(236,72,153,0.12);touch-action:none;';
+    schab.innerHTML='<div style="position:absolute;left:'+CELL+'px;top:'+CELL+'px;width:'+CELL+'px;height:'+CELL+'px;border:2px dashed #fff;box-sizing:border-box;"></div><div style="position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;font-size:10px;font-weight:800;padding-top:2px">DU</div>';
+    wrap.appendChild(schab);
+
+    function updatePos(){ schab.style.left=(schabX*CELL)+'px'; schab.style.top=(schabY*CELL)+'px'; }
+    updatePos();
+
+    var dragging=false, sPX=0, sPY=0, sL=0, sT=0;
+    schab.addEventListener('pointerdown', function(e){
+      if(schabEingeloggt) return;
+      dragging=true; schab.setPointerCapture(e.pointerId);
+      sPX=e.clientX; sPY=e.clientY; sL=schabX*CELL; sT=schabY*CELL; schab.style.cursor='grabbing';
+    });
+    schab.addEventListener('pointermove', function(e){
+      if(!dragging) return;
+      var nx=Math.max(0, Math.min(15*CELL, sL+(e.clientX-sPX)));
+      var ny=Math.max(0, Math.min(6*CELL, sT+(e.clientY-sPY)));
+      schab.style.left=nx+'px'; schab.style.top=ny+'px';
+    });
+    function loslassen(){
+      if(!dragging) return;
+      dragging=false; schab.style.cursor='grab';
+      schabX=Math.max(0, Math.min(15, Math.round(parseInt(schab.style.left||'0')/CELL)));
+      schabY=Math.max(0, Math.min(6, Math.round(parseInt(schab.style.top||'0')/CELL)));
+      updatePos();
+    }
+    schab.addEventListener('pointerup', loslassen);
+    schab.addEventListener('pointercancel', loslassen);
+
+    // Timer
+    if(window.schabTimer) clearInterval(window.schabTimer);
+    window.schabTimer=setInterval(function(){
+      if(schabEingeloggt) return;
+      schabZeit--;
+      var a=document.getElementById('schabTimerAnzeige'); if(a) a.textContent=schabZeit;
+      if(schabZeit<=0){ schabEinloggen(true); }
+    },1000);
+  }
+  window.schabEinloggen = function(auto){
+    if(schabEingeloggt) return;
+    schabEingeloggt=true;
+    // Einloggen = -1s für alle (solo: -1s von Anzeige, im Multiplayer später über API)
+    if(!auto){ schabZeit=Math.max(0, schabZeit-1); var ta=document.getElementById('schabTimerAnzeige'); if(ta) ta.textContent=schabZeit; }
+    if(window.schabTimer) clearInterval(window.schabTimer);
+    var st=document.getElementById('schabStenc'); if(st){ st.style.opacity='0.15'; st.style.pointerEvents='none'; }
+    var sa=document.getElementById('schabStatusAnzeige'); if(sa) sa.textContent='Eingeloggt - für andere unsichtbar ✅';
+    var btn=document.getElementById('schabEinloggenBtn'); if(btn) btn.style.display='none';
+    // Auswertung
+    var zr=schabZielPos.r, zc=schabZielPos.c;
+    var inSchab = (zr>=schabY && zr<=schabY+2 && zc>=schabX && zc<=schabX+2);
+    var inMitte = (zr===schabY+1 && zc===schabX+1);
+    var plus = inMitte ? 2 : (inSchab ? 1 : 0);
+    schabPunkte += plus;
+    // Richtiges Element aufleuchten lassen
+    var zielZelle=document.getElementById('schabZelle_'+zr+'_'+zc);
+    if(zielZelle){ zielZelle.style.background='#22c55e'; zielZelle.style.color='#000'; zielZelle.style.fontSize='14px'; zielZelle.style.boxShadow='0 0 14px #22c55e'; }
+    var erg=document.getElementById('schabErgebnis');
+    var pa=document.getElementById('schabPunkteAnzeige'); if(pa) pa.textContent=schabPunkte;
+    if(erg) erg.innerHTML = (plus===2 ? '🎯 MITTE! +2 Punkte!' : plus===1 ? '✅ Drin! +1 Punkt!' : '❌ Daneben! +0') + ' | Ziel war: <b>'+schabZiel.sym+'</b> | Gesamt: '+schabPunkte+' / 15';
+    if(schabPunkte>=15){
+      setTimeout(function(){ alert('🏆 GEWONNEN! Du hast 15 Punkte!'); document.getElementById('schabSpielBox').remove(); }, 1200);
+      return;
+    }
+    setTimeout(function(){ schabRunde++; schabRundeStarten(); }, 3500);
+  };
+
+  // Button einbauen
+  setInterval(function(){
+    var box=document.getElementById('duellBox') || document.getElementById('duellLobby');
+    if(box && !document.getElementById('btnSchabSpiel')){
+      var b=document.createElement('button');
+      b.id='btnSchabSpiel'; b.textContent='🔲 Schablone spielen (Test)'; b.style.background='#ec4899';
+      b.onclick=function(){ schabSpielStarten(); };
+      box.appendChild(b);
+    }
+  },1000);
+})();
 </script></body></html>
