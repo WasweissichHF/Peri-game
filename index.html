@@ -3767,4 +3767,129 @@ if(!window._fix6HooksAktiv){
 
 // 3. Sofort 1x uebersetzen, falls du schon auf EN bist
 setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 200);
+// ===== FIX 7: Star-Shop Namen + AKTIV =====
+// Nur Woerter nachtragen - fixAllesUebersetzen() nimmt die automatisch mit
+if(typeof FIX_SKINS!=='undefined'){
+  FIX_SKINS['Goldener Name']='Golden Name';
+  FIX_SKINS['Regenbogen Name']='Rainbow Name';
+  FIX_SKINS['Goldener Avatar']='Golden Avatar';
+  FIX_SKINS['Bunter Name']='Colorful Name';
+  FIX_SKINS['Glitzer Name']='Glitter Name';
+  FIX_SKINS['Neon Name']='Neon Name';
+  FIX_SKINS['Feuer Name']='Fire Name';
+  FIX_SKINS['Eis Name']='Ice Name';
+  FIX_SKINS['Schatten Name']='Shadow Name';
+  FIX_SKINS['König Name']='King Name';
+}
+if(typeof FIX_SHOP!=='undefined'){
+  // AKTIV muss per Split ersetzt werden, weil da "✅ AKTIV" steht, nicht nur "AKTIV"
+  FIX_SHOP['AKTIV']='ACTIVE';
+  FIX_SHOP['Aktiv']='Active';
+  FIX_SHOP['Nicht aktiv']='Not active';
+  FIX_SHOP['Ausgewählt']='Selected';
+  FIX_SHOP['Ausgewaehlt']='Selected';
+}
+// Sofort 1x drueberlaufen, ohne Neuaufbau, ohne Scrollen
+setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 100);
+// ===== FIX 8: Skins-Seite - Namen + "Heute nicht da" =====
+// 1. Alle Skin-Namen nachtragen
+if(typeof FIX_SKINS!=='undefined'){
+  var _neueSkins = {
+    'Schoko':'Chocolate','Zitrone':'Lemon','Erdbeere':'Strawberry','Biene':'Bee',
+    'Mond':'Moon','Sonne':'Sun','Löwe':'Lion','Loewe':'Lion','Wolf':'Wolf',
+    'Honig':'Honey','Zucker':'Sugar','Magnet':'Magnet','Eisberg':'Iceberg',
+    'Frost':'Frost','Münze':'Coin','Muenze':'Coin','Meerjungfrau':'Mermaid',
+    'Schnee':'Snow','Avocado':'Avocado','Pizza':'Pizza','Cola':'Cola',
+    'Retro':'Retro','Pixel':'Pixel','Normal':'Normal',
+    'Kirsche':'Cherry','Traube':'Grape','Orange':'Orange','Apfel':'Apple',
+    'Banane':'Banana','Melone':'Melon','Pfirsich':'Peach','Birne':'Pear',
+    'Kaffee':'Coffee','Keks':'Cookie','Donut':'Donut','Burger':'Burger',
+    'Katze':'Cat','Hund':'Dog','Fuchs':'Fox','Panda':'Panda','Tiger':'Tiger',
+    'Bär':'Bear','Baer':'Bear','Hai':'Shark','Pinguin':'Penguin','Eule':'Owl',
+    'Frosch':'Frog','Schmetterling':'Butterfly','Affe':'Monkey','Maus':'Mouse',
+    'Blume':'Flower','Rose':'Rose','Stern':'Star','Blitz':'Lightning',
+    'Regenbogen':'Rainbow','Wald':'Forest','Ozean':'Ocean','Vulkan':'Volcano',
+    'Geist':'Ghost','Roboter':'Robot','Ninja':'Ninja','Pirat':'Pirate',
+    'Ritter':'Knight','Zauberer':'Wizard','Drache':'Dragon','Einhorn':'Unicorn',
+    'Zombie':'Zombie','Vampir':'Vampire','Alien':'Alien','Astronaut':'Astronaut',
+    'Gold':'Gold','Silber':'Silver','Diamant':'Diamond','Platin':'Platinum',
+    'Kristall':'Crystal','Feuer':'Fire','Eis':'Ice','Wasser':'Water',
+    'Nacht':'Night','Tag':'Day','Herz':'Heart','Krone':'Crown',
+    'König':'King','Koenig':'King','Königin':'Queen','Koenigin':'Queen'
+  };
+  for(var _sk in _neueSkins) FIX_SKINS[_sk]=_neueSkins[_sk];
+}
+if(typeof FIX_SHOP!=='undefined'){
+  FIX_SHOP['Heute nicht da']='Not here today';
+  FIX_SHOP['AKTIV']='ACTIVE';
+}
+
+// 2. fixAllesUebersetzen NEU: Skins jetzt auch als Teil-Text ersetzen, nicht nur exakt
+// Alt: nur wenn Text EXAKT "Erdbeere" war. Neu: "Erdbeere ✅ AKTIV" -> "Strawberry ✅ ACTIVE"
+var _altesFixAlles = fixAllesUebersetzen;
+fixAllesUebersetzen = function(){
+  if(typeof _fixLaeuft!=='undefined' && _fixLaeuft) return;
+  // Erst das alte Fix laufen lassen (Titel, Muenzen, etc.)
+  try{ _altesFixAlles(); }catch(e){}
+  if(lang!=='en') return;
+  // Danach extra: Skins in kombinierten Texten ersetzen
+  try{
+    var walker=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode:function(n){
+      var p=n.parentNode; if(!p||!p.tagName) return NodeFilter.FILTER_REJECT;
+      if(['SCRIPT','STYLE','CANVAS','NOSCRIPT','TEXTAREA','INPUT'].indexOf(p.tagName)>=0) return NodeFilter.FILTER_REJECT;
+      if(!n.nodeValue||!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }}, false);
+    var node;
+    while(node=walker.nextNode()){
+      var orig=node.nodeValue, neu=orig;
+      if(neu.indexOf('Heute nicht da')>=0) neu=neu.split('Heute nicht da').join('Not here today');
+      if(neu.indexOf('AKTIV')>=0) neu=neu.split('AKTIV').join('ACTIVE');
+      // Skins: laengste Namen zuerst, damit "Meerjungfrau" nicht von "Meer" zerhackt wird
+      var namen=Object.keys(FIX_SKINS).sort(function(a,b){ return b.length-a.length; });
+      for(var i=0;i<namen.length;i++){
+        var de=namen[i], en=FIX_SKINS[de];
+        if(de && en && de!==en && neu.indexOf(de)>=0){
+          neu=neu.split(de).join(en);
+        }
+      }
+      if(neu!==orig) node.nodeValue=neu;
+    }
+  }catch(e){}
+};
+
+setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 100);
+// ===== FIX 8: Lab-Fehlermeldung + alle Meldungen nach Klick =====
+if(typeof FIX_SHOP!=='undefined'){
+  FIX_SHOP['Diese Kombination reagiert in echt']='This combination does';
+  FIX_SHOP['NICHT miteinander!']='NOT react with each other!';
+  FIX_SHOP['Probier z.B.']='Try e.g.';
+  FIX_SHOP['Probier z. B.']='Try e.g.';
+  FIX_SHOP['Wasser!']='Water!';
+  FIX_SHOP['Diese Kombination reagiert in echt NICHT miteinander!']='This combination does NOT really react!';
+  // Andere Lab-Meldungen, die genauso nach Klick kommen
+  FIX_SHOP['Wähle mindestens 2 Karten!']='Choose at least 2 cards!';
+  FIX_SHOP['Waehle mindestens 2 Karten!']='Choose at least 2 cards!';
+  FIX_SHOP['Nicht genug Karten!']='Not enough cards!';
+  FIX_SHOP['Gemisch erstellt!']='Mixture created!';
+  FIX_SHOP['Isotop erstellt!']='Isotope created!';
+  FIX_SHOP['Diese Kombination kennst du schon!']='You already know this combination!';
+}
+
+// Nach JEDEM Klick auf Combine / Mischen 1x uebersetzen - ohne Neuaufbau, ohne Scrollen
+if(!window._fix8LabHookAktiv){
+  window._fix8LabHookAktiv = true;
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    var txt = (t && t.textContent) || '';
+    // Nur wenn es ein Lab- / Combine- / Spiel-Button war
+    if(txt.indexOf('Combine')>=0 || txt.indexOf('Kombinieren')>=0 || txt.indexOf('Mischen')>=0 || txt.indexOf('Mix')>=0){
+      setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 200);
+      setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
+    }
+  });
+}
+
+// Falls die Meldung gerade schon da steht, sofort 1x uebersetzen
+setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 100);
 </script></body></html>
