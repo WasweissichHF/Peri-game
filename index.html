@@ -4106,4 +4106,51 @@ setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
     }
   },1000);
 })();
+// ===== FIX: Duell-Lobby UI - Start-Knopf + Erstellen/Beitreten ausblenden + Klassik/Schablone nach oben =====
+(function(){
+  function findeButtonMitText(text){
+    var btns = document.querySelectorAll('button');
+    for(var i=0;i<btns.length;i++) if(btns[i].textContent.indexOf(text)>=0) return btns[i];
+    return null;
+  }
+  function fixUI(){
+    if(!window.duellCode || !window.duellLobby) return;
+
+    // 1. Lobby erstellen / beitreten + Code-Input ausblenden wenn schon in Lobby
+    var btnErstellen = findeButtonMitText('Lobby erstellen');
+    var btnBeitreten = findeButtonMitText('Lobby beitreten');
+    var codeInput = document.getElementById('duellCodeInput');
+    if(btnErstellen) btnErstellen.style.display='none';
+    if(btnBeitreten) btnBeitreten.style.display='none';
+    if(codeInput) codeInput.style.display='none';
+
+    // 2. Start-Knopf wieder zeigen (nur Host)
+    var startBtn = document.getElementById('duellStartBtn');
+    if(!startBtn) startBtn = findeButtonMitText('Start') || findeButtonMitText('Duell starten');
+    if(startBtn && window.duellHost){
+      startBtn.style.display='block';
+      startBtn.style.background='#22c55e';
+      startBtn.style.fontSize='18px';
+      startBtn.style.padding='12px';
+      startBtn.style.marginTop='10px';
+    }
+
+    // 3. Klassik / Schablone direkt unter Zahl -> Element schieben
+    var wahl = document.getElementById('schabModusWahl');
+    var zahlBtn = findeButtonMitText('Zahl -> Element');
+    if(wahl && zahlBtn && zahlBtn.parentNode){
+      // Nur verschieben wenn es noch nicht direkt danach steht
+      if(zahlBtn.nextSibling !== wahl){
+        zahlBtn.parentNode.insertBefore(wahl, zahlBtn.nextSibling);
+        wahl.style.marginTop='10px';
+      }
+    }
+    // Test-Button auch nach oben, unter die Modus-Wahl
+    var testBtn = document.getElementById('btnSchabSpiel');
+    if(testBtn && wahl && wahl.nextSibling !== testBtn){
+      wahl.parentNode.insertBefore(testBtn, wahl.nextSibling);
+    }
+  }
+  setInterval(fixUI, 500);
+})();
 </script></body></html>
