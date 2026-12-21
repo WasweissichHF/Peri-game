@@ -3892,4 +3892,57 @@ if(!window._fix8LabHookAktiv){
 
 // Falls die Meldung gerade schon da steht, sofort 1x uebersetzen
 setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 100);
+// ===== FIX 9: ALLE Skins aus Video + Nur Case + Mystery Box + AKTIV =====
+if(typeof FIX_SKINS!=='undefined'){
+  var _alleSkins = {
+    // Aus deinem Video - untere Haelfte
+    'Cheeseburger':'Cheeseburger','Giftgrün':'Poison Green','Giftgruen':'Poison Green',
+    'Platinumumum':'Platinum','Platin':'Platinum','Diamond':'Diamond','Diamant':'Diamond',
+    'Fire & Ice':'Fire & Ice','Feuer & Eis':'Fire & Ice',
+    'Lava':'Lava','Galaxy':'Galaxy','Galaxie':'Galaxy','Neon':'Neon','Inferno':'Inferno',
+    'Tornado':'Tornado','Disco':'Disco','Matrix':'Matrix','Dragon':'Dragon','Drache':'Dragon',
+    'Ghost':'Ghost','Geist':'Ghost','Sakura':'Sakura','Kirschblüte':'Cherry Blossom',
+    'Butterfly':'Butterfly','Schmetterling':'Butterfly','Gamer':'Gamer',
+    'Nordlicht':'Northern Lights','Tsunami':'Tsunami','Volcano':'Volcano','Vulkan':'Volcano',
+    'Lightningsturm':'Lightning Storm','Blitzsturm':'Lightning Storm',
+    'Feuerwerk':'Fireworks','Hurrikan':'Hurricane','Phönix':'Phoenix','Phoenix':'Phoenix',
+    'Blizzard':'Blizzard','Schneesturm':'Blizzard','Rainbowfall':'Rainbow Fall',
+    'Strom':'Electricity','Herbst':'Autumn','Blütensturm':'Blossom Storm','Bluetensturm':'Blossom Storm',
+    'Orbit':'Orbit','Halloween':'Halloween','Weihnachten':'Christmas','Weihnachtsmann':'Santa',
+    'Donut':'Donut','Kleeblatt':'Clover','Vampire':'Vampire','Vampir':'Vampire',
+    'Bombe':'Bomb','Wizard':'Wizard','Zauberer':'Wizard','King':'King','König':'King','Koenig':'King',
+    'Hacker':'Hacker','Burger':'Burger','Toxic':'Toxic','Giftig':'Toxic',
+    'Unicorn':'Unicorn','Einhorn':'Unicorn','Gold':'Gold','Ice':'Ice','Eis':'Ice',
+    'Dino':'Dino','UFO':'UFO','Mars':'Mars','Mitternacht':'Midnight',
+    'Snow':'Snow','Schnee':'Snow','Pixel':'Pixel','Mermaid':'Mermaid','Meerjungfrau':'Mermaid',
+    'Retro':'Retro','Frost':'Frost','Magnet':'Magnet','Iceberg':'Iceberg','Eisberg':'Iceberg',
+    'Coin':'Coin','Münze':'Coin','Muenze':'Coin',
+    // Obere Haelfte - falls die noch fehlen
+    'Schoko':'Chocolate','Zitrone':'Lemon','Erdbeere':'Strawberry','Biene':'Bee',
+    'Mond':'Moon','Sonne':'Sun','Löwe':'Lion','Loewe':'Lion','Wolf':'Wolf',
+    'Honig':'Honey','Zucker':'Sugar','Eisberg':'Iceberg','Avocado':'Avocado',
+    'Pizza':'Pizza','Cola':'Cola','Normal':'Normal','Kaffee':'Coffee','Keks':'Cookie'
+  };
+  for(var _s in _alleSkins) FIX_SKINS[_s]=_alleSkins[_s];
+}
+if(typeof FIX_SHOP!=='undefined'){
+  FIX_SHOP['Nur Case']='Only Case';
+  FIX_SHOP['Nur in Case']='Only in Case';
+  FIX_SHOP['Nur aus Case']='Only from Case';
+  FIX_SHOP['Heute nicht da']='Not here today';
+  FIX_SHOP['AKTIV']='ACTIVE';
+  FIX_SHOP['Aktiv']='Active';
+  // Mystery Box
+  FIX_SHOP['Mystery-Box bereit! Tippen!']='Mystery Box ready! Tap!';
+  FIX_SHOP['Mystery-Box bereit!']='Mystery Box ready!';
+  FIX_SHOP['Mystery Box bereit! Tippen!']='Mystery Box ready! Tap!';
+  FIX_SHOP['bereit! Tippen!']='ready! Tap!';
+  FIX_SHOP['Tippen!']='Tap!';
+  FIX_SHOP['Mystery-Box']='Mystery Box';
+  FIX_SHOP['Mystery Box']='Mystery Box';
+}
+
+// Sofort 1x drueber, ohne Neuaufbau, ohne Scrollen
+setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 100);
+setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
 </script></body></html>
