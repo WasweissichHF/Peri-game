@@ -99,6 +99,7 @@ function duellEloVerteilen(sortiert){
     }
   }
   setTimeout(ladeRangliste,1000);
+}
 function duellErgebnisSenden(){
   window._duellEloVergeben=false;
   if(!duellMeineId){ duellEloVerteilen([{name:username,punkte:punkte}]); return; }
