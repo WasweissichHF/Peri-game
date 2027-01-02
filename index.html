@@ -4524,6 +4524,103 @@ setTimeout(function(){ try{ fixAllesUebersetzen(); }catch(e){} }, 600);
     }
   }, 500);
 })();
+<script>
+(function () {
+  var VERIFY_API = 'https://DEIN-WORKER.DEINE-DOMAIN.workers.dev'; // ersetzen
+  var pendingVerify = { email: '', name: '', pass: '', sentAt: 0 };
+
+  function ensureEmailInputs() {
+    var regBox = document.getElementById('regName') && document.getElementById('regName').parentElement;
+    if (!regBox || document.getElementById('regEmail')) return;
+
+    var emailInput = document.createElement('input');
+    emailInput.id = 'regEmail';
+    emailInput.type = 'email';
+    emailInput.placeholder = 'E-Mail für Verifizierung';
+    emailInput.autocomplete = 'email';
+
+    var codeInput = document.createElement('input');
+    codeInput.id = 'regCode';
+    codeInput.type = 'text';
+    codeInput.inputMode = 'numeric';
+    codeInput.maxLength = 6;
+    codeInput.placeholder = '6-stelliger Code';
+    codeInput.style.display = 'none';
+
+    var sendBtn = document.createElement('button');
+    sendBtn.type = 'button';
+    sendBtn.id = 'sendVerifyBtn';
+    sendBtn.textContent = 'Verifizierungs-Mail senden';
+    sendBtn.onclick = sendVerificationCode;
+
+    var regPass = document.getElementById('regPass');
+    if (regPass && regPass.nextSibling) {
+      regBox.insertBefore(emailInput, regPass.nextSibling);
+      regBox.insertBefore(codeInput, emailInput.nextSibling);
+      regBox.insertBefore(sendBtn, codeInput.nextSibling);
+    } else {
+      regBox.appendChild(emailInput);
+      regBox.appendChild(codeInput);
+      regBox.appendChild(sendBtn);
+    }
+  }
+
+  async function sendVerificationCode() {
+    var name = (document.getElementById('regName')?.value || '').trim();
+    var pass = document.getElementById('regPass')?.value || '';
+    var email = (document.getElementById('regEmail')?.value || '').trim().toLowerCase();
+
+    if (name.length < 3) return alert('Benutzername muss mindestens 3 Zeichen haben.');
+    if (pass.length < 4) return alert('Passwort muss mindestens 4 Zeichen haben.');
+    if (!email || !email.includes('@')) return alert('Bitte eine gültige E-Mail-Adresse eingeben.');
+
+    var res = await fetch(VERIFY_API + '/send-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, username: name })
+    });
+    if (!res.ok) return alert('Verifizierungs-Mail konnte nicht gesendet werden.');
+
+    pendingVerify = { email: email, name: name, pass: pass, sentAt: Date.now() };
+    document.getElementById('regCode').style.display = '';
+    alert('Code wurde an ' + email + ' gesendet.');
+  }
+
+  var origRegistrieren = window.registrieren;
+  window.registrieren = async function () {
+    var codeEl = document.getElementById('regCode');
+    var code = (codeEl?.value || '').trim();
+    if (!pendingVerify.email || !code) {
+      alert('Bitte zuerst eine Verifizierungs-Mail anfordern und den Code eingeben.');
+      return;
+    }
+
+    var res = await fetch(VERIFY_API + '/verify-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: pendingVerify.email,
+        username: pendingVerify.name,
+        code: code
+      })
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.ok) {
+      alert(data.error || 'Code ungültig oder abgelaufen.');
+      return;
+    }
+
+    if (typeof origRegistrieren === 'function') {
+      return origRegistrieren();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureEmailInputs);
+  } else {
+    ensureEmailInputs();
+  }
+})();
 </script>
 <!-- DISCORD BUTTON -->
 <a href="https://discord.gg/PpK6FFeye" target="_blank" rel="noopener noreferrer" style="position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9998;background:#5865F2;color:#fff;font-weight:900;padding:16px 28px;border-radius:16px;text-decoration:none;box-shadow:0 6px 20px rgba(88,101,242,0.6);font-size:19px;font-family:sans-serif;border:3px solid #fff;white-space:nowrap;">💬 &nbsp;Join our Discord</a>
